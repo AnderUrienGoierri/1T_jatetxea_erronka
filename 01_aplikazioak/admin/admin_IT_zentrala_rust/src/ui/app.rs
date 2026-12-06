@@ -620,6 +620,71 @@ impl AdminZentralaApp {
                                     }
                                 }
                             });
+                        } else if port.id == "win_rdp" {
+                            if ui
+                                .add(
+                                    egui::Button::new(
+                                        RichText::new("Control Remoto").size(11.0).color(Color32::BLACK),
+                                    )
+                                    .fill(EMERALD)
+                                    .rounding(Rounding::same(6.0)),
+                                )
+                                .on_hover_text(format!(
+                                    "Ireki RDP / Control Remoto ({}:{})",
+                                    port.host, port.port
+                                ))
+                                .clicked()
+                            {
+                                if port.host == "127.0.0.1" {
+                                    #[cfg(windows)]
+                                    {
+                                        let _ = std::process::Command::new("mstsc")
+                                            .arg(format!("/v:{}:{}", port.host, port.port))
+                                            .spawn();
+                                    }
+                                } else {
+                                    let _ = crate::services::lab::launch_rdp_for_node(
+                                        &self.state,
+                                        "win_server",
+                                    );
+                                }
+                            }
+                            if ui
+                                .add(
+                                    egui::Button::new(RichText::new("SSH").size(11.0))
+                                        .rounding(Rounding::same(6.0)),
+                                )
+                                .on_hover_text(if port.host == "127.0.0.1" {
+                                    "Ireki SSH terminala (Administrador@127.0.0.1:2232)"
+                                } else {
+                                    "Ireki SSH terminala (Administrador@192.168.10.5)"
+                                })
+                                .clicked()
+                            {
+                                if port.host == "127.0.0.1" {
+                                    #[cfg(windows)]
+                                    {
+                                        let _ = std::process::Command::new("cmd")
+                                            .args([
+                                                "/C",
+                                                "start",
+                                                "1T Jatetxea WinServer SSH",
+                                                "ssh",
+                                                "-o",
+                                                "StrictHostKeyChecking=no",
+                                                "-p",
+                                                "2232",
+                                                "Administrador@127.0.0.1",
+                                            ])
+                                            .spawn();
+                                    }
+                                } else {
+                                    let _ = crate::services::lab::launch_ssh_for_node(
+                                        &self.state,
+                                        "win_server",
+                                    );
+                                }
+                            }
                         }
                     });
                 });
