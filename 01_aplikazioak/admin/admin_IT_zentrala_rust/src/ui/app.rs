@@ -2,8 +2,10 @@ use crate::services::docker::{
     docker_compose_all, docker_container_action, fetch_docker_logs, refresh_docker_status,
 };
 use crate::services::health::refresh_all_ports;
+use crate::services::vbox::{refresh_vbox_status, vbox_infra_group_action, vbox_vm_action};
 use crate::state::{PortStatus, SharedState, WebServerState};
 use crate::ui::theme::{self, Palette, AMBER, BURGUNDY, CRIMSON, EMERALD, GOLD, ROSE};
+use crate::ui::topology::{draw_lab_topology_tab, TopologyViewState};
 use egui::{
     Align, Color32, Context, FontId, Frame, Layout, Margin, ProgressBar, RichText, Rounding,
     ScrollArea, Sense, Stroke, Vec2,
@@ -14,7 +16,9 @@ use tokio::runtime::Handle;
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum NavTab {
     Dashboard,
+    Topology,
     Docker,
+    VirtualBox,
     Ports,
     Audit,
     WebServer,
@@ -37,6 +41,7 @@ pub struct AdminZentralaApp {
     port_filter: PortFilter,
     port_search: String,
     audit_note: String,
+    topology_view: TopologyViewState,
 }
 
 impl AdminZentralaApp {
@@ -52,6 +57,7 @@ impl AdminZentralaApp {
             port_filter: PortFilter::All,
             port_search: String::new(),
             audit_note: String::new(),
+            topology_view: TopologyViewState::default(),
         }
     }
 
@@ -139,26 +145,12 @@ impl AdminZentralaApp {
                 ui.add_space(6.0);
 
                 self.nav_button(ui, p, NavTab::Dashboard, "Aginte-panela");
+                self.nav_button(ui, p, NavTab::Topology, "Laborategi Fisikoa & Cisco");
                 self.nav_button(ui, p, NavTab::Docker, "Docker Edukiontziak");
+                self.nav_button(ui, p, NavTab::VirtualBox, "VirtualBox Makinak (4)");
                 self.nav_button(ui, p, NavTab::Ports, "Atakak eta Osasuna");
                 self.nav_button(ui, p, NavTab::Audit, "Auditoretza Log-a");
                 self.nav_button(ui, p, NavTab::WebServer, "Web Zerbitzaria (:5000)");
-
-                ui.add_space(16.0);
-                ui.label(
-                    RichText::new("HURRENGO FASEA")
-                        .size(10.5)
-                        .strong()
-                        .color(p.text_muted),
-                );
-                ui.add_space(6.0);
-
-                ui.add_enabled_ui(false, |ui| {
-                    let _ = ui.add_sized(
-                        [ui.available_width(), 32.0],
-                        egui::Button::new(RichText::new("VirtualBox & Topologia (3. Fasea)").size(12.5)),
-                    );
-                });
 
                 // Bottom admin selector + theme toggle
                 ui.with_layout(Layout::bottom_up(Align::LEFT), |ui| {
@@ -260,7 +252,9 @@ impl AdminZentralaApp {
                 ui.horizontal_centered(|ui| {
                     let title = match self.active_tab {
                         NavTab::Dashboard => "Aginte-panela",
+                        NavTab::Topology => "Laborategi Fisikoa & Cisco Topologia Interaktiboa",
                         NavTab::Docker => "Docker Edukiontziak eta Compose",
+                        NavTab::VirtualBox => "VirtualBox Makina Birtualak",
                         NavTab::Ports => "TCP Ataken Osasun Matrizea",
                         NavTab::Audit => "Auditoretza Erregistroa",
                         NavTab::WebServer => "Barneko HTTP Zerbitzaria (:5000)",
@@ -665,6 +659,136 @@ impl AdminZentralaApp {
         }
     }
 
+    fn draw_vbox_tab(&mut self, ui: &mut egui::Ui, p: Palette) {
+        let (available, busy, vms) = self
+            .state
+            .read()
+            .map(|g| (g.vbox_available, g.vbox_busy, g.vbox_vms.clone()))
+            .unwrap_or((false, false, Vec::new()));
+
+        ui.horizontal(|ui| {
+            let color = if available { EMERALD } else { AMBER };
+            let txt = if available {
+                let running = vms.iter().filter(|v| v.running).count();
+                format!("● VirtualBox prest ({running} / {} martxan)", vms.len())
+            } else {
+                "● VBoxManage ez da aurkitu ostalarian".into()
+            };
+            ui.label(RichText::new(txt).strong().color(color));
+
+            ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                ui.add_enabled_ui(available && !busy, |ui| {
+                    if ui
+                        .add(
+                            egui::Button::new(RichText::new("Itzali 3 VM (ACPI)").color(Color32::WHITE))
+                                .fill(ROSE)
+                                .rounding(Rounding::same(8.0)),
+                        )
+                        .clicked()
+                    {
+                        let st = self.state.clone();
+                        self.rt.spawn(async move {
+                            let _ = vbox_infra_group_action(st, "stop").await;
+                        });
+                    }
+                    if ui
+                        .add(
+                            egui::Button::new(RichText::new("Abiarazi 3 VM (Headless)").color(Color32::WHITE))
+                                .fill(EMERALD)
+                                .rounding(Rounding::same(8.0)),
+                        )
+                        .clicked()
+                    {
+                        let st = self.state.clone();
+                        self.rt.spawn(async move {
+                            let _ = vbox_infra_group_action(st, "start-headless").await;
+                        });
+                    }
+                    if ui.button("Eguneratu").clicked() {
+                        let st = self.state.clone();
+                        self.rt.spawn(async move {
+                            refresh_vbox_status(st).await;
+                        });
+                    }
+                });
+                if busy {
+                    ui.spinner();
+                }
+            });
+        });
+
+        ui.add_space(12.0);
+
+        for vm in &vms {
+            let st_col = if vm.running {
+                EMERALD
+            } else if vm.installed {
+                AMBER
+            } else {
+                ROSE
+            };
+            let st_txt = if vm.running {
+                "MARTXAN"
+            } else if vm.installed {
+                "GELDITUTA"
+            } else {
+                "INSTALATU GABE"
+            };
+
+            Frame::none()
+                .fill(p.card_bg)
+                .stroke(Stroke::new(1.0_f32, p.card_border))
+                .rounding(Rounding::same(10.0))
+                .inner_margin(Margin::same(14.0))
+                .show(ui, |ui| {
+                    ui.horizontal(|ui| {
+                        ui.vertical(|ui| {
+                            ui.horizontal(|ui| {
+                                ui.label(RichText::new("●").color(st_col).size(14.0));
+                                ui.label(RichText::new(&vm.name).strong().size(14.0).color(p.text_primary));
+                                ui.label(RichText::new(st_txt).strong().size(11.0).color(st_col));
+                            });
+                            ui.label(
+                                RichText::new(format!("{} · {}", vm.os, vm.role))
+                                    .size(12.0)
+                                    .color(p.text_muted),
+                            );
+                        });
+
+                        ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                            ui.add_enabled_ui(available && vm.installed && !busy, |ui| {
+                                if vm.running {
+                                    if ui.button("Itzali (ACPI)").clicked() {
+                                        let st = self.state.clone();
+                                        let name = vm.name.clone();
+                                        self.rt.spawn(async move {
+                                            let _ = vbox_vm_action(st, &name, "stop").await;
+                                        });
+                                    }
+                                } else {
+                                    if ui.button("Hasi (GUI)").clicked() {
+                                        let st = self.state.clone();
+                                        let name = vm.name.clone();
+                                        self.rt.spawn(async move {
+                                            let _ = vbox_vm_action(st, &name, "start-gui").await;
+                                        });
+                                    }
+                                    if ui.button("Hasi (Headless)").clicked() {
+                                        let st = self.state.clone();
+                                        let name = vm.name.clone();
+                                        self.rt.spawn(async move {
+                                            let _ = vbox_vm_action(st, &name, "start-headless").await;
+                                        });
+                                    }
+                                }
+                            });
+                        });
+                    });
+                });
+            ui.add_space(8.0);
+        }
+    }
+
     fn draw_ports_tab(&mut self, ui: &mut egui::Ui, ctx: &Context, p: Palette) {
         ui.horizontal(|ui| {
             ui.add(
@@ -898,7 +1022,16 @@ impl eframe::App for AdminZentralaApp {
             .show(ctx, |ui| {
                 ScrollArea::vertical().show(ui, |ui| match self.active_tab {
                     NavTab::Dashboard => self.draw_dashboard(ui, ctx, p),
+                    NavTab::Topology => draw_lab_topology_tab(
+                        ui,
+                        ctx,
+                        p,
+                        &self.state,
+                        &self.rt,
+                        &mut self.topology_view,
+                    ),
                     NavTab::Docker => self.draw_docker_tab(ui, p),
+                    NavTab::VirtualBox => self.draw_vbox_tab(ui, p),
                     NavTab::Ports => self.draw_ports_tab(ui, ctx, p),
                     NavTab::Audit => self.draw_audit_tab(ui, p),
                     NavTab::WebServer => self.draw_web_server_tab(ui, ctx, p),

@@ -1,0 +1,618 @@
+use crate::services::lab::{
+    launch_rdp_for_node, launch_ssh_for_node, refresh_lab_topology, run_ping_tool,
+};
+use crate::state::{LabNode, SharedState};
+use crate::ui::theme::{Palette, AMBER, BURGUNDY, EMERALD, GOLD, ROSE};
+use egui::{
+    Align, Align2, Color32, Context, FontId, Frame, Layout, Margin, Pos2, Rect, RichText, Rounding,
+    ScrollArea, Sense, Stroke, Vec2,
+};
+use tokio::runtime::Handle;
+
+const CYAN: Color32 = Color32::from_rgb(56, 189, 248);
+const PURPLE: Color32 = Color32::from_rgb(168, 85, 247);
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum VlanFilter {
+    All,
+    Vlan10,
+    Vlan20,
+    Vlan30,
+    Trunk,
+    Wifi,
+}
+
+impl VlanFilter {
+    fn tag(self) -> Option<&'static str> {
+        match self {
+            Self::All => None,
+            Self::Vlan10 => Some("VLAN 10"),
+            Self::Vlan20 => Some("VLAN 20"),
+            Self::Vlan30 => Some("VLAN 30"),
+            Self::Trunk => Some("TRUNK"),
+            Self::Wifi => Some("WIFI"),
+        }
+    }
+}
+
+pub struct TopologyViewState {
+    pub filter: VlanFilter,
+    pub selected_node_id: String,
+    pub custom_ping_host: String,
+    pub action_feedback: Option<(String, bool)>,
+}
+
+impl Default for TopologyViewState {
+    fn default() -> Self {
+        Self {
+            filter: VlanFilter::All,
+            selected_node_id: "opnsense".into(),
+            custom_ping_host: "192.168.10.1".into(),
+            action_feedback: None,
+        }
+    }
+}
+
+pub fn draw_lab_topology_tab(
+    ui: &mut egui::Ui,
+    ctx: &Context,
+    p: Palette,
+    state: &SharedState,
+    rt: &Handle,
+    view: &mut TopologyViewState,
+) {
+    let (nodes, last_scan, ping_out, mysql_online, api_online) = state
+        .read()
+        .map(|g| {
+            let mysql = g.ports.iter().any(|pt| pt.port == 3308 && pt.online)
+                || g.lab_nodes.iter().any(|n| n.id == "win_server" && n.online);
+            let api = g.ports.iter().any(|pt| pt.port == 5050 && pt.online)
+                || g.lab_nodes.iter().any(|n| n.id == "ubuntu_dmz" && n.online);
+            (
+                g.lab_nodes.clone(),
+                g.lab_last_scan.clone(),
+                g.lab_ping_output.clone(),
+                mysql,
+                api,
+            )
+        })
+        .unwrap_or_default();
+
+    let online_nodes = nodes.iter().filter(|n| n.online).count();
+    let total_nodes = nodes.len();
+    let internet_online = nodes.iter().any(|n| n.id == "internet" && n.online);
+
+    // Header bar
+    ui.horizontal(|ui| {
+        ui.vertical(|ui| {
+            ui.horizontal(|ui| {
+                ui.label(
+                    RichText::new("Goierri Eskola — Laborategi Fisikoaren Topologia Interaktiboa")
+                        .size(16.0)
+                        .strong()
+                        .color(p.text_primary),
+                );
+                let (badge_txt, badge_col) = if online_nodes >= 3 {
+                    ("● LABORATEGIRA KONEKTATUTA", EMERALD)
+                } else {
+                    ("● LOKAL / PREST MODUA", AMBER)
+                };
+                Frame::none()
+                    .fill(p.pill_bg)
+                    .stroke(Stroke::new(1.0_f32, badge_col))
+                    .rounding(Rounding::same(12.0))
+                    .inner_margin(Margin::symmetric(8.0, 2.0))
+                    .show(ui, |ui| {
+                        ui.label(RichText::new(badge_txt).size(10.5).strong().color(badge_col));
+                    });
+            });
+            ui.label(
+                RichText::new(format!(
+                    "Egin klik edozein ekipotan SSH, RDP (Control Remoto), WebGUI eta Ping kontrolak irekitzeko · Azken eskanerra: {last_scan}"
+                ))
+                .size(11.5)
+                .color(p.text_muted),
+            );
+        });
+
+        ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+            if ui
+                .add(
+                    egui::Button::new(RichText::new("Eskaneatu Orain").color(Color32::WHITE))
+                        .fill(BURGUNDY)
+                        .rounding(Rounding::same(8.0)),
+                )
+                .clicked()
+            {
+                let st = state.clone();
+                rt.spawn(async move {
+                    refresh_lab_topology(st).await;
+                });
+            }
+        });
+    });
+
+    ui.add_space(10.0);
+
+    // 4 KPI Cards
+    let links: &[(&str, &str, &str, &str, Color32)] = &[
+        ("internet", "goierri_gw", "ISP Core", "VLAN 30", EMERALD),
+        ("goierri_gw", "rack_switch", "Uplink · VLAN 30", "VLAN 30", EMERALD),
+        ("opnsense", "rack_switch", "LAN / DMZ / WAN", "VLAN 10", CYAN),
+        ("rack_switch", "win_server", "LAN · .10.5", "VLAN 10", CYAN),
+        ("rack_switch", "ubuntu_dmz", "DMZ · .20.10", "VLAN 20", AMBER),
+        ("win_server", "ubuntu_dmz", "API -> MySQL :3306", "VLAN 20", EMERALD),
+        ("rack_switch", "desk_switch", "802.1Q Trunk", "TRUNK", PURPLE),
+        ("desk_switch", "admin_laptop", "LAN / Tailscale", "VLAN 10", CYAN),
+        ("desk_switch", "cisco_ap", "Ethernet -> WiFi AP", "WIFI", CYAN),
+    ];
+
+    let active_links = links
+        .iter()
+        .filter(|(a, b, _, _, _)| {
+            nodes.iter().any(|n| n.id == *a && n.online)
+                && nodes.iter().any(|n| n.id == *b && n.online)
+        })
+        .count();
+
+    ui.columns(4, |cols| {
+        kpi_box(
+            &mut cols[0],
+            p,
+            "EKIPO FISIKOAK ONLINE",
+            &format!("{online_nodes} / {total_nodes}"),
+            if online_nodes > 0 { EMERALD } else { AMBER },
+        );
+        kpi_box(
+            &mut cols[1],
+            p,
+            "ETHERNET & VLAN LOTURAK",
+            &format!("{active_links} / {}", links.len()),
+            CYAN,
+        );
+        kpi_box(
+            &mut cols[2],
+            p,
+            "REST API -> MYSQL",
+            if api_online && mysql_online {
+                "KONEKTATUTA"
+            } else {
+                "ZAIN / OFFLINE"
+            },
+            if api_online && mysql_online { EMERALD } else { AMBER },
+        );
+        kpi_box(
+            &mut cols[3],
+            p,
+            "WAN / INTERNET IRTEERA",
+            if internet_online {
+                "ONLINE (8.8.8.8)"
+            } else {
+                "OFFLINE"
+            },
+            if internet_online { EMERALD } else { ROSE },
+        );
+    });
+
+    ui.add_space(10.0);
+
+    // VLAN Filter Bar
+    ui.horizontal(|ui| {
+        ui.label(RichText::new("Iragazi VLANa:").size(12.0).color(p.text_muted));
+        for (flt, label, col) in [
+            (VlanFilter::All, "Guztiak", p.text_primary),
+            (VlanFilter::Vlan10, "● VLAN 10 (LAN)", CYAN),
+            (VlanFilter::Vlan20, "● VLAN 20 (DMZ)", AMBER),
+            (VlanFilter::Vlan30, "● VLAN 30 (WAN)", EMERALD),
+            (VlanFilter::Trunk, "● 802.1Q Trunk", PURPLE),
+            (VlanFilter::Wifi, "● Cisco AP WiFi", CYAN),
+        ] {
+            let active = view.filter == flt;
+            let btn = egui::Button::new(RichText::new(label).size(11.5).color(if active {
+                Color32::WHITE
+            } else {
+                col
+            }))
+            .fill(if active { BURGUNDY } else { p.pill_bg })
+            .rounding(Rounding::same(14.0));
+            if ui.add(btn).clicked() {
+                view.filter = flt;
+            }
+        }
+    });
+
+    ui.add_space(10.0);
+
+    // Interactive GPU Topology Canvas
+    Frame::none()
+        .fill(Color32::from_rgb(13, 17, 23))
+        .stroke(Stroke::new(1.0_f32, p.card_border))
+        .rounding(Rounding::same(12.0))
+        .inner_margin(Margin::same(12.0))
+        .show(ui, |ui| {
+            let desired_width = ui.available_width().max(760.0);
+            let desired_height = 520.0_f32;
+            let (canvas_rect, _) =
+                ui.allocate_exact_size(Vec2::new(desired_width, desired_height), Sense::hover());
+
+            let painter = ui.painter_at(canvas_rect);
+            let t = ctx.input(|i| i.time) as f32;
+
+            // Zone boxes
+            let z0 = Rect::from_min_max(
+                Pos2::new(canvas_rect.left() + 8.0, canvas_rect.top() + 6.0),
+                Pos2::new(canvas_rect.right() - 8.0, canvas_rect.top() + 106.0),
+            );
+            let z1 = Rect::from_min_max(
+                Pos2::new(canvas_rect.left() + 8.0, canvas_rect.top() + 120.0),
+                Pos2::new(canvas_rect.right() - 8.0, canvas_rect.top() + 332.0),
+            );
+            let z2 = Rect::from_min_max(
+                Pos2::new(canvas_rect.left() + 8.0, canvas_rect.top() + 346.0),
+                Pos2::new(canvas_rect.right() - 8.0, canvas_rect.bottom() - 6.0),
+            );
+
+            draw_zone(
+                &painter,
+                z0,
+                "GOIERRI ESKOLA · SARE NAGUSIA ETA INTERNET (WAN · VLAN 30 · 192.168.115.0/24)",
+                EMERALD,
+            );
+            draw_zone(
+                &painter,
+                z1,
+                "GELAKO RACK FISIKOA (1T JATETXEA LABORATEGIA · OPNSENSE + RACK SWITCH + ZERBITZARIAK)",
+                AMBER,
+            );
+            draw_zone(
+                &painter,
+                z2,
+                "MAHAI GAINEKO TRESNAK (2. SWITCH CISCO SG200-50 + CISCO AP WIFI + ADMIN PORTATILA)",
+                CYAN,
+            );
+
+            // Compute responsive node rectangles inside zones
+            let w = canvas_rect.width();
+            let node_rects: Vec<(&str, Rect, Color32)> = vec![
+                ("internet", rel_rect(z0, 0.14, 0.28, 0.28, 0.62), EMERALD),
+                ("goierri_gw", rel_rect(z0, 0.56, 0.28, 0.30, 0.62), EMERALD),
+                ("opnsense", rel_rect(z1, 0.03, 0.20, 0.28, 0.68), AMBER),
+                ("rack_switch", rel_rect(z1, 0.36, 0.30, 0.26, 0.48), PURPLE),
+                ("win_server", rel_rect(z1, 0.68, 0.16, 0.29, 0.36), CYAN),
+                ("ubuntu_dmz", rel_rect(z1, 0.68, 0.57, 0.29, 0.36), AMBER),
+                ("admin_laptop", rel_rect(z2, 0.03, 0.18, 0.27, 0.35), CYAN),
+                ("win11_client", rel_rect(z2, 0.03, 0.58, 0.27, 0.35), CYAN),
+                ("desk_switch", rel_rect(z2, 0.36, 0.28, 0.26, 0.50), PURPLE),
+                ("cisco_ap", rel_rect(z2, 0.68, 0.28, 0.29, 0.50), CYAN),
+            ];
+            let _ = w;
+
+            // Draw links first (behind nodes)
+            for (from_id, to_id, label, vlan_tag, base_color) in links {
+                let Some((_, r_from, _)) = node_rects.iter().find(|(id, _, _)| id == from_id) else {
+                    continue;
+                };
+                let Some((_, r_to, _)) = node_rects.iter().find(|(id, _, _)| id == to_id) else {
+                    continue;
+                };
+
+                let from_on = nodes.iter().any(|n| n.id == *from_id && n.online);
+                let to_on = nodes.iter().any(|n| n.id == *to_id && n.online);
+                let both_on = from_on && to_on;
+
+                let matches_filter = view
+                    .filter
+                    .tag()
+                    .map(|tg| tg == *vlan_tag)
+                    .unwrap_or(true);
+
+                let alpha = if matches_filter { 220 } else { 45 };
+                let line_col = if both_on {
+                    Color32::from_rgba_unmultiplied(
+                        base_color.r(),
+                        base_color.g(),
+                        base_color.b(),
+                        alpha,
+                    )
+                } else {
+                    Color32::from_rgba_unmultiplied(120, 125, 140, if matches_filter { 130 } else { 35 })
+                };
+
+                let p1 = r_from.center();
+                let p2 = r_to.center();
+                painter.line_segment([p1, p2], Stroke::new(if both_on { 2.2_f32 } else { 1.4_f32 }, line_col));
+
+                // Animated pulse dot along active links
+                if both_on && matches_filter {
+                    let frac = (t * 0.45) % 1.0;
+                    let pulse_pos = Pos2::new(
+                        p1.x + (p2.x - p1.x) * frac,
+                        p1.y + (p2.y - p1.y) * frac,
+                    );
+                    painter.circle_filled(pulse_pos, 3.8, *base_color);
+                }
+
+                // Midpoint pill label
+                if matches_filter {
+                    let mid = Pos2::new((p1.x + p2.x) * 0.5, (p1.y + p2.y) * 0.5);
+                    let pill = Rect::from_center_size(mid, Vec2::new(112.0, 18.0));
+                    painter.rect(
+                        pill,
+                        Rounding::same(5.0),
+                        Color32::from_rgb(17, 22, 30),
+                        Stroke::new(1.0_f32, line_col),
+                    );
+                    painter.text(
+                        mid,
+                        Align2::CENTER_CENTER,
+                        *label,
+                        FontId::proportional(9.5),
+                        Color32::from_rgb(226, 232, 240),
+                    );
+                }
+            }
+
+            // Draw interactive clickable nodes
+            for (id, rect, accent) in &node_rects {
+                let Some(node) = nodes.iter().find(|n| n.id == *id) else {
+                    continue;
+                };
+                let matches_filter = view
+                    .filter
+                    .tag()
+                    .map(|tg| node.vlan_tags.iter().any(|t| t == tg))
+                    .unwrap_or(true);
+
+                let resp = ui.interact(*rect, ui.id().with(*id), Sense::click());
+                if resp.clicked() {
+                    view.selected_node_id = node.id.clone();
+                    view.custom_ping_host = node.ip.clone();
+                    view.action_feedback = None;
+                }
+
+                let selected = view.selected_node_id == node.id;
+                let hovered = resp.hovered();
+
+                let border_col = if selected {
+                    GOLD
+                } else if !matches_filter {
+                    Color32::from_rgb(45, 52, 65)
+                } else if node.online {
+                    *accent
+                } else {
+                    Color32::from_rgb(80, 88, 102)
+                };
+
+                let bg_col = if selected {
+                    Color32::from_rgb(30, 26, 36)
+                } else if hovered {
+                    Color32::from_rgb(24, 31, 44)
+                } else {
+                    Color32::from_rgb(18, 24, 34)
+                };
+
+                painter.rect(
+                    *rect,
+                    Rounding::same(8.0),
+                    bg_col,
+                    Stroke::new(if selected || hovered { 2.2_f32 } else { 1.3_f32 }, border_col),
+                );
+
+                let text_alpha = if matches_filter { 255 } else { 95 };
+                let title_col = Color32::from_rgba_unmultiplied(248, 250, 252, text_alpha);
+                let sub_col = Color32::from_rgba_unmultiplied(156, 163, 175, text_alpha);
+
+                painter.text(
+                    Pos2::new(rect.left() + 10.0, rect.top() + 13.0),
+                    Align2::LEFT_CENTER,
+                    &node.name,
+                    FontId::proportional(11.5),
+                    title_col,
+                );
+                painter.text(
+                    Pos2::new(rect.left() + 10.0, rect.top() + 28.0),
+                    Align2::LEFT_CENTER,
+                    &node.ip,
+                    FontId::monospace(10.0),
+                    if matches_filter { GOLD } else { sub_col },
+                );
+
+                if rect.height() >= 68.0 {
+                    painter.text(
+                        Pos2::new(rect.left() + 10.0, rect.top() + 43.0),
+                        Align2::LEFT_CENTER,
+                        &node.subtitle,
+                        FontId::proportional(9.5),
+                        sub_col,
+                    );
+                }
+
+                let (st_label, st_col) = if node.online {
+                    let ms = node.latency_ms.unwrap_or(0);
+                    (format!("● ONLINE · {ms}ms"), EMERALD)
+                } else {
+                    ("● OFFLINE".into(), ROSE)
+                };
+                painter.text(
+                    Pos2::new(rect.left() + 10.0, rect.bottom() - 11.0),
+                    Align2::LEFT_CENTER,
+                    st_label,
+                    FontId::proportional(9.5),
+                    if matches_filter { st_col } else { sub_col },
+                );
+            }
+        });
+
+    ui.add_space(12.0);
+
+    // Selected Node Inspector + Direct Remote Controls (SSH, RDP, WebGUI, Ping)
+    if let Some(selected) = nodes.iter().find(|n| n.id == view.selected_node_id) {
+        draw_node_inspector(ui, ctx, p, state, rt, selected, view, &ping_out);
+    }
+}
+
+fn draw_node_inspector(
+    ui: &mut egui::Ui,
+    ctx: &Context,
+    p: Palette,
+    state: &SharedState,
+    rt: &Handle,
+    node: &LabNode,
+    view: &mut TopologyViewState,
+    ping_out: &str,
+) {
+    Frame::none()
+        .fill(p.card_bg)
+        .stroke(Stroke::new(1.2_f32, GOLD))
+        .rounding(Rounding::same(12.0))
+        .inner_margin(Margin::same(16.0))
+        .show(ui, |ui| {
+            ui.horizontal(|ui| {
+                let st_col = if node.online { EMERALD } else { ROSE };
+                ui.label(RichText::new("●").color(st_col).size(15.0));
+                ui.label(
+                    RichText::new(format!("{} ({})", node.name, node.ip))
+                        .size(15.0)
+                        .strong()
+                        .color(p.text_primary),
+                );
+                ui.label(RichText::new(&node.subtitle).size(12.0).color(p.text_muted));
+            });
+
+            ui.add_space(10.0);
+
+            ui.horizontal_wrapped(|ui| {
+                if let Some(ref ssh) = node.ssh_target {
+                    if ui
+                        .add(
+                            egui::Button::new(
+                                RichText::new(format!("SSH Terminala ({ssh})")).color(Color32::WHITE),
+                            )
+                            .fill(BURGUNDY)
+                            .rounding(Rounding::same(8.0)),
+                        )
+                        .clicked()
+                    {
+                        match launch_ssh_for_node(state, &node.id) {
+                            Ok(m) => view.action_feedback = Some((m, true)),
+                            Err(e) => view.action_feedback = Some((e, false)),
+                        }
+                    }
+                }
+
+                if let Some(ref rdp) = node.rdp_target {
+                    if ui
+                        .add(
+                            egui::Button::new(
+                                RichText::new(format!("Control Remoto / RDP ({rdp})"))
+                                    .color(Color32::WHITE),
+                            )
+                            .fill(Color32::from_rgb(3, 105, 161))
+                            .rounding(Rounding::same(8.0)),
+                        )
+                        .clicked()
+                    {
+                        match launch_rdp_for_node(state, &node.id) {
+                            Ok(m) => view.action_feedback = Some((m, true)),
+                            Err(e) => view.action_feedback = Some((e, false)),
+                        }
+                    }
+                }
+
+                if let Some(ref url) = node.web_url {
+                    if ui
+                        .add(
+                            egui::Button::new(
+                                RichText::new(format!("WebGUI ({url})")).color(Color32::WHITE),
+                            )
+                            .fill(Color32::from_rgb(21, 128, 61))
+                            .rounding(Rounding::same(8.0)),
+                        )
+                        .clicked()
+                    {
+                        if let Ok(mut g) = state.write() {
+                            g.push_audit("WebGUI", format!("WebGUI ireki da: {url}"));
+                        }
+                        ctx.open_url(egui::OpenUrl::new_tab(url));
+                    }
+                }
+
+                ui.add_space(8.0);
+                ui.add(
+                    egui::TextEdit::singleline(&mut view.custom_ping_host)
+                        .hint_text("IP edo ostalaria...")
+                        .desired_width(140.0),
+                );
+                if ui.button("Ping Proba").clicked() {
+                    let st = state.clone();
+                    let host = view.custom_ping_host.trim().to_string();
+                    rt.spawn(async move {
+                        let _ = run_ping_tool(st, &host).await;
+                    });
+                }
+            });
+
+            if let Some((ref msg, ok)) = view.action_feedback {
+                ui.add_space(6.0);
+                ui.label(
+                    RichText::new(msg)
+                        .size(12.0)
+                        .color(if ok { EMERALD } else { ROSE }),
+                );
+            }
+
+            if !ping_out.is_empty() {
+                ui.add_space(8.0);
+                Frame::none()
+                    .fill(Color32::from_rgb(12, 15, 20))
+                    .stroke(Stroke::new(1.0_f32, p.card_border))
+                    .rounding(Rounding::same(8.0))
+                    .inner_margin(Margin::same(10.0))
+                    .show(ui, |ui| {
+                        ScrollArea::vertical().max_height(110.0).show(ui, |ui| {
+                            ui.label(
+                                RichText::new(ping_out)
+                                    .monospace()
+                                    .size(11.0)
+                                    .color(Color32::from_rgb(203, 213, 225)),
+                            );
+                        });
+                    });
+            }
+        });
+}
+
+fn kpi_box(ui: &mut egui::Ui, p: Palette, title: &str, value: &str, color: Color32) {
+    Frame::none()
+        .fill(p.card_bg)
+        .stroke(Stroke::new(1.0_f32, p.card_border))
+        .rounding(Rounding::same(10.0))
+        .inner_margin(Margin::same(12.0))
+        .show(ui, |ui| {
+            ui.label(RichText::new(title).size(10.0).strong().color(p.text_muted));
+            ui.add_space(4.0);
+            ui.label(RichText::new(value).size(16.0).strong().color(color));
+        });
+}
+
+fn draw_zone(painter: &egui::Painter, rect: Rect, title: &str, accent: Color32) {
+    let border = Color32::from_rgba_unmultiplied(accent.r(), accent.g(), accent.b(), 110);
+    let fill = Color32::from_rgba_unmultiplied(accent.r(), accent.g(), accent.b(), 10);
+    painter.rect(rect, Rounding::same(10.0), fill, Stroke::new(1.0_f32, border));
+    painter.text(
+        Pos2::new(rect.left() + 12.0, rect.top() + 11.0),
+        Align2::LEFT_CENTER,
+        title,
+        FontId::proportional(9.5),
+        accent,
+    );
+}
+
+fn rel_rect(parent: Rect, x: f32, y: f32, w: f32, h: f32) -> Rect {
+    let min = Pos2::new(
+        parent.left() + parent.width() * x,
+        parent.top() + parent.height() * y,
+    );
+    let size = Vec2::new(parent.width() * w, parent.height() * h);
+    Rect::from_min_size(min, size)
+}

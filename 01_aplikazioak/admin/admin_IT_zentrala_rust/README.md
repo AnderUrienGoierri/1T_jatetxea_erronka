@@ -3,8 +3,9 @@
 `admin_IT_zentrala` kontrol-panelaren **%100 Rust natiboa** den inplementazioa, egungo .NET bertsioaren paraleloan garatua:
 
 - **Interfaze grafiko natiboa (`egui` / `eframe`):** GPU-azeleratua (60 FPS), RAM kontsumo oso txikia eta abio berehalakoa.
+- **Laborategi Fisikoaren Topologia Interaktiboa (GPU):** 3 guneko diagrama erreala (WAN/Goierri Eskola, Gelako Rack Fisikoa, Mahaiko Tresnak), VLAN iragazkiak, lotura animatuak eta ekipo bakoitzaren **SSH**, **RDP (Control Remoto)**, **WebGUI** eta **Ping** sarbide zuzenak.
+- **Docker eta VirtualBox kontrol osoa:** edukiontzien egoera, `up -d` / `down` / `restart`, log-bisorea eta 4 VirtualBox makinen kudeaketa (`headless`, `gui`, `acpipowerbutton`).
 - **Barneko HTTP zerbitzaria (`axum`):** `http://localhost:5000/` atakan web panela eta `/api/*` endpointak zerbitzatzen ditu (portua beste prozesu batek okupatuta badu, mahaigaineko leihoa normaltasunez martxan mantentzen da).
-- **Segurtasuna eta egonkortasuna:** `tokio` konkurrentzia asinkronoa, timeout zorrotzak eta modulu garbiak.
 
 ## Abiaraztea
 
@@ -13,8 +14,10 @@ cd 01_aplikazioak\admin\admin_IT_zentrala_rust
 cargo run --release
 ```
 
-## Faseak
+## REST API Endpointak (`http://localhost:5000/`)
 
-- **1. Fasea (Indarrean):** `egui` interfaze grafikoa (Dark/Light, 1T paleta), CPU/RAM monitorizazio natiboa (`sysinfo`), TCP ataken osasun-matrizea paraleloan, auditoretza-erregistroa eta barneko `axum` zerbitzaria `:5000` atakan.
-- **2. Fasea (Hurrengoa):** Docker edukiontzien kontrola (`status`, `up/down`, `restart`, `logs`).
-- **3. Fasea (Hurrengoa):** VirtualBox VMen kudeaketa, sare-profilak, laborategi fisikoa (`ping`, VLANak) eta aplikazio-abiarazleak.
+- `GET /health` · `GET /api/admins` · `GET /api/audit`
+- `GET /api/system/resources` · `GET /api/health/ports`
+- `GET /api/docker/status` · `POST /api/docker/all/:action` · `POST /api/docker/action/:service/:action` · `GET /api/docker/logs/:service`
+- `GET /api/vbox/status` · `POST /api/vbox/action/:vm/:action` · `POST /api/vbox/group/:action`
+- `GET /api/lab/physical-status` · `POST /api/lab/ping` · `POST /api/lab/connect/:target/:protocol`
