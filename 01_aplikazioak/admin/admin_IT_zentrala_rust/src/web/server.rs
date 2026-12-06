@@ -1,8 +1,10 @@
+use crate::services::docker::{docker_compose_all, docker_container_action, fetch_docker_logs};
 use crate::state::{SharedState, WebServerState};
 use axum::{
-    extract::State,
+    extract::{Path, State},
+    http::StatusCode,
     response::Html,
-    routing::get,
+    routing::{get, post},
     Json, Router,
 };
 use serde_json::{json, Value};
@@ -86,6 +88,48 @@ async fn health_ports_handler(State(state): State<SharedState>) -> Json<Value> {
     Json(json!(ports))
 }
 
+async fn docker_status_handler(State(state): State<SharedState>) -> Json<Value> {
+    let (available, busy, containers) = state
+        .read()
+        .map(|g| (g.docker_available, g.docker_busy, g.docker_containers.clone()))
+        .unwrap_or((false, false, Vec::new()));
+    Json(json!({
+        "available": available,
+        "busy": busy,
+        "containers": containers
+    }))
+}
+
+async fn docker_all_action_handler(
+    State(state): State<SharedState>,
+    Path(action): Path<String>,
+) -> (StatusCode, Json<Value>) {
+    match docker_compose_all(state, &action).await {
+        Ok(msg) => (StatusCode::OK, Json(json!({ "ok": true, "message": msg }))),
+        Err(err) => (StatusCode::BAD_REQUEST, Json(json!({ "ok": false, "error": err }))),
+    }
+}
+
+async fn docker_service_action_handler(
+    State(state): State<SharedState>,
+    Path((service, action)): Path<(String, String)>,
+) -> (StatusCode, Json<Value>) {
+    match docker_container_action(state, &service, &action).await {
+        Ok(msg) => (StatusCode::OK, Json(json!({ "ok": true, "message": msg }))),
+        Err(err) => (StatusCode::BAD_REQUEST, Json(json!({ "ok": false, "error": err }))),
+    }
+}
+
+async fn docker_logs_handler(
+    State(state): State<SharedState>,
+    Path(service): Path<String>,
+) -> (StatusCode, Json<Value>) {
+    match fetch_docker_logs(state, &service).await {
+        Ok(logs) => (StatusCode::OK, Json(json!({ "ok": true, "service": service, "logs": logs }))),
+        Err(err) => (StatusCode::BAD_REQUEST, Json(json!({ "ok": false, "error": err }))),
+    }
+}
+
 async fn fallback_index_handler(State(state): State<SharedState>) -> Html<String> {
     let (online, total, cpu, ram_used, ram_total) = state
         .read()
@@ -150,7 +194,11 @@ pub fn start_web_server(state: SharedState, port: u16) {
             .route("/api/admins", get(admins_handler))
             .route("/api/audit", get(audit_handler))
             .route("/api/system/resources", get(system_resources_handler))
-            .route("/api/health/ports", get(health_ports_handler));
+            .route("/api/health/ports", get(health_ports_handler))
+            .route("/api/docker/status", get(docker_status_handler))
+            .route("/api/docker/all/:action", post(docker_all_action_handler))
+            .route("/api/docker/action/:service/:action", post(docker_service_action_handler))
+            .route("/api/docker/logs/:service", get(docker_logs_handler));
 
         let app = if let Some(dir) = wwwroot {
             api_router

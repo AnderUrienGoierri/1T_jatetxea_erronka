@@ -54,6 +54,15 @@ pub enum WebServerState {
     Error(String),
 }
 
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct DockerContainerInfo {
+    pub name: String,
+    pub image: String,
+    pub state: String,
+    pub status: String,
+    pub ports: String,
+}
+
 #[derive(Debug, Clone)]
 pub struct AppState {
     pub admins: Vec<AdminProfile>,
@@ -64,6 +73,11 @@ pub struct AppState {
     pub web_server: WebServerState,
     pub wwwroot_found: bool,
     pub last_refresh: String,
+    pub docker_available: bool,
+    pub docker_containers: Vec<DockerContainerInfo>,
+    pub docker_logs_target: Option<String>,
+    pub docker_logs_text: String,
+    pub docker_busy: bool,
 }
 
 impl AppState {
@@ -100,6 +114,11 @@ impl AppState {
             web_server: WebServerState::Starting,
             wwwroot_found: false,
             last_refresh: "--:--:--".into(),
+            docker_available: false,
+            docker_containers: Vec::new(),
+            docker_logs_target: None,
+            docker_logs_text: String::new(),
+            docker_busy: false,
         };
 
         state.push_audit(

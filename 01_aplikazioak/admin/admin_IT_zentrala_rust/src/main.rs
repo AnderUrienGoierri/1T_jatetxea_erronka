@@ -5,7 +5,11 @@ mod state;
 mod ui;
 mod web;
 
-use crate::services::{health::start_health_monitor_loop, system::start_system_monitor_loop};
+use crate::services::{
+    docker::start_docker_monitor_loop,
+    health::start_health_monitor_loop,
+    system::start_system_monitor_loop,
+};
 use crate::state::new_shared_state;
 use crate::ui::app::AdminZentralaApp;
 use crate::web::server::{start_web_server, DEFAULT_PORT};
@@ -26,6 +30,7 @@ fn main() -> eframe::Result<()> {
         start_web_server(shared_state.clone(), DEFAULT_PORT);
         start_system_monitor_loop(shared_state.clone());
         start_health_monitor_loop(shared_state.clone());
+        start_docker_monitor_loop(shared_state.clone());
     }
 
     let native_options = eframe::NativeOptions {
