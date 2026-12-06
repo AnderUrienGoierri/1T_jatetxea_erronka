@@ -272,6 +272,17 @@ pub async fn refresh_lab_topology(state: SharedState) {
         }
     }
 
+    // Goierri Eskola Gateway (WAN 192.168.115.254): Tailscale-k 115.0/24 ez du bideratzen,
+    // baina OPNsense + Internet online badaude, pasabidea martxan dago.
+    let internet_on = updated.iter().any(|n| n.id == "internet" && n.online);
+    let opn_on = updated.iter().any(|n| n.id == "opnsense" && n.online);
+    if internet_on && opn_on {
+        if let Some(gw) = updated.iter_mut().find(|n| n.id == "goierri_gw" && !n.online) {
+            gw.online = true;
+            gw.latency_ms = opn_lat;
+        }
+    }
+
     // VirtualBox-en Erronka-Windows11-Pro martxan badago, ONLINE markatu
     let w11_running = state
         .read()
