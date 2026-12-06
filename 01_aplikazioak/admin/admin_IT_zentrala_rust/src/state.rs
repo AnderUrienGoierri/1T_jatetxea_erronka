@@ -12,6 +12,14 @@ pub struct AdminProfile {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct PortEndpoint {
+    pub host: String,
+    pub port: u16,
+    pub layer: String,
+    pub web_url: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct PortStatus {
     pub id: String,
     pub name: String,
@@ -23,6 +31,8 @@ pub struct PortStatus {
     pub online: bool,
     pub latency_ms: Option<u64>,
     pub checked_at: String,
+    #[serde(skip)]
+    pub candidates: Vec<PortEndpoint>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
@@ -204,34 +214,141 @@ pub fn new_shared_state() -> SharedState {
 }
 
 pub fn default_port_targets() -> Vec<PortStatus> {
-    let items: Vec<(&str, &str, &str, u16, &str, &str, Option<&str>)> = vec![
-        ("admin_it", "Admin IT Zentrala", "127.0.0.1", 5000, "Ostalaria", "VLAN 10", Some("http://localhost:5000")),
-        ("rest_api", "Backend REST API (.NET 10)", "127.0.0.1", 5050, "Docker", "VLAN 10", Some("http://localhost:5050/swagger")),
-        ("mysql_db", "MySQL 8 (jatetxea_db)", "127.0.0.1", 3308, "Docker", "VLAN 10", None),
-        ("web_php", "Web Publikoa (PHP / Apache)", "127.0.0.1", 8085, "Docker", "VLAN 20", Some("http://localhost:8085")),
-        ("chat_io", "Barne Txata (Socket.IO)", "127.0.0.1", 3001, "Docker", "VLAN 10", None),
-        ("kds_tv", "Sukaldea KDS TV Web", "127.0.0.1", 8086, "Docker", "VLAN 10", Some("http://localhost:8086")),
-        ("odoo_erp", "Odoo 17 HR ERP", "127.0.0.1", 8070, "Docker", "VLAN 10", Some("http://localhost:8070")),
-        ("postgres_odoo", "PostgreSQL 15 (Odoo DB)", "127.0.0.1", 5432, "Docker", "VLAN 10", None),
-        ("phpmyadmin", "phpMyAdmin (MySQL UI)", "127.0.0.1", 8081, "Docker", "VLAN 10", Some("http://localhost:8081")),
-        ("adminer", "Adminer (PostgreSQL UI)", "127.0.0.1", 8082, "Docker", "VLAN 10", Some("http://localhost:8082")),
-        ("opnsense_gui", "OPNsense WebGUI", "127.0.0.1", 8443, "VirtualBox", "VLAN 99", Some("https://127.0.0.1:8443")),
-        ("win_rdp", "Windows Server RDP", "127.0.0.1", 3391, "VirtualBox", "VLAN 10", None),
+    fn ep(host: &str, port: u16, layer: &str, url: Option<&str>) -> PortEndpoint {
+        PortEndpoint {
+            host: host.into(),
+            port,
+            layer: layer.into(),
+            web_url: url.map(String::from),
+        }
+    }
+
+    let items: Vec<(&str, &str, &str, Vec<PortEndpoint>)> = vec![
+        (
+            "admin_it",
+            "Admin IT Zentrala",
+            "VLAN 10",
+            vec![
+                ep("127.0.0.1", 5000, "Ostalaria (.NET)", Some("http://localhost:5000")),
+                ep("127.0.0.1", 5001, "Ostalaria (Rust)", Some("http://localhost:5001")),
+            ],
+        ),
+        (
+            "rest_api",
+            "Backend REST API (.NET 10)",
+            "VLAN 20",
+            vec![
+                ep("127.0.0.1", 5050, "Docker", Some("http://localhost:5050/swagger")),
+                ep("192.168.20.5", 5050, "Eskola (DMZ)", Some("http://192.168.20.5:5050/swagger")),
+            ],
+        ),
+        (
+            "mysql_db",
+            "MySQL 8 (jatetxea_db)",
+            "VLAN 10",
+            vec![
+                ep("127.0.0.1", 3308, "Docker", None),
+                ep("192.168.10.5", 3306, "Eskola (WinSrv)", None),
+            ],
+        ),
+        (
+            "web_php",
+            "Web Publikoa (PHP / Apache)",
+            "VLAN 20",
+            vec![
+                ep("127.0.0.1", 8085, "Docker", Some("http://localhost:8085")),
+                ep("192.168.20.5", 80, "Eskola (DMZ)", Some("http://192.168.20.5/")),
+            ],
+        ),
+        (
+            "txat_java",
+            "TCP Txat Zerbitzaria",
+            "VLAN 20",
+            vec![
+                ep("127.0.0.1", 3001, "Docker", None),
+                ep("192.168.20.5", 5555, "Eskola (DMZ)", None),
+            ],
+        ),
+        (
+            "kds_tv",
+            "Sukaldea KDS TV Web",
+            "VLAN 10",
+            vec![ep("127.0.0.1", 8086, "Docker", Some("http://localhost:8086"))],
+        ),
+        (
+            "odoo_erp",
+            "Odoo 17 HR ERP",
+            "VLAN 20",
+            vec![
+                ep("127.0.0.1", 8070, "Docker", Some("http://localhost:8070")),
+                ep("192.168.20.5", 8069, "Eskola (DMZ)", Some("http://192.168.20.5:8069/")),
+            ],
+        ),
+        (
+            "phpmyadmin",
+            "phpMyAdmin (MySQL UI)",
+            "VLAN 20",
+            vec![
+                ep("127.0.0.1", 8081, "Docker", Some("http://localhost:8081")),
+                ep("192.168.20.5", 8081, "Eskola (DMZ)", Some("http://192.168.20.5:8081/")),
+            ],
+        ),
+        (
+            "adminer",
+            "Adminer (PostgreSQL UI)",
+            "VLAN 20",
+            vec![
+                ep("127.0.0.1", 8082, "Docker", Some("http://localhost:8082")),
+                ep("192.168.20.5", 8082, "Eskola (DMZ)", Some("http://192.168.20.5:8082/")),
+            ],
+        ),
+        (
+            "opnsense_gui",
+            "OPNsense WebGUI",
+            "VLAN 10",
+            vec![
+                ep("127.0.0.1", 8443, "VirtualBox", Some("https://127.0.0.1:8443")),
+                ep("192.168.10.1", 443, "Eskola (FW)", Some("https://192.168.10.1")),
+            ],
+        ),
+        (
+            "win_rdp",
+            "Windows Server 2025 RDP",
+            "VLAN 10",
+            vec![
+                ep("127.0.0.1", 3391, "VirtualBox", None),
+                ep("192.168.10.5", 3389, "Eskola (WinSrv)", None),
+            ],
+        ),
+        (
+            "win11_vm_rdp",
+            "Windows 11 Pro VM (SSH/RDP)",
+            "VLAN 10",
+            vec![
+                ep("127.0.0.1", 2222, "VirtualBox", None),
+                ep("127.0.0.1", 3392, "VirtualBox", None),
+                ep("192.168.10.10", 3389, "LAN (DHCP)", None),
+            ],
+        ),
     ];
 
     items
         .into_iter()
-        .map(|(id, name, host, port, layer, vlan, url)| PortStatus {
-            id: id.into(),
-            name: name.into(),
-            host: host.into(),
-            port,
-            layer: layer.into(),
-            vlan: vlan.into(),
-            web_url: url.map(String::from),
-            online: false,
-            latency_ms: None,
-            checked_at: "--:--:--".into(),
+        .map(|(id, name, vlan, candidates)| {
+            let first = candidates[0].clone();
+            PortStatus {
+                id: id.into(),
+                name: name.into(),
+                host: first.host,
+                port: first.port,
+                layer: first.layer,
+                vlan: vlan.into(),
+                web_url: first.web_url,
+                online: false,
+                latency_ms: None,
+                checked_at: "--:--:--".into(),
+                candidates,
+            }
         })
         .collect()
 }

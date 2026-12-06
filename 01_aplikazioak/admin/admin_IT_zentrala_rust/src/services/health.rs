@@ -4,21 +4,28 @@ use std::time::{Duration, Instant};
 use tokio::net::TcpStream;
 use tokio::time::timeout;
 
-const PROBE_TIMEOUT_MS: u64 = 650;
+const PROBE_TIMEOUT_MS: u64 = 800;
 
 pub async fn probe_port(mut target: PortStatus) -> PortStatus {
-    let addr = format!("{}:{}", target.host, target.port);
-    let started = Instant::now();
-
-    match timeout(Duration::from_millis(PROBE_TIMEOUT_MS), TcpStream::connect(&addr)).await {
-        Ok(Ok(_stream)) => {
+    let mut found = false;
+    for ep in &target.candidates {
+        let addr = format!("{}:{}", ep.host, ep.port);
+        let started = Instant::now();
+        if let Ok(Ok(_stream)) = timeout(Duration::from_millis(PROBE_TIMEOUT_MS), TcpStream::connect(&addr)).await {
+            target.host = ep.host.clone();
+            target.port = ep.port;
+            target.layer = ep.layer.clone();
+            target.web_url = ep.web_url.clone();
             target.online = true;
             target.latency_ms = Some(started.elapsed().as_millis() as u64);
+            found = true;
+            break;
         }
-        _ => {
-            target.online = false;
-            target.latency_ms = None;
-        }
+    }
+
+    if !found {
+        target.online = false;
+        target.latency_ms = None;
     }
 
     target.checked_at = Local::now().format("%H:%M:%S").to_string();
