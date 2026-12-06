@@ -1032,7 +1032,7 @@ fn draw_zone(painter: &egui::Painter, rect: Rect, title: &str, accent: Color32) 
     );
 }
 
-fn draw_node_icon(painter: &egui::Painter, id: &str, c: Pos2, col: Color32) {
+pub fn draw_node_icon(painter: &egui::Painter, id: &str, c: Pos2, col: Color32) {
     let stroke = Stroke::new(1.5_f32, col);
     match id {
         "internet" => {
@@ -1048,15 +1048,20 @@ fn draw_node_icon(painter: &egui::Painter, id: &str, c: Pos2, col: Color32) {
             painter.line_segment([Pos2::new(c.x + 5.0, c.y - 5.0), Pos2::new(c.x + 5.0, c.y - 10.0)], stroke);
         }
         "opnsense" => {
-            let pts = vec![
-                Pos2::new(c.x, c.y - 9.0),
-                Pos2::new(c.x + 7.5, c.y - 5.0),
-                Pos2::new(c.x + 6.5, c.y + 3.0),
-                Pos2::new(c.x, c.y + 9.0),
-                Pos2::new(c.x - 6.5, c.y + 3.0),
-                Pos2::new(c.x - 7.5, c.y - 5.0),
-            ];
-            painter.add(egui::Shape::closed_line(pts, stroke));
+            // OPNsense logo ofiziala (#D94F00)
+            let opn = Color32::from_rgb(217, 79, 0);
+            let s = Stroke::new(2.2_f32, opn);
+            painter.line_segment([Pos2::new(c.x - 4.0, c.y - 8.0), Pos2::new(c.x + 4.0, c.y - 8.0)], s);
+            painter.line_segment([Pos2::new(c.x + 4.0, c.y - 8.0), Pos2::new(c.x + 8.0, c.y - 4.0)], s);
+            painter.line_segment([Pos2::new(c.x + 8.0, c.y - 4.0), Pos2::new(c.x + 8.0, c.y + 4.0)], s);
+            painter.line_segment([Pos2::new(c.x + 4.0, c.y + 8.0), Pos2::new(c.x - 4.0, c.y + 8.0)], s);
+            painter.line_segment([Pos2::new(c.x - 4.0, c.y + 8.0), Pos2::new(c.x - 8.0, c.y + 4.0)], s);
+            painter.line_segment([Pos2::new(c.x - 8.0, c.y + 4.0), Pos2::new(c.x - 8.0, c.y - 4.0)], s);
+            painter.rect_stroke(
+                Rect::from_center_size(c, Vec2::new(6.5, 6.5)),
+                Rounding::same(1.0),
+                Stroke::new(1.5_f32, opn),
+            );
         }
         "rack_switch" | "desk_switch" => {
             let r = Rect::from_center_size(c, Vec2::new(17.0, 11.0));
@@ -1069,19 +1074,35 @@ fn draw_node_icon(painter: &egui::Painter, id: &str, c: Pos2, col: Color32) {
                 );
             }
         }
-        "win_server" | "win11_vm" => {
+        "win_server" => {
+            // Windows Server 2025 (#0078D4)
+            let win_blue = Color32::from_rgb(0, 120, 212);
             for (dx, dy) in [(-4.0_f32, -4.0_f32), (4.0, -4.0), (-4.0, 4.0), (4.0, 4.0)] {
                 painter.rect_filled(
-                    Rect::from_center_size(Pos2::new(c.x + dx, c.y + dy), Vec2::new(6.0, 6.0)),
-                    Rounding::same(1.0),
-                    col,
+                    Rect::from_center_size(Pos2::new(c.x + dx, c.y + dy), Vec2::new(6.2, 6.2)),
+                    Rounding::same(0.8),
+                    win_blue,
+                );
+            }
+        }
+        "win11_vm" => {
+            // Windows 11 Pro (#38BDF8)
+            let w11_blue = Color32::from_rgb(56, 189, 248);
+            for (dx, dy) in [(-4.0_f32, -4.0_f32), (4.0, -4.0), (-4.0, 4.0), (4.0, 4.0)] {
+                painter.rect_filled(
+                    Rect::from_center_size(Pos2::new(c.x + dx, c.y + dy), Vec2::new(6.2, 6.2)),
+                    Rounding::same(1.2),
+                    w11_blue,
                 );
             }
         }
         "ubuntu_dmz" => {
-            painter.circle_stroke(c, 6.0, stroke);
-            for (dx, dy) in [(0.0_f32, -7.0_f32), (-6.0, 4.0), (6.0, 4.0)] {
-                painter.circle_filled(Pos2::new(c.x + dx, c.y + dy), 2.3, col);
+            // Ubuntu Circle of Friends (#E95420)
+            let ubu = Color32::from_rgb(233, 84, 32);
+            painter.circle_filled(c, 9.0, ubu);
+            painter.circle_stroke(c, 4.5, Stroke::new(1.8_f32, Color32::WHITE));
+            for (dx, dy) in [(-5.8_f32, 0.0_f32), (3.2, -5.0), (3.2, 5.0)] {
+                painter.circle_filled(Pos2::new(c.x + dx, c.y + dy), 1.9, Color32::WHITE);
             }
         }
         "admin_laptop" => {

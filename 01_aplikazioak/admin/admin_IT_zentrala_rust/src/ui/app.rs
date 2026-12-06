@@ -5,7 +5,7 @@ use crate::services::health::refresh_all_ports;
 use crate::services::vbox::{refresh_vbox_status, vbox_infra_group_action, vbox_vm_action};
 use crate::state::{PortStatus, SharedState, WebServerState};
 use crate::ui::theme::{self, Palette, AMBER, BURGUNDY, CRIMSON, EMERALD, GOLD, ROSE};
-use crate::ui::topology::{draw_lab_topology_tab, TopologyViewState};
+use crate::ui::topology::{draw_lab_topology_tab, draw_node_icon, TopologyViewState};
 use egui::{
     Align, Color32, Context, FontId, Frame, Layout, Margin, ProgressBar, RichText, Rounding,
     ScrollArea, Sense, Stroke, Vec2,
@@ -742,6 +742,15 @@ impl AdminZentralaApp {
                 .inner_margin(Margin::same(14.0))
                 .show(ui, |ui| {
                     ui.horizontal(|ui| {
+                        let icon_id = match vm.name.as_str() {
+                            "Erronka-OPNsense" => "opnsense",
+                            "Erronka-WinServer2025" => "win_server",
+                            "Erronka-Ubuntu" => "ubuntu_dmz",
+                            _ => "win11_vm",
+                        };
+                        let (icon_rect, _) = ui.allocate_exact_size(Vec2::splat(26.0), Sense::hover());
+                        draw_node_icon(ui.painter(), icon_id, icon_rect.center(), st_col);
+                        ui.add_space(6.0);
                         ui.vertical(|ui| {
                             ui.horizontal(|ui| {
                                 ui.label(RichText::new("●").color(st_col).size(14.0));
