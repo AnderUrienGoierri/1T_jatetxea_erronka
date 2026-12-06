@@ -397,6 +397,40 @@ pub fn launch_rdp_for_node(state: &SharedState, node_id: &str) -> Result<String,
     Ok(format!("RDP irekita: {rdp_addr}"))
 }
 
+pub fn launch_mysql_client(state: &SharedState, host: &str, port: u16) -> Result<String, String> {
+    #[cfg(windows)]
+    {
+        let mysql_bin = [
+            r"C:\Program Files\MySQL\MySQL Server 8.4\bin\mysql.exe",
+            r"C:\Program Files\MySQL\MySQL Server 8.0\bin\mysql.exe",
+            r"C:\xampp\mysql\bin\mysql.exe",
+        ]
+        .into_iter()
+        .find(|p| std::path::Path::new(p).exists())
+        .unwrap_or("mysql");
+
+        let title = format!("1T Jatetxea MySQL ({host}:{port})");
+        let cmd_str = format!("\"{mysql_bin}\" -h {host} -P {port} -u root -p jatetxea_db");
+        std::process::Command::new("cmd")
+            .args(["/C", "start", &title, "cmd", "/K", &cmd_str])
+            .spawn()
+            .map_err(|e| format!("Ezin izan da MySQL Client ireki: {e}"))?;
+    }
+
+    #[cfg(not(windows))]
+    {
+        let _ = (host, port);
+    }
+
+    if let Ok(mut g) = state.write() {
+        g.push_audit(
+            "MySQL",
+            format!("MySQL Client ireki da: {host}:{port} (jatetxea_db)"),
+        );
+    }
+    Ok(format!("MySQL Client irekita: {host}:{port}"))
+}
+
 pub fn start_lab_monitor_loop(state: SharedState) {
     tokio::spawn(async move {
         loop {

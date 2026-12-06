@@ -514,6 +514,24 @@ impl AdminZentralaApp {
                             {
                                 ctx.open_url(egui::OpenUrl::new_tab(url));
                             }
+                        } else if port.id == "mysql_db" {
+                            if ui
+                                .add(
+                                    egui::Button::new(RichText::new("MySQL Client").size(11.0))
+                                        .rounding(Rounding::same(6.0)),
+                                )
+                                .on_hover_text(format!(
+                                    "Ireki MySQL Client ({}:{} / jatetxea_db)",
+                                    port.host, port.port
+                                ))
+                                .clicked()
+                            {
+                                let _ = crate::services::lab::launch_mysql_client(
+                                    &self.state,
+                                    &port.host,
+                                    port.port,
+                                );
+                            }
                         }
                     });
                 });
