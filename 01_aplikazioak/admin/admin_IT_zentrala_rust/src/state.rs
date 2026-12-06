@@ -63,6 +63,31 @@ pub struct DockerContainerInfo {
     pub ports: String,
 }
 
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct VBoxVmInfo {
+    pub name: String,
+    pub os: String,
+    pub role: String,
+    pub installed: bool,
+    pub running: bool,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct LabNode {
+    pub id: String,
+    pub name: String,
+    pub ip: String,
+    pub subtitle: String,
+    pub zone: u8,
+    pub vlan_tags: Vec<String>,
+    pub probe_ports: Vec<u16>,
+    pub ssh_target: Option<String>,
+    pub rdp_target: Option<String>,
+    pub web_url: Option<String>,
+    pub online: bool,
+    pub latency_ms: Option<u64>,
+}
+
 #[derive(Debug, Clone)]
 pub struct AppState {
     pub admins: Vec<AdminProfile>,
@@ -78,6 +103,12 @@ pub struct AppState {
     pub docker_logs_target: Option<String>,
     pub docker_logs_text: String,
     pub docker_busy: bool,
+    pub vbox_available: bool,
+    pub vbox_vms: Vec<VBoxVmInfo>,
+    pub vbox_busy: bool,
+    pub lab_nodes: Vec<LabNode>,
+    pub lab_last_scan: String,
+    pub lab_ping_output: String,
 }
 
 impl AppState {
@@ -119,6 +150,12 @@ impl AppState {
             docker_logs_target: None,
             docker_logs_text: String::new(),
             docker_busy: false,
+            vbox_available: false,
+            vbox_vms: Vec::new(),
+            vbox_busy: false,
+            lab_nodes: crate::services::lab::default_lab_nodes(),
+            lab_last_scan: "--:--:--".into(),
+            lab_ping_output: String::new(),
         };
 
         state.push_audit(

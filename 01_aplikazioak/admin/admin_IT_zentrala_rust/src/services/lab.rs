@@ -1,0 +1,326 @@
+use crate::state::{LabNode, SharedState};
+use chrono::Local;
+use std::time::{Duration, Instant};
+use tokio::net::TcpStream;
+use tokio::process::Command;
+use tokio::time::timeout;
+
+#[cfg(windows)]
+const CREATE_NO_WINDOW: u32 = 0x08000000;
+
+pub fn default_lab_nodes() -> Vec<LabNode> {
+    vec![
+        LabNode {
+            id: "internet".into(),
+            name: "Internet / ISP".into(),
+            ip: "8.8.8.8".into(),
+            subtitle: "DNS Publikoa · WAN Irteera".into(),
+            zone: 0,
+            vlan_tags: vec!["VLAN 30".into()],
+            probe_ports: vec![53, 443],
+            ssh_target: None,
+            rdp_target: None,
+            web_url: None,
+            online: false,
+            latency_ms: None,
+        },
+        LabNode {
+            id: "goierri_gw".into(),
+            name: "Goierri Eskola Gateway".into(),
+            ip: "192.168.115.254".into(),
+            subtitle: "Eskolako Router Nagusia".into(),
+            zone: 0,
+            vlan_tags: vec!["VLAN 30".into()],
+            probe_ports: vec![80, 443],
+            ssh_target: None,
+            rdp_target: None,
+            web_url: None,
+            online: false,
+            latency_ms: None,
+        },
+        LabNode {
+            id: "opnsense".into(),
+            name: "OPNsense 26.7 Firewall".into(),
+            ip: "192.168.10.1".into(),
+            subtitle: "WAN .115.149 · LAN .10.1 · DMZ .20.1".into(),
+            zone: 1,
+            vlan_tags: vec!["VLAN 10".into(), "VLAN 20".into(), "VLAN 30".into()],
+            probe_ports: vec![8443, 443, 22],
+            ssh_target: Some("root@192.168.10.1".into()),
+            rdp_target: None,
+            web_url: Some("https://192.168.10.1:8443".into()),
+            online: false,
+            latency_ms: None,
+        },
+        LabNode {
+            id: "rack_switch".into(),
+            name: "Rack Switch (Cisco SG200-50)".into(),
+            ip: "192.168.1.254".into(),
+            subtitle: "LAN 1-6 · DMZ 7-12 · WAN 13-18 · TRK 19-24".into(),
+            zone: 1,
+            vlan_tags: vec!["TRUNK".into(), "VLAN 10".into(), "VLAN 20".into(), "VLAN 30".into()],
+            probe_ports: vec![80, 443, 22],
+            ssh_target: Some("admin@192.168.1.254".into()),
+            rdp_target: None,
+            web_url: Some("http://192.168.1.254".into()),
+            online: false,
+            latency_ms: None,
+        },
+        LabNode {
+            id: "win_server".into(),
+            name: "Windows Server 2025".into(),
+            ip: "192.168.10.5".into(),
+            subtitle: "AD DC · DNS · DHCP · MySQL :3306 · RDP".into(),
+            zone: 1,
+            vlan_tags: vec!["VLAN 10".into()],
+            probe_ports: vec![3389, 3306, 53],
+            ssh_target: Some("Administrator@192.168.10.5".into()),
+            rdp_target: Some("192.168.10.5:3389".into()),
+            web_url: None,
+            online: false,
+            latency_ms: None,
+        },
+        LabNode {
+            id: "ubuntu_dmz".into(),
+            name: "Ubuntu Server DMZ".into(),
+            ip: "192.168.20.10".into(),
+            subtitle: "Apache/PHP :80 · .NET API :5050 · SSH :22".into(),
+            zone: 1,
+            vlan_tags: vec!["VLAN 20".into()],
+            probe_ports: vec![80, 5050, 22],
+            ssh_target: Some("ubuntu@192.168.20.10".into()),
+            rdp_target: None,
+            web_url: Some("http://192.168.20.10".into()),
+            online: false,
+            latency_ms: None,
+        },
+        LabNode {
+            id: "admin_laptop".into(),
+            name: "Admin Portatila (Tailscale VPN)".into(),
+            ip: "127.0.0.1".into(),
+            subtitle: "Ostalaria · IT Kontrol Zentrala :5000".into(),
+            zone: 2,
+            vlan_tags: vec!["VLAN 10".into()],
+            probe_ports: vec![5000],
+            ssh_target: None,
+            rdp_target: None,
+            web_url: Some("http://localhost:5000".into()),
+            online: true,
+            latency_ms: Some(0),
+        },
+        LabNode {
+            id: "desk_switch".into(),
+            name: "Mahaiko Switch (Cisco SG200-50)".into(),
+            ip: "192.168.1.253".into(),
+            subtitle: "LAN 1-6 · DMZ 7-12 · WAN 13-18 · TRK 19-24".into(),
+            zone: 2,
+            vlan_tags: vec!["TRUNK".into(), "VLAN 10".into(), "WIFI".into()],
+            probe_ports: vec![80, 443],
+            ssh_target: Some("admin@192.168.1.253".into()),
+            rdp_target: None,
+            web_url: Some("http://192.168.1.253".into()),
+            online: false,
+            latency_ms: None,
+        },
+        LabNode {
+            id: "cisco_ap".into(),
+            name: "Cisco AP WiFi Bezala".into(),
+            ip: "192.168.10.2".into(),
+            subtitle: "L2 Bridge · WiFi 802.11 · Mahaiko Switch Uplink".into(),
+            zone: 2,
+            vlan_tags: vec!["WIFI".into(), "VLAN 10".into()],
+            probe_ports: vec![80, 443],
+            ssh_target: None,
+            rdp_target: None,
+            web_url: Some("http://192.168.10.2".into()),
+            online: false,
+            latency_ms: None,
+        },
+        LabNode {
+            id: "win11_client".into(),
+            name: "Windows 11 Pro Bezeroa".into(),
+            ip: "127.0.0.1".into(),
+            subtitle: "VM / Bezeroa · SSH :2222 · RDP".into(),
+            zone: 2,
+            vlan_tags: vec!["VLAN 10".into()],
+            probe_ports: vec![2222, 3390],
+            ssh_target: Some("1t-jatetxea@127.0.0.1 -p 2222".into()),
+            rdp_target: Some("127.0.0.1:3390".into()),
+            web_url: None,
+            online: false,
+            latency_ms: None,
+        },
+    ]
+}
+
+async fn probe_lab_node(mut node: LabNode) -> LabNode {
+    if node.id == "admin_laptop" {
+        node.online = true;
+        node.latency_ms = Some(0);
+        return node;
+    }
+
+    // 1. Saiatu TCP ataka ezagunetara azkar konektatzen (oso azkarra LANean)
+    for &port in &node.probe_ports {
+        let addr = format!("{}:{}", node.ip, port);
+        let started = Instant::now();
+        if let Ok(Ok(_)) = timeout(Duration::from_millis(450), TcpStream::connect(&addr)).await {
+            node.online = true;
+            node.latency_ms = Some(started.elapsed().as_millis() as u64);
+            return node;
+        }
+    }
+
+    // 2. Bestela, ICMP ping laburra (127.0.0.1 ez bada)
+    if node.ip != "127.0.0.1" {
+        let started = Instant::now();
+        let mut cmd = Command::new("ping");
+        #[cfg(windows)]
+        {
+            cmd.creation_flags(CREATE_NO_WINDOW);
+            cmd.args(["-n", "1", "-w", "450", &node.ip]);
+        }
+        #[cfg(not(windows))]
+        {
+            cmd.args(["-c", "1", "-W", "1", &node.ip]);
+        }
+
+        if let Ok(Ok(out)) = timeout(Duration::from_millis(900), cmd.output()).await {
+            if out.status.success() {
+                node.online = true;
+                node.latency_ms = Some(started.elapsed().as_millis() as u64);
+                return node;
+            }
+        }
+    }
+
+    node.online = false;
+    node.latency_ms = None;
+    node
+}
+
+pub async fn refresh_lab_topology(state: SharedState) {
+    let nodes = state
+        .read()
+        .map(|g| g.lab_nodes.clone())
+        .unwrap_or_else(|_| default_lab_nodes());
+
+    let mut handles = Vec::with_capacity(nodes.len());
+    for node in nodes {
+        handles.push(tokio::spawn(probe_lab_node(node)));
+    }
+
+    let mut updated = Vec::with_capacity(handles.len());
+    for h in handles {
+        if let Ok(n) = h.await {
+            updated.push(n);
+        }
+    }
+
+    if let Ok(mut guard) = state.write() {
+        guard.lab_nodes = updated;
+        guard.lab_last_scan = Local::now().format("%H:%M:%S").to_string();
+    }
+}
+
+pub fn is_valid_host(host: &str) -> bool {
+    !host.is_empty()
+        && host.len() <= 64
+        && host
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || c == '.' || c == '-')
+}
+
+pub async fn run_ping_tool(state: SharedState, host: &str) -> Result<String, String> {
+    if !is_valid_host(host) {
+        return Err(format!("Ostalari/IP baliogabea: {host}"));
+    }
+
+    if let Ok(mut g) = state.write() {
+        g.push_audit("Laborategia", format!("Ping proba exekutatzen: {host}"));
+    }
+
+    let mut cmd = Command::new("ping");
+    #[cfg(windows)]
+    {
+        cmd.creation_flags(CREATE_NO_WINDOW);
+        cmd.args(["-n", "2", "-w", "800", host]);
+    }
+    #[cfg(not(windows))]
+    {
+        cmd.args(["-c", "2", "-W", "1", host]);
+    }
+
+    match timeout(Duration::from_secs(5), cmd.output()).await {
+        Ok(Ok(out)) => {
+            let text = String::from_utf8_lossy(&out.stdout).trim().to_string();
+            if let Ok(mut g) = state.write() {
+                g.lab_ping_output = text.clone();
+            }
+            Ok(text)
+        }
+        Ok(Err(e)) => Err(format!("Ping errorea: {e}")),
+        Err(_) => Err("Ping komandoak denbora-muga gainditu du".into()),
+    }
+}
+
+pub fn launch_ssh_for_node(state: &SharedState, node_id: &str) -> Result<String, String> {
+    let target = state
+        .read()
+        .ok()
+        .and_then(|g| g.lab_nodes.iter().find(|n| n.id == node_id).cloned())
+        .and_then(|n| n.ssh_target);
+
+    let Some(ssh_args) = target else {
+        return Err("Ekipo honek ez du SSH konexiorik konfiguratuta".into());
+    };
+
+    #[cfg(windows)]
+    {
+        let mut parts: Vec<&str> = ssh_args.split_whitespace().collect();
+        let mut cmd = std::process::Command::new("cmd");
+        cmd.args(["/C", "start", "1T Jatetxea SSH", "ssh"]);
+        cmd.args(parts.drain(..));
+        cmd.spawn()
+            .map_err(|e| format!("Ezin izan da SSH terminala ireki: {e}"))?;
+    }
+
+    if let Ok(mut g) = state.write() {
+        g.push_audit("SSH", format!("SSH saioa ireki da: {ssh_args}"));
+    }
+    Ok(format!("SSH irekita: {ssh_args}"))
+}
+
+pub fn launch_rdp_for_node(state: &SharedState, node_id: &str) -> Result<String, String> {
+    let target = state
+        .read()
+        .ok()
+        .and_then(|g| g.lab_nodes.iter().find(|n| n.id == node_id).cloned())
+        .and_then(|n| n.rdp_target);
+
+    let Some(rdp_addr) = target else {
+        return Err("Ekipo honek ez du RDP / Control Remoto sarbiderik".into());
+    };
+
+    #[cfg(windows)]
+    {
+        std::process::Command::new("mstsc")
+            .arg(format!("/v:{rdp_addr}"))
+            .spawn()
+            .map_err(|e| format!("Ezin izan da mstsc (RDP) ireki: {e}"))?;
+    }
+
+    if let Ok(mut g) = state.write() {
+        g.push_audit("RDP", format!("Control Remoto (RDP) ireki da: {rdp_addr}"));
+    }
+    Ok(format!("RDP irekita: {rdp_addr}"))
+}
+
+pub fn start_lab_monitor_loop(state: SharedState) {
+    tokio::spawn(async move {
+        loop {
+            refresh_lab_topology(state.clone()).await;
+            tokio::time::sleep(Duration::from_secs(6)).await;
+        }
+    });
+}

@@ -8,7 +8,9 @@ mod web;
 use crate::services::{
     docker::start_docker_monitor_loop,
     health::start_health_monitor_loop,
+    lab::start_lab_monitor_loop,
     system::start_system_monitor_loop,
+    vbox::start_vbox_monitor_loop,
 };
 use crate::state::new_shared_state;
 use crate::ui::app::AdminZentralaApp;
@@ -31,6 +33,8 @@ fn main() -> eframe::Result<()> {
         start_system_monitor_loop(shared_state.clone());
         start_health_monitor_loop(shared_state.clone());
         start_docker_monitor_loop(shared_state.clone());
+        start_vbox_monitor_loop(shared_state.clone());
+        start_lab_monitor_loop(shared_state.clone());
     }
 
     let native_options = eframe::NativeOptions {
