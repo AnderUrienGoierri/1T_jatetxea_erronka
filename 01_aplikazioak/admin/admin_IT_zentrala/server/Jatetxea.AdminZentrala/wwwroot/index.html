@@ -2363,7 +2363,7 @@
                 <div>
                   <div class="text-[10px] font-mono uppercase text-zinc-500 font-semibold mb-1">Barneko Elementuak &amp; Arauak</div>
                   <ul class="space-y-1 text-zinc-300 text-[11px]">
-                    <li>• <strong>Zero-Trust PF Suebakia:</strong> <span class="font-mono text-emerald-400">PASS</span> DMZ (<code class="font-mono">20.10</code>) → LAN MySQL (<code class="font-mono">10.5:3306</code>) soilik</li>
+                    <li>• <strong>Zero-Trust PF Suebakia:</strong> <span class="font-mono text-emerald-400">PASS</span> DMZ (<code class="font-mono">20.5</code>) → LAN MySQL (<code class="font-mono">10.5:3306</code>) soilik</li>
                     <li>• <strong>Isolamendua:</strong> <span class="font-mono text-rose-400">BLOCK</span> gainerako DMZ → LAN osoa (RDP/SSH/ICMP blokeatuta)</li>
                     <li>• <strong>DMZ DHCP (OPT1):</strong> <code class="font-mono">192.168.20.50–150</code> + NAT Port Forwarding (<code class="font-mono">:80</code>, <code class="font-mono">:5050</code>)</li>
                     <li>• <strong>Unbound DNS &amp; WebGUI:</strong> Izen-ebazpena eta Live Log ikuskatzailea</li>
@@ -2409,7 +2409,7 @@
                 <div>
                   <div class="text-[10px] font-mono uppercase text-zinc-500 font-semibold mb-1">Barneko Elementuak &amp; Zerbitzuak</div>
                   <ul class="space-y-1 text-zinc-300 text-[11px]">
-                    <li>• <strong>MySQL 8.4 (<code class="font-mono">jatetxea_db</code> · TCP 3306):</strong> 17 taula (hornitzaileak, stocka, fakturak); <code class="font-mono">jatetxea_user</code> soilik DMZ <code class="font-mono">20.10</code>-etik</li>
+                    <li>• <strong>MySQL 8.4 (<code class="font-mono">jatetxea_db</code> · TCP 3306):</strong> 17 taula (hornitzaileak, stocka, fakturak); <code class="font-mono">jatetxea_user</code> soilik DMZ <code class="font-mono">20.5</code>-etik</li>
                     <li>• <strong>Active Directory (<code class="font-mono">jatetxea.local</code>), DNS &amp; LAN DHCP:</strong> Scope <code class="font-mono">192.168.10.10–254</code>, 6 OU, 7 talde, 15 langile</li>
                     <li>• <strong>Aplikazioak &amp; Karpeta-Sistema (<code class="font-mono">C:\Jatetxea\</code> · SMB ABE + NTFS):</strong> <code class="font-mono">00_Aplikazioak</code> + rol bakoitzaren karpeta esploratzailean (Zuzendaritza, Jantokia, Barra, Sukaldea, Biltegia, IT)</li>
                     <li>• <strong>RDP (3391) &amp; OpenSSH (2232):</strong> Urruneko mahaigaina (NLA) eta PowerShell edizioa</li>
@@ -2485,7 +2485,7 @@
             <div class="flex flex-wrap items-center gap-2 font-mono">
               <span class="px-2 py-0.5 rounded bg-zinc-800 text-zinc-200">Bezeroa / App</span>
               <span class="text-zinc-500">→</span>
-              <span class="px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">Ubuntu DMZ (20.10:80 / :5050)</span>
+              <span class="px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">Ubuntu DMZ (20.5:80 / :5050)</span>
               <span class="text-zinc-500">→</span>
               <span class="px-2 py-0.5 rounded bg-amber-500/10 text-amber-400 border border-amber-500/20">OPNsense PF (PASS TCP 3306 soilik)</span>
               <span class="text-zinc-500">→</span>

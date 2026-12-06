@@ -2483,7 +2483,7 @@ app.MapGet("/api/lab/overview", () =>
         {
             new { Vlan = 1,  Izena = "MGMT / NATIVE", Subnet = "192.168.1.0/24",   Gateway = "—",               Ekipoak = "Cisco SG200-50 Mahaia (1.254), Cisco SG200-50 Rack (1.254), Trunk Native" },
             new { Vlan = 10, Izena = "LAN_JATETXEA",  Subnet = "192.168.10.0/24",  Gateway = "192.168.10.1",    Ekipoak = "OPNsense LAN (10.1), WinServer 2025 DC/DNS/DHCP/MySQL (10.5), Admin PC (10.30/.34), Win11 Pro VM (10.33)" },
-            new { Vlan = 20, Izena = "DMZ_WEB",       Subnet = "192.168.20.0/24",  Gateway = "192.168.20.1",    Ekipoak = "OPNsense OPT1 (20.1), Ubuntu Server 26.04.1 LTS (20.10: Web :80, API :5050, SSH :22)" },
+            new { Vlan = 20, Izena = "DMZ_WEB",       Subnet = "192.168.20.0/24",  Gateway = "192.168.20.1",    Ekipoak = "OPNsense OPT1 (20.1), Ubuntu Server 26.04.1 LTS (20.5: Web :80, API :5050, SSH :22)" },
             new { Vlan = 30, Izena = "WAN_ESKOLA",    Subnet = "192.168.115.0/24", Gateway = "192.168.115.254", Ekipoak = "Goierri Fortinet GW (115.254), OPNsense WAN re2 (115.159)" }
         },
         Hardwareak = new[]
@@ -2872,7 +2872,7 @@ app.MapGet("/api/lab/physical-status", async (bool? force) =>
             PortMap = new[]
             {
                 new { Block = "LAN (VLAN 10 · 10UP)", Ports = "GE1–GE6 / GE25–GE30", Connected = "OPNsense LAN (re0), Windows Server 2025 (10.5)" },
-                new { Block = "DMZ (VLAN 20 · 20UP)", Ports = "GE7–GE12 / GE31–GE36", Connected = "OPNsense OPT1 (re1), Ubuntu Server DMZ (20.10)" },
+                new { Block = "DMZ (VLAN 20 · 20UP)", Ports = "GE7–GE12 / GE31–GE36", Connected = "OPNsense OPT1 (re1), Ubuntu Server DMZ (20.5)" },
                 new { Block = "WAN (VLAN 30 · 30UP)", Ports = "GE13–GE18 / GE37–GE42", Connected = "Goierri Uplink (115.254), OPNsense WAN (re2)" },
                 new { Block = "TRUNK / MGMT (1UP, 10T, 20T, 30T)", Ports = "GE19–GE24 / GE43–GE50", Connected = "Pareteko Kableatu Egituratua ↔ Mahaiko Switch" }
             },
@@ -3089,7 +3089,7 @@ app.MapGet("/api/lab/physical-status", async (bool? force) =>
         new { Id = "lnk_swrack_lan",   From = "sw_rack",      To = "opnsense",     Label = "LAN re0 · .10.1",      Cable = "Ethernet (VLAN 10)",    Vlan = "VLAN 10", Online = pingOpnLan.Online,                           LatencyMs = pingOpnLan.LatencyMs },
         new { Id = "lnk_swrack_dmz",   From = "sw_rack",      To = "opnsense",     Label = "OPT1 re1 · .20.1",     Cable = "Ethernet (VLAN 20)",    Vlan = "VLAN 20", Online = pingOpnDmz.Online,                           LatencyMs = pingOpnDmz.LatencyMs },
         new { Id = "lnk_swrack_win",   From = "sw_rack",      To = "winserver",    Label = "LAN GE1-6 · .10.5",    Cable = "Ethernet Cat6 (LAN)",   Vlan = "VLAN 10", Online = winOnline,                                   LatencyMs = pingWinSrv.LatencyMs },
-        new { Id = "lnk_swrack_ubu",   From = "sw_rack",      To = "ubuntu_dmz",   Label = "DMZ GE7-12 · .20.10",  Cable = "Ethernet Cat6 (DMZ)",   Vlan = "VLAN 20", Online = ubuOnline,                                   LatencyMs = pingUbuntu.LatencyMs },
+        new { Id = "lnk_swrack_ubu",   From = "sw_rack",      To = "ubuntu_dmz",   Label = "DMZ GE7-12 · .20.5",  Cable = "Ethernet Cat6 (DMZ)",   Vlan = "VLAN 20", Online = ubuOnline,                                   LatencyMs = pingUbuntu.LatencyMs },
         new { Id = "lnk_trunk",        From = "sw_rack",      To = "sw_desk",      Label = "802.1Q TRUNK (10T/20T/30T)", Cable = "Pareteko Hartunea + Kable Beltza Cat6", Vlan = "TRUNK", Online = trunkActive, LatencyMs = pingOpnLan.LatencyMs },
         new { Id = "lnk_swdesk_admin", From = "sw_desk",      To = "admin_laptop", Label = viaTailscale ? $"Tailscale VPN · {tailscaleIp}" : $"LAN GE1 · {localLabIps.Count} kable", Cable = viaTailscale ? "Tailscale Mesh VPN (Etxetik → Laborategia)" : "Kable Urdina Cat6 (1 Gbps)", Vlan = viaTailscale ? "VPN" : "VLAN 10", Online = hasDeskEthernetLan || hasDeskEthernetDmz || viaTailscale, LatencyMs = 0L },
         new { Id = "lnk_admin_win11",  From = "admin_laptop", To = "win11_vm",     Label = $"intlan · {win11Vm.Ip}",  Cable = "VirtualBox intlan", Vlan = "VLAN 10", Online = win11Vm.Running, LatencyMs = win11Vm.PingMs },
