@@ -1,0 +1,204 @@
+use crate::state::{SharedState, WebServerState};
+use axum::{
+    extract::State,
+    response::Html,
+    routing::get,
+    Json, Router,
+};
+use serde_json::{json, Value};
+use std::net::SocketAddr;
+use std::path::PathBuf;
+use tower_http::cors::CorsLayer;
+use tower_http::services::ServeDir;
+
+pub const DEFAULT_PORT: u16 = 5000;
+
+fn locate_wwwroot() -> Option<PathBuf> {
+    let candidates = [
+        PathBuf::from("../admin_IT_zentrala/server/Jatetxea.AdminZentrala/wwwroot"),
+        PathBuf::from("01_aplikazioak/admin/admin_IT_zentrala/server/Jatetxea.AdminZentrala/wwwroot"),
+        PathBuf::from("wwwroot"),
+    ];
+
+    for path in candidates {
+        if path.join("index.html").exists() {
+            return Some(path);
+        }
+    }
+
+    if let Ok(exe) = std::env::current_exe() {
+        let mut dir = exe.parent().map(PathBuf::from);
+        for _ in 0..6 {
+            if let Some(ref current) = dir {
+                let candidate = current.join("01_aplikazioak/admin/admin_IT_zentrala/server/Jatetxea.AdminZentrala/wwwroot");
+                if candidate.join("index.html").exists() {
+                    return Some(candidate);
+                }
+                let sibling = current.join("admin_IT_zentrala/server/Jatetxea.AdminZentrala/wwwroot");
+                if sibling.join("index.html").exists() {
+                    return Some(sibling);
+                }
+                dir = current.parent().map(PathBuf::from);
+            }
+        }
+    }
+
+    None
+}
+
+async fn health_handler() -> Json<Value> {
+    Json(json!({
+        "status": "ok",
+        "engine": "rust-axum",
+        "service": "1T Jatetxea IT Kontrol Zentrala"
+    }))
+}
+
+async fn admins_handler(State(state): State<SharedState>) -> Json<Value> {
+    let admins = state
+        .read()
+        .map(|g| g.admins.clone())
+        .unwrap_or_default();
+    Json(json!(admins))
+}
+
+async fn audit_handler(State(state): State<SharedState>) -> Json<Value> {
+    let entries = state
+        .read()
+        .map(|g| g.audit.clone())
+        .unwrap_or_default();
+    Json(json!(entries))
+}
+
+async fn system_resources_handler(State(state): State<SharedState>) -> Json<Value> {
+    let sys = state
+        .read()
+        .map(|g| g.system.clone())
+        .unwrap_or_default();
+    Json(json!(sys))
+}
+
+async fn health_ports_handler(State(state): State<SharedState>) -> Json<Value> {
+    let ports = state
+        .read()
+        .map(|g| g.ports.clone())
+        .unwrap_or_default();
+    Json(json!(ports))
+}
+
+async fn fallback_index_handler(State(state): State<SharedState>) -> Html<String> {
+    let (online, total, cpu, ram_used, ram_total) = state
+        .read()
+        .map(|g| {
+            (
+                g.online_count(),
+                g.ports.len(),
+                g.system.cpu_percent,
+                g.system.ram_used_gb,
+                g.system.ram_total_gb,
+            )
+        })
+        .unwrap_or((0, 0, 0.0, 0.0, 0.0));
+
+    Html(format!(
+        r#"<!doctype html>
+<html lang="eu">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>1T Jatetxea · IT Kontrol Zentrala (Rust)</title>
+  <style>
+    body {{ font-family: 'Segoe UI', system-ui, sans-serif; background: #161316; color: #faf7f2; margin: 0; padding: 2rem; }}
+    .card {{ max-width: 720px; margin: 0 auto; background: #211c21; border: 1px solid #881337; border-radius: 14px; padding: 1.75rem; }}
+    h1 {{ margin-top: 0; color: #faf7f2; }}
+    .badge {{ display: inline-block; background: #881337; color: #fde68a; padding: 4px 10px; border-radius: 999px; font-size: 0.85rem; }}
+    .grid {{ display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; margin: 1.5rem 0; }}
+    .kpi {{ background: #161316; border: 1px solid #3a2d35; border-radius: 10px; padding: 1rem; }}
+    .kpi span {{ display: block; color: #a8a29e; font-size: 0.85rem; }}
+    .kpi strong {{ font-size: 1.4rem; color: #d4a359; }}
+    a {{ color: #d4a359; }}
+  </style>
+</head>
+<body>
+  <div class="card">
+    <span class="badge">RUST · AXUM + EGUI</span>
+    <h1>1T Jatetxea — IT Kontrol Zentrala</h1>
+    <p>Barneko HTTP zerbitzaria martxan dago <code>http://localhost:5000/</code> helbidean.</p>
+    <div class="grid">
+      <div class="kpi"><span>Zerbitzuak Online</span><strong>{online} / {total}</strong></div>
+      <div class="kpi"><span>CPU Erabilera</span><strong>{cpu:.1}%</strong></div>
+      <div class="kpi"><span>RAM Memoria</span><strong>{ram_used:.1} / {ram_total:.1} GB</strong></div>
+    </div>
+    <p>API endpointak: <a href="/health">/health</a> · <a href="/api/health/ports">/api/health/ports</a> · <a href="/api/system/resources">/api/system/resources</a> · <a href="/api/audit">/api/audit</a></p>
+  </div>
+</body>
+</html>"#
+    ))
+}
+
+pub fn start_web_server(state: SharedState, port: u16) {
+    tokio::spawn(async move {
+        let wwwroot = locate_wwwroot();
+        let has_wwwroot = wwwroot.is_some();
+
+        if let Ok(mut guard) = state.write() {
+            guard.wwwroot_found = has_wwwroot;
+        }
+
+        let api_router = Router::new()
+            .route("/health", get(health_handler))
+            .route("/api/admins", get(admins_handler))
+            .route("/api/audit", get(audit_handler))
+            .route("/api/system/resources", get(system_resources_handler))
+            .route("/api/health/ports", get(health_ports_handler));
+
+        let app = if let Some(dir) = wwwroot {
+            api_router
+                .fallback_service(ServeDir::new(dir))
+                .layer(CorsLayer::permissive())
+                .with_state(state.clone())
+        } else {
+            api_router
+                .route("/", get(fallback_index_handler))
+                .layer(CorsLayer::permissive())
+                .with_state(state.clone())
+        };
+
+        let addr = SocketAddr::from(([0, 0, 0, 0], port));
+        match tokio::net::TcpListener::bind(addr).await {
+            Ok(listener) => {
+                if let Ok(mut guard) = state.write() {
+                    guard.web_server = WebServerState::Running(port);
+                    guard.push_audit(
+                        "Web",
+                        format!(
+                            "Axum HTTP zerbitzaria martxan http://localhost:{port}/ (wwwroot={})",
+                            if has_wwwroot { "bai" } else { "fallback" }
+                        ),
+                    );
+                }
+
+                if let Err(err) = axum::serve(listener, app).await {
+                    if let Ok(mut guard) = state.write() {
+                        guard.web_server = WebServerState::Error(err.to_string());
+                    }
+                }
+            }
+            Err(err) => {
+                if let Ok(mut guard) = state.write() {
+                    if err.kind() == std::io::ErrorKind::AddrInUse {
+                        guard.web_server = WebServerState::PortOccupied(port);
+                        guard.push_audit(
+                            "Web",
+                            format!(
+                                "{port} ataka beste prozesu batek (.NET) okupatuta dauka; mahaigaineko egui moduan jarraitzen da"
+                            ),
+                        );
+                    } else {
+                        guard.web_server = WebServerState::Error(err.to_string());
+                    }
+                }
+            }
+        }
+    });
+}
