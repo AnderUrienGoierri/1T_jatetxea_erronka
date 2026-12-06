@@ -1793,9 +1793,37 @@ var zerbitzuenKatalogoa = new[]
 
 app.MapGet("/api/health/ports", async () =>
 {
+    static (string Host, int Port)? GetSchoolFallback(string id) => id switch
+    {
+        "mysql" => ("192.168.10.5", 3306),
+        "phpmyadmin" => ("192.168.20.5", 8081),
+        "api" => ("192.168.20.5", 5050),
+        "web" => ("192.168.20.5", 80),
+        "chat" => ("192.168.20.5", 5555),
+        "odoo" => ("192.168.20.5", 8069),
+        "odoo_postgres" => ("192.168.20.5", 8082),
+        "opnsense_web" => ("192.168.10.1", 443),
+        "win_rdp" => ("192.168.10.5", 3389),
+        "ubuntu_ssh" => ("192.168.20.5", 22),
+        _ => null
+    };
+
     var tasks = zerbitzuenKatalogoa.Select(async s =>
     {
-        var (online, latency) = await TestPortWithLatencyAsync(s.Host, s.Port, 1000);
+        string activeHost = s.Host;
+        int activePort = s.Port;
+        var (online, latency) = await TestPortWithLatencyAsync(s.Host, s.Port, 700);
+        if (!online && GetSchoolFallback(s.Id) is var (fbHost, fbPort))
+        {
+            var fbRes = await TestPortWithLatencyAsync(fbHost, fbPort, 900);
+            if (fbRes.Online)
+            {
+                online = true;
+                latency = fbRes.LatencyMs;
+                activeHost = fbHost;
+                activePort = fbPort;
+            }
+        }
         bool? dbConnected = null;
 
         if (s.Id == "api" && online)
@@ -1806,7 +1834,7 @@ app.MapGet("/api/health/ports", async () =>
                 http.DefaultRequestHeaders.Add("X-App-Id", "admin_it");
                 http.DefaultRequestHeaders.Add("X-App-Name", "Admin IT Zentrala (Portu 5000)");
                 http.DefaultRequestHeaders.UserAgent.ParseAdd("Jatetxea.AdminZentrala/1.0");
-                var healthRes = await http.GetAsync($"http://{s.Host}:{s.Port}/health");
+                var healthRes = await http.GetAsync($"http://{activeHost}:{activePort}/health");
                 dbConnected = healthRes.IsSuccessStatusCode;
             }
             catch
@@ -1824,8 +1852,8 @@ app.MapGet("/api/health/ports", async () =>
             s.Id,
             s.Izena,
             s.Mota,
-            Endpoint = $"{s.Host}:{s.Port}",
-            s.Port,
+            Endpoint = $"{activeHost}:{activePort}",
+            Port = activePort,
             s.Makina,
             s.Gunea,
             s.Vlan,
