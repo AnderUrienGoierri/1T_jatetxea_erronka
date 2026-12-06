@@ -451,15 +451,24 @@ pub fn draw_lab_topology_tab(
                 let title_col = Color32::from_rgba_unmultiplied(248, 250, 252, text_alpha);
                 let sub_col = Color32::from_rgba_unmultiplied(156, 163, 175, text_alpha);
 
+                let icon_center = Pos2::new(rect.left() + 18.0, rect.top() + 19.0);
+                let icon_col = Color32::from_rgba_unmultiplied(
+                    accent.r(),
+                    accent.g(),
+                    accent.b(),
+                    text_alpha,
+                );
+                draw_node_icon(&painter, *id, icon_center, icon_col);
+
                 painter.text(
-                    Pos2::new(rect.left() + 10.0, rect.top() + 13.0),
+                    Pos2::new(rect.left() + 34.0, rect.top() + 13.0),
                     Align2::LEFT_CENTER,
                     &node.name,
                     FontId::proportional(11.5),
                     title_col,
                 );
                 painter.text(
-                    Pos2::new(rect.left() + 10.0, rect.top() + 28.0),
+                    Pos2::new(rect.left() + 34.0, rect.top() + 28.0),
                     Align2::LEFT_CENTER,
                     &node.ip,
                     FontId::monospace(10.0),
@@ -821,6 +830,79 @@ fn draw_zone(painter: &egui::Painter, rect: Rect, title: &str, accent: Color32) 
         FontId::proportional(9.5),
         accent,
     );
+}
+
+fn draw_node_icon(painter: &egui::Painter, id: &str, c: Pos2, col: Color32) {
+    let stroke = Stroke::new(1.5_f32, col);
+    match id {
+        "internet" => {
+            painter.circle_stroke(c, 8.0, stroke);
+            painter.line_segment([Pos2::new(c.x - 8.0, c.y), Pos2::new(c.x + 8.0, c.y)], stroke);
+            painter.line_segment([Pos2::new(c.x, c.y - 8.0), Pos2::new(c.x, c.y + 8.0)], stroke);
+        }
+        "goierri_gw" => {
+            let r = Rect::from_center_size(c, Vec2::new(16.0, 10.0));
+            painter.rect_stroke(r, Rounding::same(2.5), stroke);
+            painter.circle_filled(Pos2::new(c.x - 4.0, c.y), 1.5, col);
+            painter.circle_filled(Pos2::new(c.x + 1.0, c.y), 1.5, col);
+            painter.line_segment([Pos2::new(c.x + 5.0, c.y - 5.0), Pos2::new(c.x + 5.0, c.y - 10.0)], stroke);
+        }
+        "opnsense" => {
+            let pts = vec![
+                Pos2::new(c.x, c.y - 9.0),
+                Pos2::new(c.x + 7.5, c.y - 5.0),
+                Pos2::new(c.x + 6.5, c.y + 3.0),
+                Pos2::new(c.x, c.y + 9.0),
+                Pos2::new(c.x - 6.5, c.y + 3.0),
+                Pos2::new(c.x - 7.5, c.y - 5.0),
+            ];
+            painter.add(egui::Shape::closed_line(pts, stroke));
+        }
+        "rack_switch" | "desk_switch" => {
+            let r = Rect::from_center_size(c, Vec2::new(17.0, 11.0));
+            painter.rect_stroke(r, Rounding::same(2.0), stroke);
+            for dx in [-5.0_f32, -1.5, 2.0, 5.5] {
+                painter.rect_filled(
+                    Rect::from_center_size(Pos2::new(c.x + dx, c.y), Vec2::new(2.0, 4.0)),
+                    Rounding::ZERO,
+                    col,
+                );
+            }
+        }
+        "win_server" | "win11_vm" => {
+            for (dx, dy) in [(-4.0_f32, -4.0_f32), (4.0, -4.0), (-4.0, 4.0), (4.0, 4.0)] {
+                painter.rect_filled(
+                    Rect::from_center_size(Pos2::new(c.x + dx, c.y + dy), Vec2::new(6.0, 6.0)),
+                    Rounding::same(1.0),
+                    col,
+                );
+            }
+        }
+        "ubuntu_dmz" => {
+            painter.circle_stroke(c, 6.0, stroke);
+            for (dx, dy) in [(0.0_f32, -7.0_f32), (-6.0, 4.0), (6.0, 4.0)] {
+                painter.circle_filled(Pos2::new(c.x + dx, c.y + dy), 2.3, col);
+            }
+        }
+        "admin_laptop" => {
+            let scr = Rect::from_center_size(Pos2::new(c.x, c.y - 2.0), Vec2::new(14.0, 9.0));
+            painter.rect_stroke(scr, Rounding::same(1.5), stroke);
+            painter.line_segment(
+                [Pos2::new(c.x - 9.0, c.y + 5.0), Pos2::new(c.x + 9.0, c.y + 5.0)],
+                Stroke::new(2.0_f32, col),
+            );
+        }
+        "cisco_ap" => {
+            painter.circle_filled(Pos2::new(c.x, c.y + 5.0), 2.2, col);
+            painter.line_segment([Pos2::new(c.x - 4.0, c.y + 1.0), Pos2::new(c.x, c.y - 2.0)], stroke);
+            painter.line_segment([Pos2::new(c.x, c.y - 2.0), Pos2::new(c.x + 4.0, c.y + 1.0)], stroke);
+            painter.line_segment([Pos2::new(c.x - 7.0, c.y - 3.0), Pos2::new(c.x, c.y - 7.0)], stroke);
+            painter.line_segment([Pos2::new(c.x, c.y - 7.0), Pos2::new(c.x + 7.0, c.y - 3.0)], stroke);
+        }
+        _ => {
+            painter.circle_stroke(c, 7.0, stroke);
+        }
+    }
 }
 
 fn vm_name_for_node(node_id: &str) -> Option<&'static str> {
