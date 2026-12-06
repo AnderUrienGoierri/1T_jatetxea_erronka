@@ -875,7 +875,127 @@ fn draw_node_inspector(
                         });
                     });
             }
+
+            // Ekipoaren zerbitzu guztiak eta sarbide azkarreko estekak
+            let services = node_services_catalog(&node.id);
+            if !services.is_empty() {
+                ui.add_space(10.0);
+                ui.label(
+                    RichText::new("EKIPOAREN ZERBITZUAK ETA SARBIDE AZKARRA:")
+                        .size(11.0)
+                        .strong()
+                        .color(GOLD),
+                );
+                ui.add_space(6.0);
+                ui.horizontal_wrapped(|ui| {
+                    for (svc_name, svc_port, svc_url) in services {
+                        Frame::none()
+                            .fill(p.pill_bg)
+                            .stroke(Stroke::new(1.0_f32, p.card_border))
+                            .rounding(Rounding::same(8.0))
+                            .inner_margin(Margin::symmetric(10.0, 6.0))
+                            .show(ui, |ui| {
+                                ui.horizontal(|ui| {
+                                    ui.label(RichText::new("●").color(EMERALD).size(10.5));
+                                    ui.label(
+                                        RichText::new(svc_name)
+                                            .size(11.5)
+                                            .strong()
+                                            .color(p.text_primary),
+                                    );
+                                    if !svc_port.is_empty() {
+                                        ui.label(
+                                            RichText::new(svc_port)
+                                                .monospace()
+                                                .size(10.5)
+                                                .color(p.text_muted),
+                                        );
+                                    }
+                                    if let Some(url) = svc_url {
+                                        if ui
+                                            .add(
+                                                egui::Button::new(
+                                                    RichText::new("Ireki")
+                                                        .size(10.5)
+                                                        .color(Color32::WHITE),
+                                                )
+                                                .fill(BURGUNDY)
+                                                .rounding(Rounding::same(6.0)),
+                                            )
+                                            .on_hover_text(url)
+                                            .clicked()
+                                        {
+                                            ctx.open_url(egui::OpenUrl::new_tab(url));
+                                        }
+                                    }
+                                });
+                            });
+                    }
+                });
+            }
         });
+}
+
+fn node_services_catalog(node_id: &str) -> Vec<(&'static str, &'static str, Option<&'static str>)> {
+    match node_id {
+        "win_server" => vec![
+            ("phpMyAdmin (MySQL UI)", ":8081", Some("http://192.168.10.5:8081")),
+            ("MySQL 8.4 (jatetxea_db)", ":3306", None),
+            ("Active Directory / LDAP", ":389", None),
+            ("DNS (jatetxea.local)", ":53", None),
+            ("DHCP (192.168.10.10–254)", ":67", None),
+            ("SMB Sare-karpeta", ":445", None),
+            ("Control Remoto (RDP)", ":3389", None),
+        ],
+        "ubuntu_dmz" => vec![
+            ("Web Bezero Publikoa (PHP)", ":80", Some("http://192.168.20.5/")),
+            ("REST API (.NET 10)", ":5050", Some("http://192.168.20.5:5050/")),
+            ("Swagger API Docs", ":5050", Some("http://192.168.20.5:5050/swagger")),
+            ("Odoo 17 ERP", ":8069", Some("http://192.168.20.5:8069/")),
+            ("Adminer (PostgreSQL)", ":8082", Some("http://192.168.20.5:8082/")),
+            ("TCP Txat Zerbitzaria", ":5555", None),
+            ("OpenSSH Zerbitzaria", ":22", None),
+        ],
+        "opnsense" => vec![
+            ("OPNsense WebGUI (LAN)", ":443", Some("https://192.168.10.1")),
+            ("OPNsense WebGUI (DMZ)", ":443", Some("https://192.168.20.1")),
+            ("Unbound DNS", ":53", None),
+            ("PF Zero-Trust Suebakia", "WAN/LAN/DMZ", None),
+            ("OpenSSH", ":22", None),
+        ],
+        "admin_laptop" => vec![
+            ("IT Kontrol Zentrala (.NET)", ":5000", Some("http://localhost:5000")),
+            ("IT Kontrol Zentrala (Rust)", ":5001", Some("http://localhost:5001")),
+            ("Web PHP (Docker)", ":8085", Some("http://localhost:8085")),
+            ("REST API Swagger (Docker)", ":5050", Some("http://localhost:5050/swagger")),
+            ("Odoo 17 ERP (Docker)", ":8070", Some("http://localhost:8070")),
+            ("phpMyAdmin (Docker)", ":8081", Some("http://localhost:8081")),
+            ("Adminer Postgres (Docker)", ":8082", Some("http://localhost:8082")),
+        ],
+        "win11_vm" => vec![
+            ("OpenSSH (VBox NAT)", ":2222", None),
+            ("RDP Control Remoto", ":3392", None),
+            ("AD Domeinua (jatetxea.local)", "GPO", None),
+            ("TPV / KDS / BDS / Biltegia", "Apps", None),
+        ],
+        "rack_switch" => vec![
+            ("Cisco SG200-50 WebGUI", ":80", Some("http://192.168.1.254")),
+            ("VLAN 10 LAN (1–6)", "20UP", None),
+            ("VLAN 20 DMZ (7–12)", "20UP", None),
+            ("VLAN 30 WAN (13–18)", "Uplink", None),
+            ("802.1Q Trunk (19–24)", "TRUNK", None),
+        ],
+        "desk_switch" => vec![
+            ("Cisco SG200-50 WebGUI", ":80", Some("http://192.168.1.253")),
+            ("802.1Q Trunk Uplink", "TRUNK", None),
+            ("WiFi AP Uplink", "VLAN 10/20", None),
+        ],
+        "cisco_ap" => vec![
+            ("Cisco AP WebGUI", ":80", Some("http://192.168.10.2")),
+            ("WiFi 802.11 L2 Bridge", "SSID", None),
+        ],
+        _ => Vec::new(),
+    }
 }
 
 fn kpi_box(ui: &mut egui::Ui, p: Palette, title: &str, value: &str, color: Color32) {
