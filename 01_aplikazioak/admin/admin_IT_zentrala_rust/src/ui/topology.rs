@@ -151,23 +151,25 @@ pub fn draw_lab_topology_tab(
 
     ui.add_space(10.0);
 
-    // 4 KPI Cards
-    let links: &[(&str, &str, &str, &str, Color32)] = &[
-        ("internet", "goierri_gw", "ISP Core", "VLAN 30", EMERALD),
-        ("goierri_gw", "rack_switch", "Uplink · VLAN 30", "VLAN 30", EMERALD),
-        ("opnsense", "rack_switch", "LAN / DMZ / WAN", "VLAN 10", CYAN),
-        ("rack_switch", "win_server", "LAN · .10.5", "VLAN 10", CYAN),
-        ("rack_switch", "ubuntu_dmz", "DMZ · .20.5", "VLAN 20", AMBER),
-        ("win_server", "ubuntu_dmz", "API -> MySQL :3306", "VLAN 20", EMERALD),
-        ("rack_switch", "desk_switch", "802.1Q Trunk", "TRUNK", PURPLE),
-        ("desk_switch", "admin_laptop", "LAN / Tailscale", "VLAN 10", CYAN),
-        ("desk_switch", "win11_vm", "DHCP · .10.10", "VLAN 10", CYAN),
-        ("desk_switch", "cisco_ap", "Ethernet -> WiFi AP", "WIFI", CYAN),
+    // 4 KPI Cards — (from, to, label, vlan_tag, color, y_offset)
+    let links: &[(&str, &str, &str, &str, Color32, f32)] = &[
+        ("internet", "goierri_gw", "ISP Core", "VLAN 30", EMERALD, 0.0),
+        ("goierri_gw", "rack_switch", "Uplink · VLAN 30", "VLAN 30", EMERALD, 0.0),
+        ("opnsense", "rack_switch", "WAN re2 · .115.149", "VLAN 30", EMERALD, -26.0),
+        ("opnsense", "rack_switch", "LAN re0 · .10.1", "VLAN 10", CYAN, 0.0),
+        ("opnsense", "rack_switch", "OPT1 re1 · .20.1", "VLAN 20", AMBER, 26.0),
+        ("rack_switch", "win_server", "LAN · .10.5", "VLAN 10", CYAN, 0.0),
+        ("rack_switch", "ubuntu_dmz", "DMZ · .20.5", "VLAN 20", AMBER, 0.0),
+        ("win_server", "ubuntu_dmz", "API -> MySQL :3306", "VLAN 20", EMERALD, 0.0),
+        ("rack_switch", "desk_switch", "802.1Q Trunk", "TRUNK", PURPLE, 0.0),
+        ("desk_switch", "admin_laptop", "LAN / Tailscale", "VLAN 10", CYAN, 0.0),
+        ("desk_switch", "win11_vm", "DHCP · .10.10", "VLAN 10", CYAN, 0.0),
+        ("desk_switch", "cisco_ap", "Ethernet -> WiFi AP", "WIFI", CYAN, 0.0),
     ];
 
     let active_links = links
         .iter()
-        .filter(|(a, b, _, _, _)| {
+        .filter(|(a, b, _, _, _, _)| {
             nodes.iter().any(|n| n.id == *a && n.online)
                 && nodes.iter().any(|n| n.id == *b && n.online)
         })
@@ -304,7 +306,7 @@ pub fn draw_lab_topology_tab(
             ];
 
             // Draw links first (behind nodes)
-            for (from_id, to_id, label, vlan_tag, base_color) in links {
+            for (from_id, to_id, label, vlan_tag, base_color, y_off) in links {
                 let Some((_, r_from, _)) = node_rects.iter().find(|(id, _, _)| id == from_id) else {
                     continue;
                 };
@@ -334,7 +336,9 @@ pub fn draw_lab_topology_tab(
                     Color32::from_rgba_unmultiplied(120, 125, 140, if matches_filter { 130 } else { 35 })
                 };
 
-                let (p1, p2) = edge_points(*r_from, *r_to);
+                let (mut p1, mut p2) = edge_points(*r_from, *r_to);
+                p1.y += *y_off;
+                p2.y += *y_off;
 
                 // Marra eten animatuak (60 FPS GPU marching-ants + pakete argitsua)
                 let delta = p2 - p1;
