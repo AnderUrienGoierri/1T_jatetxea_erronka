@@ -272,6 +272,20 @@ pub async fn refresh_lab_topology(state: SharedState) {
         }
     }
 
+    // VirtualBox-en Erronka-Windows11-Pro martxan badago, ONLINE markatu
+    let w11_running = state
+        .read()
+        .map(|g| g.vbox_vms.iter().any(|v| v.name == "Erronka-Windows11-Pro" && v.running))
+        .unwrap_or(false);
+    if w11_running {
+        if let Some(w11) = updated.iter_mut().find(|n| n.id == "win11_vm") {
+            w11.online = true;
+            if w11.latency_ms.is_none() {
+                w11.latency_ms = Some(1);
+            }
+        }
+    }
+
     if let Ok(mut guard) = state.write() {
         guard.lab_nodes = updated;
         guard.lab_last_scan = Local::now().format("%H:%M:%S").to_string();
