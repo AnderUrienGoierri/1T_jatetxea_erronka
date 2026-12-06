@@ -965,8 +965,8 @@ fn node_services_catalog(node_id: &str) -> Vec<(&'static str, &'static str, Opti
             ("OpenSSH Zerbitzaria", ":22", None),
         ],
         "opnsense" => vec![
-            ("OPNsense WebGUI (LAN)", ":443", Some("https://192.168.10.1")),
-            ("OPNsense WebGUI (DMZ)", ":443", Some("https://192.168.20.1")),
+            ("OPNsense WebGUI (LAN)", "192.168.10.1:443", Some("https://192.168.10.1")),
+            ("OPNsense WebGUI (DMZ)", "192.168.20.1:443", Some("https://192.168.20.1")),
             ("Unbound DNS", ":53", None),
             ("PF Zero-Trust Suebakia", "WAN/LAN/DMZ", None),
             ("OpenSSH", ":22", None),
