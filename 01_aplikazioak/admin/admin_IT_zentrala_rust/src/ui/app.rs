@@ -775,12 +775,13 @@ impl AdminZentralaApp {
                         .color(p.text_muted),
                     );
                 } else {
+                    egui::ScrollArea::horizontal().show(ui, |ui| {
                     egui::Grid::new("docker_table")
-                        .num_columns(5)
+                        .num_columns(6)
                         .striped(true)
-                        .spacing([14.0, 10.0])
+                        .spacing([12.0, 10.0])
                         .show(ui, |ui| {
-                            for h in ["Edukiontzia", "Irudia", "Egoera", "Atakak", "Ekintzak"] {
+                            for h in ["Ostalaria", "Edukiontzia", "Irudia", "Egoera", "Atakak", "Ekintzak"] {
                                 ui.label(RichText::new(h).strong().size(12.0).color(GOLD));
                             }
                             ui.end_row();
@@ -789,6 +790,7 @@ impl AdminZentralaApp {
                                 let running = c.state == "running";
                                 let st_color = if running { EMERALD } else { ROSE };
 
+                                ui.label(RichText::new(&c.host_label).size(11.0).color(GOLD));
                                 ui.label(RichText::new(&c.name).strong().color(p.text_primary));
                                 ui.label(RichText::new(&c.image).monospace().size(11.5).color(p.text_muted));
                                 ui.label(RichText::new(&c.status).strong().size(11.5).color(st_color));
@@ -829,6 +831,7 @@ impl AdminZentralaApp {
                                 ui.end_row();
                             }
                         });
+                    });
                 }
             });
 

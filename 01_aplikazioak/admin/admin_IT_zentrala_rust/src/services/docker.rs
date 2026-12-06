@@ -7,29 +7,11 @@ use tokio::time::timeout;
 #[cfg(windows)]
 const CREATE_NO_WINDOW: u32 = 0x08000000;
 
-const ALLOWED_CONTAINERS: &[&str] = &[
-    "jatetxea_mysql",
-    "jatetxea_api",
-    "jatetxea_web_php",
-    "jatetxea_chat",
-    "jatetxea_kds_tv",
-    "jatetxea_odoo_postgres",
-    "jatetxea_odoo_erp",
-    "jatetxea_phpmyadmin",
-    "jatetxea_postgreSQL_adminer",
-    "jatetxea-db",
-    "jatetxea-api",
-    "jatetxea-web",
-    "jatetxea-chat",
-    "jatetxea-kds-tv",
-    "db-odoo",
-    "jatetxea-odoo",
-    "phpmyadmin",
-    "adminer",
-];
-
 pub fn is_allowed_container(name: &str) -> bool {
-    ALLOWED_CONTAINERS.contains(&name)
+    !name.is_empty()
+        && name
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || matches!(c, '_' | '-' | '.'))
 }
 
 fn locate_compose_dir() -> Option<PathBuf> {
@@ -65,7 +47,33 @@ fn hidden_command(program: &str) -> Command {
     cmd
 }
 
-pub async fn refresh_docker_status(state: SharedState) {
+fn parse_docker_ps_output(
+    stdout: &str,
+    host_label: &str,
+    ssh_target: Option<&str>,
+) -> Vec<DockerContainerInfo> {
+    let mut containers = Vec::new();
+    for line in stdout.lines() {
+        let parts: Vec<&str> = line.splitn(5, '|').collect();
+        if parts.len() == 5 {
+            let name = parts[0].trim().to_string();
+            if is_allowed_container(&name) {
+                containers.push(DockerContainerInfo {
+                    name,
+                    image: parts[1].trim().to_string(),
+                    state: parts[2].trim().to_string(),
+                    status: parts[3].trim().to_string(),
+                    ports: parts[4].trim().to_string(),
+                    host_label: host_label.to_string(),
+                    ssh_target: ssh_target.map(|s| s.to_string()),
+                });
+            }
+        }
+    }
+    containers
+}
+
+async fn fetch_local_docker() -> (bool, Vec<DockerContainerInfo>) {
     let mut cmd = hidden_command("docker");
     cmd.args([
         "ps",
@@ -73,40 +81,89 @@ pub async fn refresh_docker_status(state: SharedState) {
         "--format",
         "{{.Names}}|{{.Image}}|{{.State}}|{{.Status}}|{{.Ports}}",
     ]);
-
-    let result = timeout(Duration::from_secs(4), cmd.output()).await;
-    match result {
+    match timeout(Duration::from_secs(3), cmd.output()).await {
         Ok(Ok(out)) if out.status.success() => {
             let stdout = String::from_utf8_lossy(&out.stdout);
-            let mut containers = Vec::new();
-            for line in stdout.lines() {
-                let parts: Vec<&str> = line.splitn(5, '|').collect();
-                if parts.len() == 5 {
-                    let name = parts[0].trim().to_string();
-                    let is_project = name.starts_with("jatetxea_")
-                        || is_allowed_container(&name);
-                    if is_project {
-                        containers.push(DockerContainerInfo {
-                            name,
-                            image: parts[1].trim().to_string(),
-                            state: parts[2].trim().to_string(),
-                            status: parts[3].trim().to_string(),
-                            ports: parts[4].trim().to_string(),
-                        });
-                    }
-                }
-            }
-            containers.sort_by(|a, b| a.name.cmp(&b.name));
-            if let Ok(mut guard) = state.write() {
-                guard.docker_available = true;
-                guard.docker_containers = containers;
-            }
+            (true, parse_docker_ps_output(&stdout, "Portatila (Docker)", None))
         }
-        _ => {
-            if let Ok(mut guard) = state.write() {
-                guard.docker_available = false;
-            }
+        _ => (false, Vec::new()),
+    }
+}
+
+async fn fetch_remote_docker_ssh(
+    ssh_args: &[&str],
+    ssh_target_id: &str,
+    host_label: &str,
+) -> (bool, Vec<DockerContainerInfo>) {
+    let mut cmd = hidden_command("ssh");
+    cmd.args([
+        "-o",
+        "BatchMode=yes",
+        "-o",
+        "ConnectTimeout=3",
+        "-o",
+        "StrictHostKeyChecking=no",
+    ]);
+    cmd.args(ssh_args);
+    cmd.arg("docker ps -a --format '{{.Names}}|{{.Image}}|{{.State}}|{{.Status}}|{{.Ports}}'");
+
+    match timeout(Duration::from_secs(5), cmd.output()).await {
+        Ok(Ok(out)) if out.status.success() => {
+            let stdout = String::from_utf8_lossy(&out.stdout);
+            (true, parse_docker_ps_output(&stdout, host_label, Some(ssh_target_id)))
         }
+        _ => (false, Vec::new()),
+    }
+}
+
+async fn fetch_ubuntu_vm_docker() -> (bool, Vec<DockerContainerInfo>) {
+    let vm_up = timeout(
+        Duration::from_millis(300),
+        tokio::net::TcpStream::connect("127.0.0.1:2230"),
+    )
+    .await
+    .map(|r| r.is_ok())
+    .unwrap_or(false);
+    if !vm_up {
+        return (false, Vec::new());
+    }
+    for user in ["taldea1", "ubuntu", "jatetxea"] {
+        let target = format!("{user}@127.0.0.1");
+        let ssh_id = format!("-p 2230 {user}@127.0.0.1");
+        let (ok, list) = fetch_remote_docker_ssh(
+            &["-p", "2230", &target],
+            &ssh_id,
+            "Ubuntu VM (127.0.0.1:2230)",
+        )
+        .await;
+        if ok {
+            return (true, list);
+        }
+    }
+    (false, Vec::new())
+}
+
+pub async fn refresh_docker_status(state: SharedState) {
+    let ((local_ok, mut local_list), (dmz_ok, mut dmz_list), (vm_ok, mut vm_list)) = tokio::join!(
+        fetch_local_docker(),
+        fetch_remote_docker_ssh(
+            &["taldea1@192.168.20.5"],
+            "taldea1@192.168.20.5",
+            "Eskola Ubuntu (192.168.20.5)"
+        ),
+        fetch_ubuntu_vm_docker()
+    );
+
+    let mut containers = Vec::new();
+    containers.append(&mut dmz_list);
+    containers.append(&mut vm_list);
+    containers.append(&mut local_list);
+    containers.sort_by(|a, b| a.host_label.cmp(&b.host_label).then_with(|| a.name.cmp(&b.name)));
+
+    let available = !containers.is_empty() || local_ok || dmz_ok || vm_ok;
+    if let Ok(mut guard) = state.write() {
+        guard.docker_available = available;
+        guard.docker_containers = containers;
     }
 }
 
@@ -159,6 +216,41 @@ pub async fn docker_compose_all(state: SharedState, action: &str) -> Result<Stri
     outcome
 }
 
+fn lookup_ssh_target(state: &SharedState, container: &str) -> Option<String> {
+    state
+        .read()
+        .ok()
+        .and_then(|g| {
+            g.docker_containers
+                .iter()
+                .find(|c| c.name == container)
+                .and_then(|c| c.ssh_target.clone())
+        })
+}
+
+fn build_docker_cmd(ssh_target: Option<&str>, docker_args: &[&str]) -> Command {
+    if let Some(target) = ssh_target {
+        let mut cmd = hidden_command("ssh");
+        cmd.args([
+            "-o",
+            "BatchMode=yes",
+            "-o",
+            "ConnectTimeout=3",
+            "-o",
+            "StrictHostKeyChecking=no",
+        ]);
+        for part in target.split_whitespace() {
+            cmd.arg(part);
+        }
+        cmd.arg(format!("docker {}", docker_args.join(" ")));
+        cmd
+    } else {
+        let mut cmd = hidden_command("docker");
+        cmd.args(docker_args);
+        cmd
+    }
+}
+
 pub async fn docker_container_action(
     state: SharedState,
     container: &str,
@@ -172,13 +264,14 @@ pub async fn docker_container_action(
         _ => return Err(format!("Ekintza ez onartua: {action}")),
     };
 
+    let ssh_target = lookup_ssh_target(&state, container);
+
     if let Ok(mut g) = state.write() {
         g.docker_busy = true;
         g.push_audit("Docker", format!("{container} -> {verb} exekutatzen..."));
     }
 
-    let mut cmd = hidden_command("docker");
-    cmd.args([verb, container]);
+    let mut cmd = build_docker_cmd(ssh_target.as_deref(), &[verb, container]);
 
     let res = timeout(Duration::from_secs(25), cmd.output()).await;
 
@@ -211,8 +304,8 @@ pub async fn fetch_docker_logs(state: SharedState, container: &str) -> Result<St
         return Err(format!("Edukiontzi izena ez dago baimenduta: {container}"));
     }
 
-    let mut cmd = hidden_command("docker");
-    cmd.args(["logs", "--tail", "80", container]);
+    let ssh_target = lookup_ssh_target(&state, container);
+    let mut cmd = build_docker_cmd(ssh_target.as_deref(), &["logs", "--tail", "80", container]);
 
     match timeout(Duration::from_secs(6), cmd.output()).await {
         Ok(Ok(out)) => {

@@ -71,6 +71,9 @@ pub struct DockerContainerInfo {
     pub state: String,
     pub status: String,
     pub ports: String,
+    pub host_label: String,
+    #[serde(skip)]
+    pub ssh_target: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
