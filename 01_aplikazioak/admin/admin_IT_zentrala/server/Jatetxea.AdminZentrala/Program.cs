@@ -3240,22 +3240,22 @@ app.MapPost("/api/lab/connect/{target}/{protocol}", (string target, string proto
     {
         string rdpFile = Path.Combine(Path.GetTempPath(), "jatetxea_win11_pro.rdp");
         File.WriteAllText(rdpFile,
-            "full address:s:192.168.10.10\r\n" +
+            "full address:s:127.0.0.1:3392\r\n" +
             "prompt for credentials:i:1\r\n" +
             "screen mode id:i:2\r\n" +
             "smart sizing:i:1\r\n");
         try { Process.Start(new ProcessStartInfo { FileName = "explorer.exe", Arguments = $"\"{rdpFile}\"", UseShellExecute = true }); }
         catch { LaunchInteractiveProcess("mstsc.exe", $"\"{rdpFile}\"", projectRoot); }
-        return Results.Ok(new { Success = true, Message = "Windows 11 Pro Control Remoto / RDP (192.168.10.10) irekita." });
+        return Results.Ok(new { Success = true, Message = "Windows 11 Pro VM Control Remoto / RDP (127.0.0.1:3392) irekita." });
     }
     if (t == "win11_vm" && p == "ssh")
     {
         string psScript = Path.Combine(Path.GetTempPath(), "jatetxea_win11_pro_ssh.ps1");
         File.WriteAllText(psScript,
-            "$host.UI.RawUI.WindowTitle = '1T Jatetxea - Windows 11 Pro SSH (192.168.10.10)'\r\n" +
-            "ssh -o StrictHostKeyChecking=no 1t-jatetxea@192.168.10.10\r\n");
+            "$host.UI.RawUI.WindowTitle = '1T Jatetxea - Windows 11 Pro VM SSH (127.0.0.1:2222)'\r\n" +
+            "ssh -o StrictHostKeyChecking=no -p 2222 1t-jatetxea@127.0.0.1\r\n");
         Process.Start(new ProcessStartInfo { FileName = "conhost.exe", Arguments = $"powershell.exe -NoExit -ExecutionPolicy Bypass -File \"{psScript}\"", WorkingDirectory = projectRoot, UseShellExecute = true });
-        return Results.Ok(new { Success = true, Message = "Windows 11 Pro SSH terminala (1t-jatetxea@192.168.10.10) irekita." });
+        return Results.Ok(new { Success = true, Message = "Windows 11 Pro VM SSH terminala (1t-jatetxea@127.0.0.1:2222) irekita." });
     }
     if ((t == "ubuntu_dmz" || t == "ubuntu_vm") && p == "ssh")
     {
