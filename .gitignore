@@ -49,6 +49,7 @@ target/
 .*.bkp
 
 # 5. Flutter / Dart (Mobile Zerbitzaria eta Mobile Bezeroa)
+/01_aplikazioak/bezeroak/mobile_bezeroa_flutter/
 .dart_tool/
 .flutter-plugins
 .flutter-plugins-dependencies
