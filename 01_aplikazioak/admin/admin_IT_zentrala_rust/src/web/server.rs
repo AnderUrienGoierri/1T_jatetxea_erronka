@@ -275,17 +275,10 @@ pub fn start_web_server(state: SharedState, port: u16) {
             .route("/api/lab/ping", post(lab_ping_handler))
             .route("/api/lab/connect/:target/:protocol", post(lab_connect_handler));
 
-        let app = if let Some(dir) = wwwroot {
-            api_router
-                .fallback_service(ServeDir::new(dir))
-                .layer(CorsLayer::permissive())
-                .with_state(state.clone())
-        } else {
-            api_router
-                .route("/", get(fallback_index_handler))
-                .layer(CorsLayer::permissive())
-                .with_state(state.clone())
-        };
+        let app = api_router
+            .route("/", get(fallback_index_handler))
+            .layer(CorsLayer::permissive())
+            .with_state(state.clone());
 
         let addr = SocketAddr::from(([0, 0, 0, 0], port));
         match tokio::net::TcpListener::bind(addr).await {
