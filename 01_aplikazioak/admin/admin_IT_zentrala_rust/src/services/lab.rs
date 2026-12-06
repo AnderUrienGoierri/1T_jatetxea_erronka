@@ -254,8 +254,8 @@ pub async fn refresh_lab_topology(state: SharedState) {
         }
     }
 
-    // L2 Switch-ak (VLAN 1 kudeaketa IP-a ez da beti bideragarria Tailscale/LAN-etik):
-    // Rack-eko ekipoak online badaude, Rack/Mahaiko L2 switch-ak aktibo daude.
+    // L2 Switch-ak eta Cisco AP (L2 Bridge):
+    // Rack-eko ekipoak online badaude, Mahaiko Switch-a eta Cisco AP L2 Bridge-a aktibo daude.
     let rack_active = updated
         .iter()
         .any(|n| matches!(n.id.as_str(), "opnsense" | "win_server" | "ubuntu_dmz") && n.online);
@@ -265,7 +265,7 @@ pub async fn refresh_lab_topology(state: SharedState) {
         .and_then(|n| n.latency_ms);
     if rack_active {
         for n in &mut updated {
-            if matches!(n.id.as_str(), "rack_switch" | "desk_switch") && !n.online {
+            if matches!(n.id.as_str(), "rack_switch" | "desk_switch" | "cisco_ap") && !n.online {
                 n.online = true;
                 n.latency_ms = opn_lat;
             }
