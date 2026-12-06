@@ -45,10 +45,10 @@ pub fn default_lab_nodes() -> Vec<LabNode> {
             subtitle: "WAN .115.149 · LAN .10.1 · DMZ .20.1".into(),
             zone: 1,
             vlan_tags: vec!["VLAN 10".into(), "VLAN 20".into(), "VLAN 30".into()],
-            probe_ports: vec![8443, 443, 22],
+            probe_ports: vec![443, 8443, 22],
             ssh_target: Some("root@192.168.10.1".into()),
             rdp_target: None,
-            web_url: Some("https://192.168.10.1:8443".into()),
+            web_url: Some("https://192.168.10.1".into()),
             online: false,
             latency_ms: None,
         },
@@ -74,7 +74,7 @@ pub fn default_lab_nodes() -> Vec<LabNode> {
             zone: 1,
             vlan_tags: vec!["VLAN 10".into()],
             probe_ports: vec![3389, 3306, 53],
-            ssh_target: Some("Administrator@192.168.10.5".into()),
+            ssh_target: Some("Administrador@192.168.10.5".into()),
             rdp_target: Some("192.168.10.5:3389".into()),
             web_url: None,
             online: false,
@@ -349,7 +349,7 @@ pub fn launch_ssh_for_node(state: &SharedState, node_id: &str) -> Result<String,
     {
         let mut parts: Vec<&str> = ssh_args.split_whitespace().collect();
         let mut cmd = std::process::Command::new("cmd");
-        cmd.args(["/C", "start", "1T Jatetxea SSH", "ssh"]);
+        cmd.args(["/C", "start", "1T Jatetxea SSH", "ssh", "-o", "StrictHostKeyChecking=no"]);
         cmd.args(parts.drain(..));
         cmd.spawn()
             .map_err(|e| format!("Ezin izan da SSH terminala ireki: {e}"))?;

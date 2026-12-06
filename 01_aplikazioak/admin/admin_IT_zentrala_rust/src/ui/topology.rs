@@ -251,25 +251,25 @@ pub fn draw_lab_topology_tab(
         .inner_margin(Margin::same(12.0))
         .show(ui, |ui| {
             let desired_width = ui.available_width().max(840.0);
-            let desired_height = 590.0_f32;
+            let desired_height = 460.0_f32;
             let (canvas_rect, _) =
                 ui.allocate_exact_size(Vec2::new(desired_width, desired_height), Sense::hover());
 
             let painter = ui.painter_at(canvas_rect);
             let t = ctx.input(|i| i.time) as f32;
 
-            // Zone boxes (zabalera eta altuera garbiak, elkar ez zapaltzeko)
+            // Zone boxes (zabalera eta altuera garbiak, beheko kontrol-panela beti ikusteko)
             let z0 = Rect::from_min_max(
-                Pos2::new(canvas_rect.left() + 8.0, canvas_rect.top() + 6.0),
-                Pos2::new(canvas_rect.right() - 8.0, canvas_rect.top() + 110.0),
+                Pos2::new(canvas_rect.left() + 8.0, canvas_rect.top() + 4.0),
+                Pos2::new(canvas_rect.right() - 8.0, canvas_rect.top() + 92.0),
             );
             let z1 = Rect::from_min_max(
-                Pos2::new(canvas_rect.left() + 8.0, canvas_rect.top() + 128.0),
-                Pos2::new(canvas_rect.right() - 8.0, canvas_rect.top() + 368.0),
+                Pos2::new(canvas_rect.left() + 8.0, canvas_rect.top() + 104.0),
+                Pos2::new(canvas_rect.right() - 8.0, canvas_rect.top() + 292.0),
             );
             let z2 = Rect::from_min_max(
-                Pos2::new(canvas_rect.left() + 8.0, canvas_rect.top() + 392.0),
-                Pos2::new(canvas_rect.right() - 8.0, canvas_rect.bottom() - 6.0),
+                Pos2::new(canvas_rect.left() + 8.0, canvas_rect.top() + 304.0),
+                Pos2::new(canvas_rect.right() - 8.0, canvas_rect.bottom() - 4.0),
             );
 
             draw_zone(
@@ -585,6 +585,30 @@ fn draw_node_inspector(
                     }
                 }
 
+                if node.id == "ubuntu_dmz" {
+                    if ui
+                        .add(
+                            egui::Button::new(
+                                RichText::new("API /health (:5050)").color(Color32::WHITE),
+                            )
+                            .fill(Color32::from_rgb(14, 116, 144))
+                            .rounding(Rounding::same(8.0)),
+                        )
+                        .clicked()
+                    {
+                        ctx.open_url(egui::OpenUrl::new_tab("http://192.168.20.5:5050/"));
+                    }
+                }
+
+                if node.ssh_target.is_none() && node.rdp_target.is_none() && node.web_url.is_none()
+                {
+                    ui.label(
+                        RichText::new("Ekipo honek ez du SSH/RDP/WebGUI sarbiderik (Ping erabili)")
+                            .size(11.5)
+                            .color(p.text_muted),
+                    );
+                }
+
                 ui.add_space(8.0);
                 ui.add(
                     egui::TextEdit::singleline(&mut view.custom_ping_host)
@@ -610,6 +634,30 @@ fn draw_node_inspector(
             }
 
             if !ping_out.is_empty() {
+                if node.id == "ubuntu_dmz" {
+                    if ui
+                        .add(
+                            egui::Button::new(
+                                RichText::new("API /health (:5050)").color(Color32::WHITE),
+                            )
+                            .fill(Color32::from_rgb(14, 116, 144))
+                            .rounding(Rounding::same(8.0)),
+                        )
+                        .clicked()
+                    {
+                        ctx.open_url(egui::OpenUrl::new_tab("http://192.168.20.5:5050/"));
+                    }
+                }
+
+                if node.ssh_target.is_none() && node.rdp_target.is_none() && node.web_url.is_none()
+                {
+                    ui.label(
+                        RichText::new("Ekipo honek ez du SSH/RDP/WebGUI sarbiderik (Ping erabili)")
+                            .size(11.5)
+                            .color(p.text_muted),
+                    );
+                }
+
                 ui.add_space(8.0);
                 Frame::none()
                     .fill(Color32::from_rgb(12, 15, 20))
