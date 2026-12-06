@@ -532,6 +532,94 @@ impl AdminZentralaApp {
                                     port.port,
                                 );
                             }
+                        } else if port.id == "win11_vm_rdp" {
+                            let (vbox_ok, busy, vm_installed, vm_running) = self
+                                .state
+                                .read()
+                                .map(|g| {
+                                    let vm = g
+                                        .vbox_vms
+                                        .iter()
+                                        .find(|v| v.name == "Erronka-Windows11-Pro");
+                                    (
+                                        g.vbox_available,
+                                        g.vbox_busy,
+                                        vm.map(|v| v.installed).unwrap_or(false),
+                                        vm.map(|v| v.running).unwrap_or(false),
+                                    )
+                                })
+                                .unwrap_or((false, false, false, false));
+
+                            ui.add_enabled_ui(vbox_ok && vm_installed && !busy, |ui| {
+                                if vm_running {
+                                    if ui
+                                        .add(
+                                            egui::Button::new(
+                                                RichText::new("Itzali").size(11.0).color(Color32::WHITE),
+                                            )
+                                            .fill(ROSE)
+                                            .rounding(Rounding::same(6.0)),
+                                        )
+                                        .on_hover_text("Itzali Erronka-Windows11-Pro (ACPI)")
+                                        .clicked()
+                                    {
+                                        let st = self.state.clone();
+                                        self.rt.spawn(async move {
+                                            let _ = vbox_vm_action(st, "Erronka-Windows11-Pro", "stop").await;
+                                        });
+                                    }
+                                    if ui
+                                        .add(
+                                            egui::Button::new(RichText::new("RDP").size(11.0))
+                                                .rounding(Rounding::same(6.0)),
+                                        )
+                                        .on_hover_text("Ireki RDP (127.0.0.1:3392)")
+                                        .clicked()
+                                    {
+                                        #[cfg(windows)]
+                                        {
+                                            let rdp_addr = if port.online && port.port == 3389 {
+                                                format!("{}:{}", port.host, port.port)
+                                            } else {
+                                                "127.0.0.1:3392".to_string()
+                                            };
+                                            let _ = std::process::Command::new("mstsc")
+                                                .arg(format!("/v:{rdp_addr}"))
+                                                .spawn();
+                                        }
+                                    }
+                                } else {
+                                    if ui
+                                        .add(
+                                            egui::Button::new(
+                                                RichText::new("Hasi (GUI)").size(11.0).color(Color32::BLACK),
+                                            )
+                                            .fill(EMERALD)
+                                            .rounding(Rounding::same(6.0)),
+                                        )
+                                        .on_hover_text("Abiarazi Erronka-Windows11-Pro leihoarekin")
+                                        .clicked()
+                                    {
+                                        let st = self.state.clone();
+                                        self.rt.spawn(async move {
+                                            let _ = vbox_vm_action(st, "Erronka-Windows11-Pro", "start-gui").await;
+                                        });
+                                    }
+                                    if ui
+                                        .add(
+                                            egui::Button::new(RichText::new("Headless").size(11.0))
+                                                .rounding(Rounding::same(6.0)),
+                                        )
+                                        .on_hover_text("Abiarazi Erronka-Windows11-Pro atzeko planoan (Headless)")
+                                        .clicked()
+                                    {
+                                        let st = self.state.clone();
+                                        self.rt.spawn(async move {
+                                            let _ = vbox_vm_action(st, "Erronka-Windows11-Pro", "start-headless").await;
+                                        });
+                                    }
+                                }
+                            });
                         }
                     });
                 });
