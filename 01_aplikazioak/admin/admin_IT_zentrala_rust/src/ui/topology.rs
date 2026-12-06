@@ -62,7 +62,7 @@ pub fn draw_lab_topology_tab(
     rt: &Handle,
     view: &mut TopologyViewState,
 ) {
-    let (nodes, last_scan, ping_out, mysql_online, api_online, tailscale_ip) = state
+    let (nodes, last_scan, ping_out, mysql_online, api_online, tailscale_ip, vbox_vms) = state
         .read()
         .map(|g| {
             let mysql = g.ports.iter().any(|pt| pt.port == 3308 && pt.online)
@@ -76,6 +76,7 @@ pub fn draw_lab_topology_tab(
                 mysql,
                 api,
                 g.tailscale_ip.clone(),
+                g.vbox_vms.clone(),
             )
         })
         .unwrap_or_default();
@@ -498,6 +499,39 @@ pub fn draw_lab_topology_tab(
                     FontId::proportional(9.5),
                     if matches_filter { st_col } else { sub_col },
                 );
+            }
+
+            // Martxan dauden VirtualBox VM-ak erakutsi (diagrama barruan)
+            let running_vms: Vec<_> = vbox_vms.iter().filter(|v| v.running).collect();
+            if !running_vms.is_empty() {
+                let mut vx = z2.left() + 12.0;
+                let vy = z2.bottom() - 16.0;
+                painter.text(
+                    Pos2::new(vx, vy),
+                    Align2::LEFT_CENTER,
+                    "VBOX MARTXAN:",
+                    FontId::proportional(9.5),
+                    GOLD,
+                );
+                vx += 90.0;
+                for vm in running_vms {
+                    let pill_w = (vm.name.len() as f32 * 5.8 + 22.0).max(118.0);
+                    let pill = Rect::from_min_size(Pos2::new(vx, vy - 9.0), Vec2::new(pill_w, 18.0));
+                    painter.rect(
+                        pill,
+                        Rounding::same(6.0),
+                        Color32::from_rgba_unmultiplied(16, 185, 129, 25),
+                        Stroke::new(1.0_f32, EMERALD),
+                    );
+                    painter.text(
+                        pill.center(),
+                        Align2::CENTER_CENTER,
+                        format!("● {}", vm.name),
+                        FontId::proportional(9.5),
+                        EMERALD,
+                    );
+                    vx += pill_w + 8.0;
+                }
             }
         });
 
