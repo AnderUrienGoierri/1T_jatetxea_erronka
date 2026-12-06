@@ -1,6 +1,7 @@
 use crate::services::lab::{
     launch_rdp_for_node, launch_ssh_for_node, refresh_lab_topology, run_ping_tool,
 };
+use crate::services::vbox::vbox_vm_action;
 use crate::state::{LabNode, SharedState};
 use crate::ui::theme::{Palette, AMBER, BURGUNDY, EMERALD, GOLD, ROSE};
 use egui::{
@@ -600,6 +601,65 @@ fn draw_node_inspector(
                     }
                 }
 
+                // VirtualBox VM kontrol zuzenak (Piztu Headless / Itzali ACPI)
+                if let Some(vm_name) = vm_name_for_node(&node.id) {
+                    let (vbox_avail, vbox_busy, vm_running) = state
+                        .read()
+                        .map(|g| {
+                            let run = g
+                                .vbox_vms
+                                .iter()
+                                .any(|v| v.name == vm_name && v.running);
+                            (g.vbox_available, g.vbox_busy, run)
+                        })
+                        .unwrap_or((false, false, false));
+
+                    if vbox_avail {
+                        ui.add_enabled_ui(!vbox_busy, |ui| {
+                            if vm_running {
+                                if ui
+                                    .add(
+                                        egui::Button::new(
+                                            RichText::new("Itzali VM (ACPI)").color(Color32::WHITE),
+                                        )
+                                        .fill(ROSE)
+                                        .rounding(Rounding::same(8.0)),
+                                    )
+                                    .clicked()
+                                {
+                                    let st = state.clone();
+                                    let vm = vm_name.to_string();
+                                    view.action_feedback =
+                                        Some((format!("{vm} itzaltzen (ACPI)..."), true));
+                                    rt.spawn(async move {
+                                        let _ = vbox_vm_action(st.clone(), &vm, "stop").await;
+                                        refresh_lab_topology(st).await;
+                                    });
+                                }
+                            } else if ui
+                                .add(
+                                    egui::Button::new(
+                                        RichText::new("Piztu VM (Headless)")
+                                            .color(Color32::WHITE),
+                                    )
+                                    .fill(EMERALD)
+                                    .rounding(Rounding::same(8.0)),
+                                )
+                                .clicked()
+                            {
+                                let st = state.clone();
+                                let vm = vm_name.to_string();
+                                view.action_feedback =
+                                    Some((format!("{vm} pizten (Headless)..."), true));
+                                rt.spawn(async move {
+                                    let _ = vbox_vm_action(st.clone(), &vm, "start-headless").await;
+                                    refresh_lab_topology(st).await;
+                                });
+                            }
+                        });
+                    }
+                }
+
                 if node.ssh_target.is_none() && node.rdp_target.is_none() && node.web_url.is_none()
                 {
                     ui.label(
@@ -646,6 +706,65 @@ fn draw_node_inspector(
                         .clicked()
                     {
                         ctx.open_url(egui::OpenUrl::new_tab("http://192.168.20.5:5050/"));
+                    }
+                }
+
+                // VirtualBox VM kontrol zuzenak (Piztu Headless / Itzali ACPI)
+                if let Some(vm_name) = vm_name_for_node(&node.id) {
+                    let (vbox_avail, vbox_busy, vm_running) = state
+                        .read()
+                        .map(|g| {
+                            let run = g
+                                .vbox_vms
+                                .iter()
+                                .any(|v| v.name == vm_name && v.running);
+                            (g.vbox_available, g.vbox_busy, run)
+                        })
+                        .unwrap_or((false, false, false));
+
+                    if vbox_avail {
+                        ui.add_enabled_ui(!vbox_busy, |ui| {
+                            if vm_running {
+                                if ui
+                                    .add(
+                                        egui::Button::new(
+                                            RichText::new("Itzali VM (ACPI)").color(Color32::WHITE),
+                                        )
+                                        .fill(ROSE)
+                                        .rounding(Rounding::same(8.0)),
+                                    )
+                                    .clicked()
+                                {
+                                    let st = state.clone();
+                                    let vm = vm_name.to_string();
+                                    view.action_feedback =
+                                        Some((format!("{vm} itzaltzen (ACPI)..."), true));
+                                    rt.spawn(async move {
+                                        let _ = vbox_vm_action(st.clone(), &vm, "stop").await;
+                                        refresh_lab_topology(st).await;
+                                    });
+                                }
+                            } else if ui
+                                .add(
+                                    egui::Button::new(
+                                        RichText::new("Piztu VM (Headless)")
+                                            .color(Color32::WHITE),
+                                    )
+                                    .fill(EMERALD)
+                                    .rounding(Rounding::same(8.0)),
+                                )
+                                .clicked()
+                            {
+                                let st = state.clone();
+                                let vm = vm_name.to_string();
+                                view.action_feedback =
+                                    Some((format!("{vm} pizten (Headless)..."), true));
+                                rt.spawn(async move {
+                                    let _ = vbox_vm_action(st.clone(), &vm, "start-headless").await;
+                                    refresh_lab_topology(st).await;
+                                });
+                            }
+                        });
                     }
                 }
 
@@ -702,6 +821,16 @@ fn draw_zone(painter: &egui::Painter, rect: Rect, title: &str, accent: Color32) 
         FontId::proportional(9.5),
         accent,
     );
+}
+
+fn vm_name_for_node(node_id: &str) -> Option<&'static str> {
+    match node_id {
+        "opnsense" => Some("Erronka-OPNsense"),
+        "win_server" => Some("Erronka-WinServer2025"),
+        "ubuntu_dmz" => Some("Erronka-Ubuntu"),
+        "win11_vm" => Some("Erronka-Windows11-Pro"),
+        _ => None,
+    }
 }
 
 fn rel_rect(parent: Rect, x: f32, y: f32, w: f32, h: f32) -> Rect {
