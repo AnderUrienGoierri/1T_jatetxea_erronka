@@ -1730,36 +1730,6 @@ var zerbitzuenKatalogoa = new[]
         AppLauncherId: "opnsense_web"
     ),
     new ServiceDefinition(
-        Id: "winserver_rdp",
-        Izena: "WinServer2025 RDP",
-        Mota: "Urruneko Mahaigaina",
-        Host: "127.0.0.1",
-        Port: 3391,
-        Makina: "Erronka-WinServer2025",
-        Gunea: "LAN Barnea",
-        Vlan: "VLAN 10",
-        DockerService: null,
-        Fluxua: "Windows Server 2025 zerbitzariaren mahaigainera sartzeko administrazio konexioa (RDP).",
-        Segurtasuna: "Network Level Authentication (NLA) aktibatuta. Portu ez-estandarra (3391) eskaneatze automatikoak ekiditeko.",
-        Protokoloa: "RDP (Remote Desktop Protocol / TLS)",
-        HealthCheck: "TCP Port 3391"
-    ),
-    new ServiceDefinition(
-        Id: "ubuntu_ssh",
-        Izena: "Ubuntu DMZ SSH",
-        Mota: "Linux Urruneko Kontsola",
-        Host: "127.0.0.1",
-        Port: 2230,
-        Makina: "Erronka-Ubuntu (DMZ)",
-        Gunea: "DMZ Publikoa",
-        Vlan: "VLAN 20",
-        DockerService: null,
-        Fluxua: "Apache eta DMZ zerbitzariaren terminalera sartzeko urruneko konexio segurua.",
-        Segurtasuna: "SSH v2 protokoloa. Gako publiko/pribatu bidezko autentifikazio gomendatua. Root sarbide zuzena desgaitua.",
-        Protokoloa: "SSH-2.0 (OpenSSH 9.x)",
-        HealthCheck: "TCP Port 2230"
-    ),
-    new ServiceDefinition(
         Id: "opnsense_ssh",
         Izena: "OPNsense SSH",
         Mota: "Suebaki Urruneko Kontsola",
@@ -1775,6 +1745,21 @@ var zerbitzuenKatalogoa = new[]
         HealthCheck: "TCP Port 2231"
     ),
     new ServiceDefinition(
+        Id: "winserver_rdp",
+        Izena: "WinServer2025 RDP",
+        Mota: "Urruneko Mahaigaina",
+        Host: "127.0.0.1",
+        Port: 3391,
+        Makina: "Erronka-WinServer2025",
+        Gunea: "LAN Barnea",
+        Vlan: "VLAN 10",
+        DockerService: null,
+        Fluxua: "Windows Server 2025 zerbitzariaren mahaigainera sartzeko administrazio konexioa (RDP).",
+        Segurtasuna: "Network Level Authentication (NLA) aktibatuta. Portu ez-estandarra (3391) eskaneatze automatikoak ekiditeko.",
+        Protokoloa: "RDP (Remote Desktop Protocol / TLS)",
+        HealthCheck: "TCP Port 3391"
+    ),
+    new ServiceDefinition(
         Id: "winserver_ssh",
         Izena: "WinServer SSH",
         Mota: "Windows Urruneko PowerShell",
@@ -1788,6 +1773,21 @@ var zerbitzuenKatalogoa = new[]
         Segurtasuna: "Active Directory kredentzialekin autentifikatua. Saio guztiak Windows Event Viewer-en erregistratuak.",
         Protokoloa: "SSH-2.0 (OpenSSH Windows)",
         HealthCheck: "TCP Port 2232"
+    ),
+    new ServiceDefinition(
+        Id: "ubuntu_ssh",
+        Izena: "Ubuntu DMZ SSH",
+        Mota: "Linux Urruneko Kontsola",
+        Host: "127.0.0.1",
+        Port: 2230,
+        Makina: "Erronka-Ubuntu (DMZ)",
+        Gunea: "DMZ Publikoa",
+        Vlan: "VLAN 20",
+        DockerService: null,
+        Fluxua: "Apache eta DMZ zerbitzariaren terminalera sartzeko urruneko konexio segurua.",
+        Segurtasuna: "SSH v2 protokoloa. Gako publiko/pribatu bidezko autentifikazio gomendatua. Root sarbide zuzena desgaitua.",
+        Protokoloa: "SSH-2.0 (OpenSSH 9.x)",
+        HealthCheck: "TCP Port 2230"
     )
 };
 
