@@ -887,51 +887,59 @@ fn draw_node_inspector(
                         .color(GOLD),
                 );
                 ui.add_space(6.0);
-                ui.horizontal_wrapped(|ui| {
-                    for (svc_name, svc_port, svc_url) in services {
-                        Frame::none()
-                            .fill(p.pill_bg)
-                            .stroke(Stroke::new(1.0_f32, p.card_border))
-                            .rounding(Rounding::same(8.0))
-                            .inner_margin(Margin::symmetric(10.0, 6.0))
-                            .show(ui, |ui| {
-                                ui.horizontal(|ui| {
-                                    ui.label(RichText::new("●").color(EMERALD).size(10.5));
-                                    ui.label(
-                                        RichText::new(svc_name)
-                                            .size(11.5)
-                                            .strong()
-                                            .color(p.text_primary),
-                                    );
-                                    if !svc_port.is_empty() {
+                for row in services.chunks(3) {
+                    ui.columns(3, |cols| {
+                        for (idx, (svc_name, svc_port, svc_url)) in row.iter().enumerate() {
+                            Frame::none()
+                                .fill(p.pill_bg)
+                                .stroke(Stroke::new(1.0_f32, p.card_border))
+                                .rounding(Rounding::same(8.0))
+                                .inner_margin(Margin::symmetric(10.0, 6.0))
+                                .show(&mut cols[idx], |ui| {
+                                    ui.horizontal(|ui| {
+                                        ui.label(RichText::new("●").color(EMERALD).size(10.5));
                                         ui.label(
-                                            RichText::new(svc_port)
-                                                .monospace()
-                                                .size(10.5)
-                                                .color(p.text_muted),
+                                            RichText::new(*svc_name)
+                                                .size(11.5)
+                                                .strong()
+                                                .color(p.text_primary),
                                         );
-                                    }
-                                    if let Some(url) = svc_url {
-                                        if ui
-                                            .add(
-                                                egui::Button::new(
-                                                    RichText::new("Ireki")
-                                                        .size(10.5)
-                                                        .color(Color32::WHITE),
-                                                )
-                                                .fill(BURGUNDY)
-                                                .rounding(Rounding::same(6.0)),
-                                            )
-                                            .on_hover_text(url)
-                                            .clicked()
-                                        {
-                                            ctx.open_url(egui::OpenUrl::new_tab(url));
+                                        if !svc_port.is_empty() {
+                                            ui.label(
+                                                RichText::new(*svc_port)
+                                                    .monospace()
+                                                    .size(10.5)
+                                                    .color(p.text_muted),
+                                            );
                                         }
-                                    }
+                                        if let Some(url) = svc_url {
+                                            ui.with_layout(
+                                                Layout::right_to_left(Align::Center),
+                                                |ui| {
+                                                    if ui
+                                                        .add(
+                                                            egui::Button::new(
+                                                                RichText::new("Ireki")
+                                                                    .size(10.5)
+                                                                    .color(Color32::WHITE),
+                                                            )
+                                                            .fill(BURGUNDY)
+                                                            .rounding(Rounding::same(6.0)),
+                                                        )
+                                                        .on_hover_text(*url)
+                                                        .clicked()
+                                                    {
+                                                        ctx.open_url(egui::OpenUrl::new_tab(*url));
+                                                    }
+                                                },
+                                            );
+                                        }
+                                    });
                                 });
-                            });
-                    }
-                });
+                        }
+                    });
+                    ui.add_space(6.0);
+                }
             }
         });
 }
@@ -939,7 +947,6 @@ fn draw_node_inspector(
 fn node_services_catalog(node_id: &str) -> Vec<(&'static str, &'static str, Option<&'static str>)> {
     match node_id {
         "win_server" => vec![
-            ("phpMyAdmin (MySQL UI)", ":8081", Some("http://192.168.10.5:8081")),
             ("MySQL 8.4 (jatetxea_db)", ":3306", None),
             ("Active Directory / LDAP", ":389", None),
             ("DNS (jatetxea.local)", ":53", None),
@@ -951,9 +958,9 @@ fn node_services_catalog(node_id: &str) -> Vec<(&'static str, &'static str, Opti
             ("Web Bezero Publikoa (PHP)", ":80", Some("http://192.168.20.5/")),
             ("REST API (.NET 10)", ":5050", Some("http://192.168.20.5:5050/")),
             ("Swagger API Docs", ":5050", Some("http://192.168.20.5:5050/swagger")),
-            ("Odoo 17 ERP", ":8069", Some("http://192.168.20.5:8069/")),
-            ("Adminer (PostgreSQL)", ":8082", Some("http://192.168.20.5:8082/")),
-            ("TCP Txat Zerbitzaria", ":5555", None),
+            ("Odoo 17 ERP (Tailscale)", ":8070", Some("http://100.123.223.123:8070/")),
+            ("phpMyAdmin (MySQL UI)", ":8081", Some("http://192.168.20.5:8081/")),
+            ("TCP Txat Zerbitzaria (Java)", ":5555", None),
             ("OpenSSH Zerbitzaria", ":22", None),
         ],
         "opnsense" => vec![
