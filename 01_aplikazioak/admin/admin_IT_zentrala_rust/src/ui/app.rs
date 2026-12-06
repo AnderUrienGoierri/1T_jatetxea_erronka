@@ -285,21 +285,51 @@ impl AdminZentralaApp {
 
                         let (pill_text, pill_color) = match web_state {
                             WebServerState::Running(port) => {
-                                (format!("● http://localhost:{port}"), EMERALD)
+                                (format!("● http://localhost:{port} (Rust)"), EMERALD)
                             }
                             WebServerState::PortOccupied(port) => {
-                                (format!("● :{port} (.NET aktibo)"), AMBER)
+                                (format!("● :{port} (Okupatuta)"), AMBER)
                             }
-                            WebServerState::Starting => ("● Abiarazten...".into(), GOLD),
+                            WebServerState::Starting => ("● :5001 Abiarazten...".into(), GOLD),
                             WebServerState::Error(_) => ("● Web errorea".into(), ROSE),
                         };
 
                         if ui
                             .add(
-                                egui::Button::new(RichText::new(pill_text).color(pill_color).size(12.0))
+                                egui::Button::new(RichText::new(pill_text).color(pill_color).size(11.5))
                                     .fill(p.pill_bg)
                                     .stroke(Stroke::new(1.0_f32, pill_color))
                                     .rounding(Rounding::same(16.0)),
+                            )
+                            .on_hover_text("Ireki Rust egoera-orria (http://localhost:5001)")
+                            .clicked()
+                        {
+                            ctx.open_url(egui::OpenUrl::new_tab("http://localhost:5001"));
+                        }
+
+                        ui.add_space(6.0);
+
+                        let dotnet_up = self
+                            .state
+                            .read()
+                            .map(|g| {
+                                g.ports
+                                    .iter()
+                                    .any(|pt| pt.id == "admin_it" && pt.port == 5000 && pt.online)
+                            })
+                            .unwrap_or(false);
+                        let dn_col = if dotnet_up { EMERALD } else { GOLD };
+
+                        if ui
+                            .add(
+                                egui::Button::new(
+                                    RichText::new("● http://localhost:5000 (.NET)")
+                                        .color(dn_col)
+                                        .size(11.5),
+                                )
+                                .fill(p.pill_bg)
+                                .stroke(Stroke::new(1.0_f32, dn_col))
+                                .rounding(Rounding::same(16.0)),
                             )
                             .on_hover_text("Abiarazi .NET (:5000) behar bada eta ireki nabigatzailean")
                             .clicked()
