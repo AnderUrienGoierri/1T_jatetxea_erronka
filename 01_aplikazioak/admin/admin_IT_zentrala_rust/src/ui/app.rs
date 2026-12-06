@@ -439,7 +439,10 @@ impl AdminZentralaApp {
             .inner_margin(Margin::same(12.0))
             .show(ui, |ui| {
                 ui.horizontal(|ui| {
-                    ui.label(RichText::new("●").color(status_color).size(13.0));
+                    let (icon_rect, _) = ui.allocate_exact_size(Vec2::splat(24.0), Sense::hover());
+                    draw_tech_icon(ui.painter(), port, icon_rect.center());
+                    ui.add_space(4.0);
+                    ui.label(RichText::new("●").color(status_color).size(12.0));
                     ui.label(RichText::new(&port.name).strong().size(13.0).color(p.text_primary));
                 });
 
@@ -1050,5 +1053,133 @@ impl eframe::App for AdminZentralaApp {
                     NavTab::WebServer => self.draw_web_server_tab(ui, ctx, p),
                 });
             });
+    }
+}
+
+fn draw_tech_icon(painter: &egui::Painter, port: &PortStatus, c: egui::Pos2) {
+    match port.id.as_str() {
+        "opnsense_gui" => {
+            draw_node_icon(painter, "opnsense", c, Color32::from_rgb(217, 79, 0));
+        }
+        "win_rdp" => {
+            draw_node_icon(painter, "win_server", c, Color32::from_rgb(0, 120, 212));
+        }
+        "win11_vm_rdp" => {
+            draw_node_icon(painter, "win11_vm", c, Color32::from_rgb(56, 189, 248));
+        }
+        "admin_it" => {
+            let is_rust = port.layer.contains("Rust") || port.port == 5001;
+            let (bg, txt) = if is_rust {
+                (Color32::from_rgb(222, 165, 132), "RS")
+            } else {
+                (Color32::from_rgb(81, 43, 212), ".N")
+            };
+            painter.circle_filled(c, 10.0, bg);
+            painter.text(
+                c,
+                egui::Align2::CENTER_CENTER,
+                txt,
+                FontId::proportional(9.5),
+                if is_rust { Color32::BLACK } else { Color32::WHITE },
+            );
+        }
+        "rest_api" => {
+            painter.rect_filled(
+                egui::Rect::from_center_size(c, Vec2::splat(20.0)),
+                Rounding::same(5.0),
+                Color32::from_rgb(81, 43, 212),
+            );
+            painter.text(
+                c,
+                egui::Align2::CENTER_CENTER,
+                "C#",
+                FontId::proportional(10.0),
+                Color32::WHITE,
+            );
+        }
+        "mysql_db" => {
+            let blue = Color32::from_rgb(0, 117, 143);
+            painter.rect_filled(
+                egui::Rect::from_center_size(c, Vec2::new(20.0, 16.0)),
+                Rounding::same(4.0),
+                blue,
+            );
+            painter.text(
+                c,
+                egui::Align2::CENTER_CENTER,
+                "SQL",
+                FontId::proportional(8.5),
+                Color32::from_rgb(242, 145, 17),
+            );
+        }
+        "web_php" => {
+            painter.rect_filled(
+                egui::Rect::from_center_size(c, Vec2::new(22.0, 14.0)),
+                Rounding::same(7.0),
+                Color32::from_rgb(119, 123, 180),
+            );
+            painter.text(
+                c,
+                egui::Align2::CENTER_CENTER,
+                "php",
+                FontId::proportional(8.5),
+                Color32::WHITE,
+            );
+        }
+        "txat_java" => {
+            painter.circle_filled(c, 10.0, Color32::from_rgb(234, 45, 46));
+            painter.text(
+                c,
+                egui::Align2::CENTER_CENTER,
+                "Jv",
+                FontId::proportional(10.0),
+                Color32::WHITE,
+            );
+        }
+        "kds_tv" => {
+            painter.rect_filled(
+                egui::Rect::from_center_size(c, Vec2::new(20.0, 15.0)),
+                Rounding::same(4.0),
+                Color32::from_rgb(61, 220, 132),
+            );
+            painter.text(
+                c,
+                egui::Align2::CENTER_CENTER,
+                "TV",
+                FontId::proportional(9.0),
+                Color32::BLACK,
+            );
+        }
+        "odoo_erp" => {
+            painter.circle_filled(c, 10.0, Color32::from_rgb(113, 75, 103));
+            painter.circle_stroke(c, 5.0, Stroke::new(2.0_f32, Color32::WHITE));
+        }
+        "phpmyadmin" => {
+            painter.rect_filled(
+                egui::Rect::from_center_size(c, Vec2::splat(20.0)),
+                Rounding::same(5.0),
+                Color32::from_rgb(108, 120, 175),
+            );
+            painter.text(
+                c,
+                egui::Align2::CENTER_CENTER,
+                "pMA",
+                FontId::proportional(8.0),
+                Color32::from_rgb(248, 156, 14),
+            );
+        }
+        "adminer" => {
+            painter.circle_filled(c, 10.0, Color32::from_rgb(51, 103, 145));
+            painter.text(
+                c,
+                egui::Align2::CENTER_CENTER,
+                "PG",
+                FontId::proportional(9.5),
+                Color32::WHITE,
+            );
+        }
+        _ => {
+            painter.circle_filled(c, 8.0, GOLD);
+        }
     }
 }
