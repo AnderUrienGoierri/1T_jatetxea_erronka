@@ -958,7 +958,7 @@ fn node_services_catalog(node_id: &str) -> Vec<(&'static str, &'static str, Opti
             ("Web Bezero Publikoa (PHP)", ":80", Some("http://192.168.20.5/")),
             ("REST API (.NET 10)", ":5050", Some("http://192.168.20.5:5050/")),
             ("Swagger API Docs", ":5050", Some("http://192.168.20.5:5050/swagger")),
-            ("Odoo 17 ERP (Tailscale)", ":8070", Some("http://100.123.223.123:8070/")),
+            ("Odoo 17 ERP", ":8069", Some("http://192.168.20.5:8069/")),
             ("phpMyAdmin (MySQL UI)", ":8081", Some("http://192.168.20.5:8081/")),
             ("Adminer (Odoo PostgreSQL)", ":8082", Some("http://192.168.20.5:8082/")),
             ("TCP Txat Zerbitzaria (Java)", ":5555", None),
