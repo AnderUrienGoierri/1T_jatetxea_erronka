@@ -199,21 +199,58 @@ async fn probe_lab_node(mut node: LabNode) -> LabNode {
     node
 }
 
+async fn detect_tailscale_ip() -> Option<String> {
+    let mut cmd = Command::new("tailscale");
+    #[cfg(windows)]
+    {
+        cmd.creation_flags(CREATE_NO_WINDOW);
+    }
+    cmd.args(["ip", "-4"]);
+    if let Ok(Ok(out)) = timeout(Duration::from_millis(900), cmd.output()).await {
+        if out.status.success() {
+            let ip = String::from_utf8_lossy(&out.stdout)
+                .lines()
+                .next()
+                .unwrap_or("")
+                .trim()
+                .to_string();
+            if ip.starts_with("100.") {
+                return Some(ip);
+            }
+        }
+    }
+    None
+}
+
 pub async fn refresh_lab_topology(state: SharedState) {
     let nodes = state
         .read()
         .map(|g| g.lab_nodes.clone())
         .unwrap_or_else(|_| default_lab_nodes());
 
+    let ts_handle = tokio::spawn(detect_tailscale_ip());
+
     let mut handles = Vec::with_capacity(nodes.len());
     for node in nodes {
         handles.push(tokio::spawn(probe_lab_node(node)));
     }
 
+    let ts_ip = ts_handle.await.ok().flatten();
+
     let mut updated = Vec::with_capacity(handles.len());
     for h in handles {
         if let Ok(n) = h.await {
             updated.push(n);
+        }
+    }
+
+    // Eguneratu Admin Portatilaren IPa Tailscale VPN aktibo badago
+    if let Some(ref ip) = ts_ip {
+        if let Some(adm) = updated.iter_mut().find(|n| n.id == "admin_laptop") {
+            adm.ip = ip.clone();
+            adm.subtitle = format!("Tailscale Mesh VPN · Eskolara konektatuta");
+            adm.online = true;
+            adm.latency_ms = Some(0);
         }
     }
 
@@ -238,6 +275,7 @@ pub async fn refresh_lab_topology(state: SharedState) {
     if let Ok(mut guard) = state.write() {
         guard.lab_nodes = updated;
         guard.lab_last_scan = Local::now().format("%H:%M:%S").to_string();
+        guard.tailscale_ip = ts_ip;
     }
 }
 

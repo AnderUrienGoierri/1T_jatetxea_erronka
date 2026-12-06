@@ -61,7 +61,7 @@ pub fn draw_lab_topology_tab(
     rt: &Handle,
     view: &mut TopologyViewState,
 ) {
-    let (nodes, last_scan, ping_out, mysql_online, api_online) = state
+    let (nodes, last_scan, ping_out, mysql_online, api_online, tailscale_ip) = state
         .read()
         .map(|g| {
             let mysql = g.ports.iter().any(|pt| pt.port == 3308 && pt.online)
@@ -74,6 +74,7 @@ pub fn draw_lab_topology_tab(
                 g.lab_ping_output.clone(),
                 mysql,
                 api,
+                g.tailscale_ip.clone(),
             )
         })
         .unwrap_or_default();
@@ -105,6 +106,22 @@ pub fn draw_lab_topology_tab(
                     .show(ui, |ui| {
                         ui.label(RichText::new(badge_txt).size(10.5).strong().color(badge_col));
                     });
+
+                if let Some(ref ts) = tailscale_ip {
+                    Frame::none()
+                        .fill(Color32::from_rgba_unmultiplied(16, 185, 129, 25))
+                        .stroke(Stroke::new(1.0_f32, EMERALD))
+                        .rounding(Rounding::same(12.0))
+                        .inner_margin(Margin::symmetric(8.0, 2.0))
+                        .show(ui, |ui| {
+                            ui.label(
+                                RichText::new(format!("● TAILSCALE VPN ({ts})"))
+                                    .size(10.5)
+                                    .strong()
+                                    .color(EMERALD),
+                            );
+                        });
+                }
             });
             ui.label(
                 RichText::new(format!(
@@ -231,25 +248,25 @@ pub fn draw_lab_topology_tab(
         .rounding(Rounding::same(12.0))
         .inner_margin(Margin::same(12.0))
         .show(ui, |ui| {
-            let desired_width = ui.available_width().max(760.0);
-            let desired_height = 520.0_f32;
+            let desired_width = ui.available_width().max(840.0);
+            let desired_height = 590.0_f32;
             let (canvas_rect, _) =
                 ui.allocate_exact_size(Vec2::new(desired_width, desired_height), Sense::hover());
 
             let painter = ui.painter_at(canvas_rect);
             let t = ctx.input(|i| i.time) as f32;
 
-            // Zone boxes
+            // Zone boxes (zabalera eta altuera garbiak, elkar ez zapaltzeko)
             let z0 = Rect::from_min_max(
                 Pos2::new(canvas_rect.left() + 8.0, canvas_rect.top() + 6.0),
-                Pos2::new(canvas_rect.right() - 8.0, canvas_rect.top() + 106.0),
+                Pos2::new(canvas_rect.right() - 8.0, canvas_rect.top() + 110.0),
             );
             let z1 = Rect::from_min_max(
-                Pos2::new(canvas_rect.left() + 8.0, canvas_rect.top() + 120.0),
-                Pos2::new(canvas_rect.right() - 8.0, canvas_rect.top() + 332.0),
+                Pos2::new(canvas_rect.left() + 8.0, canvas_rect.top() + 128.0),
+                Pos2::new(canvas_rect.right() - 8.0, canvas_rect.top() + 368.0),
             );
             let z2 = Rect::from_min_max(
-                Pos2::new(canvas_rect.left() + 8.0, canvas_rect.top() + 346.0),
+                Pos2::new(canvas_rect.left() + 8.0, canvas_rect.top() + 392.0),
                 Pos2::new(canvas_rect.right() - 8.0, canvas_rect.bottom() - 6.0),
             );
 
@@ -272,21 +289,19 @@ pub fn draw_lab_topology_tab(
                 CYAN,
             );
 
-            // Compute responsive node rectangles inside zones
-            let w = canvas_rect.width();
+            // Kutxa garbiak zutabe artean tarte zabalarekin (%14 tarte etiketetarako)
             let node_rects: Vec<(&str, Rect, Color32)> = vec![
-                ("internet", rel_rect(z0, 0.14, 0.28, 0.28, 0.62), EMERALD),
-                ("goierri_gw", rel_rect(z0, 0.56, 0.28, 0.30, 0.62), EMERALD),
-                ("opnsense", rel_rect(z1, 0.03, 0.20, 0.28, 0.68), AMBER),
-                ("rack_switch", rel_rect(z1, 0.36, 0.30, 0.26, 0.48), PURPLE),
-                ("win_server", rel_rect(z1, 0.68, 0.16, 0.29, 0.36), CYAN),
-                ("ubuntu_dmz", rel_rect(z1, 0.68, 0.57, 0.29, 0.36), AMBER),
-                ("admin_laptop", rel_rect(z2, 0.03, 0.18, 0.27, 0.35), CYAN),
-                ("win11_vm", rel_rect(z2, 0.03, 0.58, 0.27, 0.35), CYAN),
-                ("desk_switch", rel_rect(z2, 0.36, 0.28, 0.26, 0.50), PURPLE),
-                ("cisco_ap", rel_rect(z2, 0.68, 0.28, 0.29, 0.50), CYAN),
+                ("internet", rel_rect(z0, 0.10, 0.28, 0.24, 0.60), EMERALD),
+                ("goierri_gw", rel_rect(z0, 0.62, 0.28, 0.26, 0.60), EMERALD),
+                ("opnsense", rel_rect(z1, 0.02, 0.20, 0.23, 0.64), AMBER),
+                ("rack_switch", rel_rect(z1, 0.39, 0.30, 0.22, 0.44), PURPLE),
+                ("win_server", rel_rect(z1, 0.74, 0.13, 0.24, 0.34), CYAN),
+                ("ubuntu_dmz", rel_rect(z1, 0.74, 0.59, 0.24, 0.34), AMBER),
+                ("admin_laptop", rel_rect(z2, 0.02, 0.16, 0.23, 0.35), CYAN),
+                ("win11_vm", rel_rect(z2, 0.02, 0.58, 0.23, 0.35), CYAN),
+                ("desk_switch", rel_rect(z2, 0.39, 0.28, 0.22, 0.46), PURPLE),
+                ("cisco_ap", rel_rect(z2, 0.74, 0.28, 0.24, 0.46), CYAN),
             ];
-            let _ = w;
 
             // Draw links first (behind nodes)
             for (from_id, to_id, label, vlan_tag, base_color) in links {
@@ -319,8 +334,7 @@ pub fn draw_lab_topology_tab(
                     Color32::from_rgba_unmultiplied(120, 125, 140, if matches_filter { 130 } else { 35 })
                 };
 
-                let p1 = r_from.center();
-                let p2 = r_to.center();
+                let (p1, p2) = edge_points(*r_from, *r_to);
 
                 // Marra eten animatuak (60 FPS GPU marching-ants + pakete argitsua)
                 let delta = p2 - p1;
@@ -361,10 +375,11 @@ pub fn draw_lab_topology_tab(
                     painter.circle_filled(pulse_pos, 3.6, *base_color);
                 }
 
-                // Midpoint pill label
+                // Midpoint pill label (kutxaren tamainara egokitua, ez zapaltzeko)
                 if matches_filter {
                     let mid = Pos2::new((p1.x + p2.x) * 0.5, (p1.y + p2.y) * 0.5);
-                    let pill = Rect::from_center_size(mid, Vec2::new(112.0, 18.0));
+                    let pill_w = (label.len() as f32 * 5.6 + 14.0).clamp(62.0, 126.0);
+                    let pill = Rect::from_center_size(mid, Vec2::new(pill_w, 17.0));
                     painter.rect(
                         pill,
                         Rounding::same(5.0),
@@ -375,7 +390,7 @@ pub fn draw_lab_topology_tab(
                         mid,
                         Align2::CENTER_CENTER,
                         *label,
-                        FontId::proportional(9.5),
+                        FontId::proportional(9.0),
                         Color32::from_rgb(226, 232, 240),
                     );
                 }
@@ -644,4 +659,20 @@ fn rel_rect(parent: Rect, x: f32, y: f32, w: f32, h: f32) -> Rect {
     );
     let size = Vec2::new(parent.width() * w, parent.height() * h);
     Rect::from_min_size(min, size)
+}
+
+fn edge_points(a: Rect, b: Rect) -> (Pos2, Pos2) {
+    let dx = b.center().x - a.center().x;
+    let dy = b.center().y - a.center().y;
+    if dx.abs() > dy.abs() * 1.15 {
+        if dx >= 0.0 {
+            (a.right_center(), b.left_center())
+        } else {
+            (a.left_center(), b.right_center())
+        }
+    } else if dy >= 0.0 {
+        (a.center_bottom(), b.center_top())
+    } else {
+        (a.center_top(), b.center_bottom())
+    }
 }

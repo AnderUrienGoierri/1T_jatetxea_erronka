@@ -109,6 +109,7 @@ pub struct AppState {
     pub lab_nodes: Vec<LabNode>,
     pub lab_last_scan: String,
     pub lab_ping_output: String,
+    pub tailscale_ip: Option<String>,
 }
 
 impl AppState {
@@ -156,6 +157,7 @@ impl AppState {
             lab_nodes: crate::services::lab::default_lab_nodes(),
             lab_last_scan: "--:--:--".into(),
             lab_ping_output: String::new(),
+            tailscale_ip: None,
         };
 
         state.push_audit(
