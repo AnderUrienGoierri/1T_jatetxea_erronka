@@ -16,7 +16,7 @@ use std::path::PathBuf;
 use tower_http::cors::CorsLayer;
 use tower_http::services::ServeDir;
 
-pub const DEFAULT_PORT: u16 = 5000;
+pub const DEFAULT_PORT: u16 = 5001;
 
 fn locate_wwwroot() -> Option<PathBuf> {
     let candidates = [

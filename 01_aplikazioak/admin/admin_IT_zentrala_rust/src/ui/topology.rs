@@ -321,16 +321,44 @@ pub fn draw_lab_topology_tab(
 
                 let p1 = r_from.center();
                 let p2 = r_to.center();
-                painter.line_segment([p1, p2], Stroke::new(if both_on { 2.2_f32 } else { 1.4_f32 }, line_col));
 
-                // Animated pulse dot along active links
+                // Marra eten animatuak (60 FPS GPU marching-ants + pakete argitsua)
+                let delta = p2 - p1;
+                let dist = delta.length().max(1.0);
+                let dir = delta / dist;
+                let dash_len = 10.0_f32;
+                let gap_len = 7.0_f32;
+                let step = dash_len + gap_len;
+                let offset = if both_on { (t * 38.0) % step } else { 0.0 };
+
+                let mut d = -step + offset;
+                while d < dist {
+                    let s0 = d.max(0.0);
+                    let s1 = (d + dash_len).min(dist);
+                    if s1 > s0 {
+                        painter.line_segment(
+                            [p1 + dir * s0, p1 + dir * s1],
+                            Stroke::new(if both_on { 2.3_f32 } else { 1.3_f32 }, line_col),
+                        );
+                    }
+                    d += step;
+                }
+
+                // Pakete argitsu animatua lotura aktiboetan
                 if both_on && matches_filter {
-                    let frac = (t * 0.45) % 1.0;
+                    let frac = (t * 0.55) % 1.0;
                     let pulse_pos = Pos2::new(
                         p1.x + (p2.x - p1.x) * frac,
                         p1.y + (p2.y - p1.y) * frac,
                     );
-                    painter.circle_filled(pulse_pos, 3.8, *base_color);
+                    let glow = Color32::from_rgba_unmultiplied(
+                        base_color.r(),
+                        base_color.g(),
+                        base_color.b(),
+                        90,
+                    );
+                    painter.circle_filled(pulse_pos, 7.0, glow);
+                    painter.circle_filled(pulse_pos, 3.6, *base_color);
                 }
 
                 // Midpoint pill label

@@ -1010,8 +1010,12 @@ impl AdminZentralaApp {
 
 impl eframe::App for AdminZentralaApp {
     fn update(&mut self, ctx: &Context, _frame: &mut eframe::Frame) {
-        // 500ms-ro berritu interfazea metrikak eta egoera zuzenean ikusteko
-        ctx.request_repaint_after(Duration::from_millis(500));
+        // Topologia pantailan 60 FPS animazio leuna; besteetan 500ms-ro CPU aurrezteko
+        if self.active_tab == NavTab::Topology {
+            ctx.request_repaint();
+        } else {
+            ctx.request_repaint_after(Duration::from_millis(500));
+        }
 
         let p = Palette::for_mode(self.dark_mode);
         self.draw_sidebar(ctx, p);

@@ -160,11 +160,11 @@ async fn probe_lab_node(mut node: LabNode) -> LabNode {
         return node;
     }
 
-    // 1. Saiatu TCP ataka ezagunetara azkar konektatzen (oso azkarra LANean)
+    // 1. Saiatu TCP ataka ezagunetara konektatzen (900ms timeout VPN/Tailscale latentzietarako)
     for &port in &node.probe_ports {
         let addr = format!("{}:{}", node.ip, port);
         let started = Instant::now();
-        if let Ok(Ok(_)) = timeout(Duration::from_millis(450), TcpStream::connect(&addr)).await {
+        if let Ok(Ok(_)) = timeout(Duration::from_millis(900), TcpStream::connect(&addr)).await {
             node.online = true;
             node.latency_ms = Some(started.elapsed().as_millis() as u64);
             return node;
@@ -178,14 +178,14 @@ async fn probe_lab_node(mut node: LabNode) -> LabNode {
         #[cfg(windows)]
         {
             cmd.creation_flags(CREATE_NO_WINDOW);
-            cmd.args(["-n", "1", "-w", "450", &node.ip]);
+            cmd.args(["-n", "1", "-w", "850", &node.ip]);
         }
         #[cfg(not(windows))]
         {
             cmd.args(["-c", "1", "-W", "1", &node.ip]);
         }
 
-        if let Ok(Ok(out)) = timeout(Duration::from_millis(900), cmd.output()).await {
+        if let Ok(Ok(out)) = timeout(Duration::from_millis(1200), cmd.output()).await {
             if out.status.success() {
                 node.online = true;
                 node.latency_ms = Some(started.elapsed().as_millis() as u64);
@@ -214,6 +214,24 @@ pub async fn refresh_lab_topology(state: SharedState) {
     for h in handles {
         if let Ok(n) = h.await {
             updated.push(n);
+        }
+    }
+
+    // L2 Switch-ak (VLAN 1 kudeaketa IP-a ez da beti bideragarria Tailscale/LAN-etik):
+    // Rack-eko ekipoak online badaude, Rack/Mahaiko L2 switch-ak aktibo daude.
+    let rack_active = updated
+        .iter()
+        .any(|n| matches!(n.id.as_str(), "opnsense" | "win_server" | "ubuntu_dmz") && n.online);
+    let opn_lat = updated
+        .iter()
+        .find(|n| n.id == "opnsense" && n.online)
+        .and_then(|n| n.latency_ms);
+    if rack_active {
+        for n in &mut updated {
+            if matches!(n.id.as_str(), "rack_switch" | "desk_switch") && !n.online {
+                n.online = true;
+                n.latency_ms = opn_lat;
+            }
         }
     }
 
