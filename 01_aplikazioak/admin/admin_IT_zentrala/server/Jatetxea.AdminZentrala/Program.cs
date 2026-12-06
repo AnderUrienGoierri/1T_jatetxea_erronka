@@ -2433,7 +2433,7 @@ app.MapGet("/api/services/tree", async () =>
                 Nodes = new object[]
                 {
                     new { Id = "winserver", Name = "Erronka-WinServer2025 (LAN · 192.168.10.10)", Host = "LAN Gunea", Port = 3391, Live = (object?)liveServices.GetValueOrDefault("winserver_rdp"), SubServices = "AD, DNS, DHCP, MySQL, .NET API", ConnectsTo = Array.Empty<string>() },
-                    new { Id = "ubuntu", Name = "Erronka-Ubuntu (DMZ · 192.168.20.10)", Host = "DMZ Gunea", Port = 2230, Live = (object?)liveServices.GetValueOrDefault("ubuntu_ssh"), SubServices = "Apache 2.4, PHP 8.4", ConnectsTo = Array.Empty<string>() },
+                    new { Id = "ubuntu", Name = "Erronka-Ubuntu (DMZ · 192.168.20.5)", Host = "DMZ Gunea", Port = 2230, Live = (object?)liveServices.GetValueOrDefault("ubuntu_ssh"), SubServices = "Apache 2.4, PHP 8.4", ConnectsTo = Array.Empty<string>() },
                     new { Id = "odoo", Name = "1T Jatetxea Odoo 17 ERP (Portu 8070)", Host = "WinServer2025 (LAN)", Port = 8070, Live = (object?)liveServices.GetValueOrDefault("odoo"), SubServices = "HR, Fitxaketak, Bajak, Kontratuak", ConnectsTo = new[] { "postgres" } },
                     new { Id = "kds_tv", Name = "Sukaldeko KDS TV (Android TV Box)", Host = "Sukaldea (LAN)", Port = 8086, Live = (object?)liveServices.GetValueOrDefault("kds_tv"), SubServices = "Nginx HTML5 KDS", ConnectsTo = new[] { "api" } }
                 }
@@ -2614,7 +2614,7 @@ app.MapGet("/api/lab/physical-status", async (bool? force) =>
     var tPingOpnLan = PingHostAsync("192.168.10.1", 650);
     var tPingOpnDmz = PingHostAsync("192.168.20.1", 650);
     var tPingWinSrv = PingHostAsync("192.168.10.5", 650);
-    var tPingUbuntu = PingHostAsync("192.168.20.10", 650);
+    var tPingUbuntu = PingHostAsync("192.168.20.5", 650);
     var tPingSwMgmt = PingHostAsync("192.168.1.254", 450);
 
     // OPNsense zerbitzuak
@@ -2634,10 +2634,10 @@ app.MapGet("/api/lab/physical-status", async (bool? force) =>
     var tWinIis = ProbeTcpSvc("win_iis", "IIS Web Zerbitzaria", "192.168.10.5", 80, "HTTP", "IIS / barne web ataria");
 
     // Ubuntu DMZ zerbitzuak
-    var tUbuSsh = ProbeTcpSvc("ubu_ssh", "OpenSSH Zerbitzaria", "192.168.20.10", 22, "SSH", "ssh taldea1@192.168.20.10");
-    var tUbuOdoo = ProbeTcpSvc("ubu_odoo", "Odoo ERP (8069)", "192.168.20.10", 8069, "HTTP", "Odoo ERP webgunea");
-    var tUbuOdoo70 = ProbeTcpSvc("ubu_odoo70", "Odoo ERP (8070)", "192.168.20.10", 8070, "HTTP", "Odoo ERP webgunea (:8070)");
-    var tUbuTxat = ProbeTcpSvc("ubu_txat", "TCP Txat Zerbitzaria", "192.168.20.10", 5555, "TCP", "1T & Irekia · NDJSON Socket :5555");
+    var tUbuSsh = ProbeTcpSvc("ubu_ssh", "OpenSSH Zerbitzaria", "192.168.20.5", 22, "SSH", "ssh taldea1@192.168.20.5");
+    var tUbuOdoo = ProbeTcpSvc("ubu_odoo", "Odoo ERP (8069)", "192.168.20.5", 8069, "HTTP", "Odoo ERP webgunea");
+    var tUbuOdoo70 = ProbeTcpSvc("ubu_odoo70", "Odoo ERP (8070)", "192.168.20.5", 8070, "HTTP", "Odoo ERP webgunea (:8070)");
+    var tUbuTxat = ProbeTcpSvc("ubu_txat", "TCP Txat Zerbitzaria", "192.168.20.5", 5555, "TCP", "1T & Irekia · NDJSON Socket :5555");
 
     // HTTP sakonagoak Ubuntu DMZ Web (:80) eta API (:5050/health) (UseProxy = false zuzeneko DMZ sarbiderako)
     var tUbuWebHttp = Task.Run(async () =>
@@ -2647,7 +2647,7 @@ app.MapGet("/api/lab/physical-status", async (bool? force) =>
         {
             using var handler = new HttpClientHandler { UseProxy = false };
             using var http = new HttpClient(handler) { Timeout = TimeSpan.FromSeconds(2) };
-            var resp = await http.GetAsync("http://192.168.20.10/");
+            var resp = await http.GetAsync("http://192.168.20.5/");
             sw.Stop();
             return (Online: resp.IsSuccessStatusCode, LatencyMs: sw.ElapsedMilliseconds, Detail: $"HTTP {(int)resp.StatusCode} ({resp.ReasonPhrase}) · Apache/PHP 8.4");
         }
@@ -2665,7 +2665,7 @@ app.MapGet("/api/lab/physical-status", async (bool? force) =>
         {
             using var handler = new HttpClientHandler { UseProxy = false };
             using var http = new HttpClient(handler) { Timeout = TimeSpan.FromSeconds(2) };
-            var resp = await http.GetAsync("http://192.168.20.10:5050/health");
+            var resp = await http.GetAsync("http://192.168.20.5:5050/health");
             sw.Stop();
             string body = await resp.Content.ReadAsStringAsync();
             string dbStatus = "Unknown";
@@ -2693,7 +2693,7 @@ app.MapGet("/api/lab/physical-status", async (bool? force) =>
     var tVboxVms = Task.Run(async () =>
     {
         bool w11Run = false, wsRun = false, opnRun = false, ubuRun = false;
-        string w11Ip = "192.168.10.10", wsIp = "192.168.10.5", opnIp = "192.168.10.1", ubuIp = "192.168.20.10";
+        string w11Ip = "192.168.10.10", wsIp = "192.168.10.5", opnIp = "192.168.10.1", ubuIp = "192.168.20.5";
         try
         {
             if (File.Exists(vboxPath))
@@ -2704,15 +2704,25 @@ app.MapGet("/api/lab/physical-status", async (bool? force) =>
                 opnRun = runOut.Contains("\"Erronka-OPNsense\"");
                 ubuRun = runOut.Contains("\"Erronka-Ubuntu\"");
 
-                async Task<string> GetGuestIp(string vmName, string fallback)
+                async Task<string> GetGuestIp(string vmName, string preferredPrefix, string fallback)
                 {
-                    var propOut = await RunCommandAsync(vboxPath, $"guestproperty get \"{vmName}\" \"/VirtualBox/GuestInfo/Net/1/V4/IP\"", vmDir);
-                    var m = System.Text.RegularExpressions.Regex.Match(propOut, @"Value:\s*([0-9\.]+)");
-                    return m.Success ? m.Groups[1].Value : fallback;
+                    string? firstValid = null;
+                    for (int nic = 0; nic <= 2; nic++)
+                    {
+                        var propOut = await RunCommandAsync(vboxPath, $"guestproperty get \"{vmName}\" \"/VirtualBox/GuestInfo/Net/{nic}/V4/IP\"", vmDir);
+                        var m = System.Text.RegularExpressions.Regex.Match(propOut, @"Value:\s*([0-9\.]+)");
+                        if (!m.Success) continue;
+                        var candidate = m.Groups[1].Value;
+                        if (candidate.StartsWith("169.254.") || candidate.StartsWith("127.")) continue;
+                        if (candidate.StartsWith(preferredPrefix)) return candidate;
+                        firstValid ??= candidate;
+                    }
+                    return firstValid ?? fallback;
                 }
 
-                if (w11Run) w11Ip = await GetGuestIp("Erronka-Windows11-Pro", w11Ip);
-                if (wsRun) wsIp = await GetGuestIp("Erronka-WinServer2025", wsIp);
+                if (w11Run) w11Ip = await GetGuestIp("Erronka-Windows11-Pro", "192.168.10.", w11Ip);
+                if (wsRun) wsIp = await GetGuestIp("Erronka-WinServer2025", "192.168.10.", wsIp);
+                if (ubuRun) ubuIp = await GetGuestIp("Erronka-Ubuntu", "192.168.20.", ubuIp);
             }
         }
         catch { }
@@ -2779,8 +2789,8 @@ app.MapGet("/api/lab/physical-status", async (bool? force) =>
 
     var ubuntuServices = new List<object>
     {
-        new { Id = "ubu_web", Name = "Apache / PHP 8.4 Web Publikoa", Port = 80, Protocol = "HTTP", Endpoint = "http://192.168.20.10/", Online = ubuWebHttp.Online, LatencyMs = ubuWebHttp.LatencyMs, Detail = ubuWebHttp.Detail },
-        new { Id = "ubu_api", Name = ".NET 10 REST API (/health)", Port = 5050, Protocol = "HTTP", Endpoint = "http://192.168.20.10:5050/health", Online = ubuApiHealth.Online, LatencyMs = ubuApiHealth.LatencyMs, Detail = ubuApiHealth.Detail },
+        new { Id = "ubu_web", Name = "Apache / PHP 8.4 Web Publikoa", Port = 80, Protocol = "HTTP", Endpoint = "http://192.168.20.5/", Online = ubuWebHttp.Online, LatencyMs = ubuWebHttp.LatencyMs, Detail = ubuWebHttp.Detail },
+        new { Id = "ubu_api", Name = ".NET 10 REST API (/health)", Port = 5050, Protocol = "HTTP", Endpoint = "http://192.168.20.5:5050/health", Online = ubuApiHealth.Online, LatencyMs = ubuApiHealth.LatencyMs, Detail = ubuApiHealth.Detail },
         await tUbuTxat,
         await tUbuSsh,
         await tUbuOdoo,
@@ -2919,7 +2929,7 @@ app.MapGet("/api/lab/physical-status", async (bool? force) =>
             Subtitle = "1taldea-dmz · Web Publikoa & REST API",
             Zone = "DMZ",
             Vlan = "VLAN 20 (DMZ)",
-            Ip = "192.168.20.10",
+            Ip = "192.168.20.5",
             Mac = "00-e0-4c-22-a0-9c",
             Os = "Ubuntu Server 26.04.1 LTS · Docker + ClamAV",
             Online = ubuOnline,
@@ -2973,19 +2983,19 @@ app.MapGet("/api/lab/physical-status", async (bool? force) =>
         ["win11_vm"] = new
         {
             Id = "win11_vm",
-            Name = "Windows 11 Pro Bezeroa (VM Bridged)",
-            Subtitle = "WINDOWS11PRO1T · Domeinuan (jatetxea.local)",
+            Name = "Windows 11 Pro (VM Bridged)",
+            Subtitle = "WINDOWS11PRO1T · Aplikazioen makina · Domeinuan (jatetxea.local)",
             Zone = "MAHAIA",
-            Vlan = "VLAN 10 (LAN Bridged)",
+            Vlan = "VLAN 10 (LAN · DHCP 192.168.10.10–254)",
             Ip = win11Vm.Ip,
             Mac = "08-00-27-61-8B-54",
-            Os = "Windows 11 Pro · VirtualBox Bridged (Realtek USB GbE #3)",
+            Os = "Windows 11 Pro · VirtualBox Bridged (DHCP: 192.168.10.5)",
             Online = win11Vm.Running,
             LatencyMs = win11Vm.PingMs,
             Services = new object[]
             {
-                new { Id = "w11_vbox", Name = "VirtualBox Makina Egoera", Port = 0, Protocol = "VBox", Endpoint = "Erronka-Windows11-Pro", Online = win11Vm.Running, LatencyMs = 0, Detail = win11Vm.Running ? $"Running · IP intlan: {win11Vm.Ip}" : "Itzalita (Stopped)" },
-                new { Id = "w11_ad", Name = "AD Domeinua + multiOTP 2FA", Port = 0, Protocol = "AD", Endpoint = "jatetxea.local", Online = win11Vm.Running && winOnline, LatencyMs = pingWinSrv.LatencyMs, Detail = (win11Vm.Running && winOnline) ? "WIN-U1CN1H8S33S domeinuarekin lotuta" : "Makina edo DC itzalita" }
+                new { Id = "w11_vbox", Name = "VirtualBox Makina Egoera", Port = 0, Protocol = "VBox", Endpoint = "Erronka-Windows11-Pro", Online = win11Vm.Running, LatencyMs = 0, Detail = win11Vm.Running ? $"Running · IP LAN (DHCP): {win11Vm.Ip}" : "Itzalita (Stopped)" },
+                new { Id = "w11_ad", Name = "AD Domeinua + DHCP (192.168.10.5)", Port = 0, Protocol = "AD", Endpoint = "jatetxea.local", Online = win11Vm.Running && winOnline, LatencyMs = pingWinSrv.LatencyMs, Detail = (win11Vm.Running && winOnline) ? "WIN-U1CN1H8S33S domeinuarekin lotuta (DHCP 192.168.10.10–254)" : "Makina edo DC itzalita" }
             }
         },
         ["winserver_vm"] = new
@@ -3038,7 +3048,7 @@ app.MapGet("/api/lab/physical-status", async (bool? force) =>
             Services = ubuVm.Running
                 ? new object[]
                 {
-                    new { Id = "ubuvm_vbox", Name = "VirtualBox Makina Egoera", Port = 0, Protocol = "VBox", Endpoint = "Erronka-Ubuntu", Online = true, LatencyMs = 0L, Detail = "Running · DMZ 192.168.20.10" },
+                    new { Id = "ubuvm_vbox", Name = "VirtualBox Makina Egoera", Port = 0, Protocol = "VBox", Endpoint = "Erronka-Ubuntu", Online = true, LatencyMs = 0L, Detail = "Running · DMZ 192.168.20.5" },
                     await ProbeTcpSvc("ubuvm_txat", "TCP Txat Zerbitzaria", "127.0.0.1", 5555, "TCP", "1T & Irekia · NDJSON Socket :5555"),
                     await ProbeTcpSvc("ubuvm_ssh", "OpenSSH Zerbitzaria", "127.0.0.1", 2230, "SSH", "ssh -p 2230 ander@127.0.0.1"),
                     await ProbeTcpSvc("ubuvm_web", "Web Publikoa (PHP 8.4)", "127.0.0.1", 8088, "HTTP", "http://127.0.0.1:8088"),
@@ -3207,11 +3217,11 @@ app.MapPost("/api/lab/connect/{target}/{protocol}", (string target, string proto
     {
         string psScript = Path.Combine(Path.GetTempPath(), "jatetxea_fisikoa_ubuntu_ssh.ps1");
         File.WriteAllText(psScript,
-            "$host.UI.RawUI.WindowTitle = '1T Jatetxea - Ubuntu DMZ Fisikoa (192.168.20.10)'\r\n" +
+            "$host.UI.RawUI.WindowTitle = '1T Jatetxea - Ubuntu DMZ Fisikoa (192.168.20.5)'\r\n" +
             "Write-Host '======================================================' -ForegroundColor Cyan\r\n" +
-            "Write-Host '  1T JATETXEA - UBUNTU DMZ FISIKOA (192.168.20.10)' -ForegroundColor Cyan\r\n" +
+            "Write-Host '  1T JATETXEA - UBUNTU DMZ FISIKOA (192.168.20.5)' -ForegroundColor Cyan\r\n" +
             "Write-Host '======================================================' -ForegroundColor Cyan\r\n" +
-            "ssh -o StrictHostKeyChecking=no taldea1@192.168.20.10\r\n");
+            "ssh -o StrictHostKeyChecking=no taldea1@192.168.20.5\r\n");
         Process.Start(new ProcessStartInfo
         {
             FileName = "conhost.exe",
@@ -3219,17 +3229,17 @@ app.MapPost("/api/lab/connect/{target}/{protocol}", (string target, string proto
             WorkingDirectory = projectRoot,
             UseShellExecute = true
         });
-        return Results.Ok(new { Success = true, Message = "Ubuntu DMZ SSH terminala (taldea1@192.168.20.10) irekita." });
+        return Results.Ok(new { Success = true, Message = "Ubuntu DMZ SSH terminala (taldea1@192.168.20.5) irekita." });
     }
     if (t == "ubuntu_dmz" && p == "web")
     {
-        LaunchInteractiveProcess("cmd.exe", "/c start \"\" \"http://192.168.20.10/\"", projectRoot);
-        return Results.Ok(new { Success = true, Message = "DMZ Web Publikoa (http://192.168.20.10/) irekita." });
+        LaunchInteractiveProcess("cmd.exe", "/c start \"\" \"http://192.168.20.5/\"", projectRoot);
+        return Results.Ok(new { Success = true, Message = "DMZ Web Publikoa (http://192.168.20.5/) irekita." });
     }
     if (t == "ubuntu_dmz" && p == "api")
     {
-        LaunchInteractiveProcess("cmd.exe", "/c start \"\" \"http://192.168.20.10:5050/health\"", projectRoot);
-        return Results.Ok(new { Success = true, Message = "DMZ REST API Health (http://192.168.20.10:5050/health) irekita." });
+        LaunchInteractiveProcess("cmd.exe", "/c start \"\" \"http://192.168.20.5:5050/health\"", projectRoot);
+        return Results.Ok(new { Success = true, Message = "DMZ REST API Health (http://192.168.20.5:5050/health) irekita." });
     }
     if ((t == "sw_desk" || t == "sw_rack") && p == "web")
     {
@@ -3755,7 +3765,7 @@ static class LabAutoDiscovery
     private static readonly HashSet<string> KnownStaticIps = new(StringComparer.OrdinalIgnoreCase)
     {
         "192.168.10.1", "192.168.10.5", "192.168.10.33",
-        "192.168.20.1", "192.168.20.10",
+        "192.168.20.1", "192.168.20.5",
         "192.168.115.159", "192.168.115.254"
     };
 
