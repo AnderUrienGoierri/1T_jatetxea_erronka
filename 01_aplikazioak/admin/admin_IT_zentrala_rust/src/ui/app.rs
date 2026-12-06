@@ -301,10 +301,14 @@ impl AdminZentralaApp {
                                     .stroke(Stroke::new(1.0_f32, pill_color))
                                     .rounding(Rounding::same(16.0)),
                             )
-                            .on_hover_text("Ireki http://localhost:5000 nabigatzailean")
+                            .on_hover_text("Abiarazi .NET (:5000) behar bada eta ireki nabigatzailean")
                             .clicked()
                         {
-                            ctx.open_url(egui::OpenUrl::new_tab("http://localhost:5000"));
+                            let st = self.state.clone();
+                            let ctx_clone = ctx.clone();
+                            self.rt.spawn(async move {
+                                launch_dotnet_server_and_open(&st, &ctx_clone).await;
+                            });
                         }
                     });
                 });
@@ -1000,9 +1004,27 @@ impl AdminZentralaApp {
                 }
 
                 ui.add_space(12.0);
-                if ui.button("Ireki http://localhost:5000 nabigatzailean").clicked() {
-                    ctx.open_url(egui::OpenUrl::new_tab("http://localhost:5000"));
-                }
+                ui.horizontal(|ui| {
+                    if ui.button("Ireki Rust Web (:5001)").clicked() {
+                        ctx.open_url(egui::OpenUrl::new_tab("http://localhost:5001"));
+                    }
+                    if ui
+                        .add(
+                            egui::Button::new(
+                                RichText::new("Abiarazi eta Ireki .NET (:5000)").color(Color32::WHITE),
+                            )
+                            .fill(BURGUNDY)
+                            .rounding(Rounding::same(8.0)),
+                        )
+                        .clicked()
+                    {
+                        let st = self.state.clone();
+                        let ctx_clone = ctx.clone();
+                        self.rt.spawn(async move {
+                            launch_dotnet_server_and_open(&st, &ctx_clone).await;
+                        });
+                    }
+                });
 
                 ui.add_space(16.0);
                 ui.label(RichText::new("1. Faseko REST API Endpointak:").strong().color(GOLD));
@@ -1182,4 +1204,51 @@ fn draw_tech_icon(painter: &egui::Painter, port: &PortStatus, c: egui::Pos2) {
             painter.circle_filled(c, 8.0, GOLD);
         }
     }
+}
+
+async fn launch_dotnet_server_and_open(state: &SharedState, ctx: &Context) {
+    let already_up = tokio::time::timeout(
+        Duration::from_millis(350),
+        tokio::net::TcpStream::connect("127.0.0.1:5000"),
+    )
+    .await
+    .map(|r| r.is_ok())
+    .unwrap_or(false);
+
+    if !already_up {
+        if let Ok(mut g) = state.write() {
+            g.push_audit("Web", ".NET IT Kontrol Zentrala (:5000) abiarazten...");
+        }
+        let server_dir = std::path::PathBuf::from(
+            r"C:\Dev\GoierriEskola\1T_jatetxea_erronka\01_aplikazioak\admin\admin_IT_zentrala\server\Jatetxea.AdminZentrala",
+        );
+        let dll = server_dir.join(r"bin\Debug\net11.0\Jatetxea.AdminZentrala.dll");
+        let mut cmd = tokio::process::Command::new("dotnet");
+        #[cfg(windows)]
+        {
+            cmd.creation_flags(0x08000000);
+        }
+        if dll.exists() {
+            cmd.arg(dll).current_dir(&server_dir);
+        } else {
+            cmd.args(["run", "--no-build"]).current_dir(&server_dir);
+        }
+        let _ = cmd.spawn();
+
+        for _ in 0..16 {
+            tokio::time::sleep(Duration::from_millis(250)).await;
+            if tokio::time::timeout(
+                Duration::from_millis(200),
+                tokio::net::TcpStream::connect("127.0.0.1:5000"),
+            )
+            .await
+            .map(|r| r.is_ok())
+            .unwrap_or(false)
+            {
+                break;
+            }
+        }
+    }
+
+    ctx.open_url(egui::OpenUrl::new_tab("http://localhost:5000"));
 }
