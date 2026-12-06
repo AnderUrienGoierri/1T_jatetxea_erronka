@@ -1266,8 +1266,8 @@ app.MapPost("/api/apps/launch/{appId}", async (string appId, HttpContext ctx) =>
             _ = RunCommandAsync("docker", "compose up -d --no-deps jatetxea-api", dockerDir);
 
             // 2. Kontsolako terminal-leiho erreala abiarazi zuzenean logak bistaratzeko
-            string apiDir = Directory.Exists(Path.Combine(appsDir, "admin", "backend_rest_api_csharp"))
-                ? Path.Combine(appsDir, "admin", "backend_rest_api_csharp")
+            string apiDir = Directory.Exists(Path.Combine(appsDir, "api", "backend_rest_api_csharp"))
+                ? Path.Combine(appsDir, "api", "backend_rest_api_csharp")
                 : Path.Combine(appsDir, "backend_rest_api_csharp");
             string batPath = Path.Combine(apiDir, "hasi_api_kontsola.bat");
 
@@ -1281,8 +1281,8 @@ app.MapPost("/api/apps/launch/{appId}", async (string appId, HttpContext ctx) =>
         case "api_terminal":
         case "api_logs":
         case "api_console":
-            string apiDirTerm = Directory.Exists(Path.Combine(appsDir, "admin", "backend_rest_api_csharp"))
-                ? Path.Combine(appsDir, "admin", "backend_rest_api_csharp")
+            string apiDirTerm = Directory.Exists(Path.Combine(appsDir, "api", "backend_rest_api_csharp"))
+                ? Path.Combine(appsDir, "api", "backend_rest_api_csharp")
                 : Path.Combine(appsDir, "backend_rest_api_csharp");
             string ps1PathTerm = Path.Combine(apiDirTerm, "hasi_api_kontsola.ps1");
             string batPathTerm = Path.Combine(apiDirTerm, "hasi_api_kontsola.bat");
@@ -1556,8 +1556,8 @@ app.MapPost("/api/apps/open-folder/{appId}", (string appId, HttpContext ctx) =>
             ? Path.Combine(appsDir, "admin", "odoo_erp")
             : Path.Combine(appsDir, "odoo_erp"),
         "bezeroak" => Path.Combine(appsDir, "bezeroak"),
-        "api" or "backend_api" or "backend_rest_api_csharp" => Directory.Exists(Path.Combine(appsDir, "admin", "backend_rest_api_csharp"))
-            ? Path.Combine(appsDir, "admin", "backend_rest_api_csharp")
+        "api" or "backend_api" or "backend_rest_api_csharp" => Directory.Exists(Path.Combine(appsDir, "api", "backend_rest_api_csharp"))
+            ? Path.Combine(appsDir, "api", "backend_rest_api_csharp")
             : Path.Combine(appsDir, "backend_rest_api_csharp"),
         "admin_mobile" or "mobile_admin" => Path.Combine(appsDir, "admin", "admin_IT_zentrala", "mobile_android"),
         "admin_zentrala" or "admin_it_zentrala" => Path.Combine(appsDir, "admin", "admin_IT_zentrala"),
@@ -3470,7 +3470,13 @@ static async Task<string> RunCommandAsync(string fileName, string args, string w
         var outTask = process.StandardOutput.ReadToEndAsync();
         var errTask = process.StandardError.ReadToEndAsync();
 
-        await Task.WhenAny(process.WaitForExitAsync(), Task.Delay(20000));
+        var exitTask = process.WaitForExitAsync();
+        var completed = await Task.WhenAny(exitTask, Task.Delay(8000));
+        if (completed != exitTask && !process.HasExited)
+        {
+            try { process.Kill(entireProcessTree: true); } catch { }
+            return "[TIMEOUT]: Komandoak denbora-muga gainditu du.";
+        }
 
         string output = await outTask;
         string error = await errTask;

@@ -133,8 +133,8 @@ public static class Program
         if (File.Exists(markerPath)) return true;
 
         string serverDir = Path.Combine(rootDir, "01_aplikazioak", "admin", "admin_IT_zentrala", "server", "Jatetxea.AdminZentrala");
-        string apiDir = Directory.Exists(Path.Combine(rootDir, "01_aplikazioak", "admin", "backend_rest_api_csharp"))
-            ? Path.Combine(rootDir, "01_aplikazioak", "admin", "backend_rest_api_csharp")
+        string apiDir = Directory.Exists(Path.Combine(rootDir, "01_aplikazioak", "api", "backend_rest_api_csharp"))
+            ? Path.Combine(rootDir, "01_aplikazioak", "api", "backend_rest_api_csharp")
             : Path.Combine(rootDir, "01_aplikazioak", "backend_rest_api_csharp");
 
         bool hasAdminDll =

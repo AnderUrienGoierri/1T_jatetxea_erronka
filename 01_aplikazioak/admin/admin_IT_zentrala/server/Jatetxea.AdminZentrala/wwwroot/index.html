@@ -5327,19 +5327,33 @@
         const btn = document.getElementById("btnLabRefresh");
         if (btn && force) btn.disabled = true;
 
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 12000);
         try {
           const url = force ? `${API_BASE}/api/lab/physical-status?force=true` : `${API_BASE}/api/lab/physical-status`;
-          const res = await fetch(url);
+          const res = await fetch(url, { signal: controller.signal });
+          if (!res.ok) {
+            throw new Error(`HTTP ${res.status} ${res.statusText}`);
+          }
           const data = await res.json();
-          labPhysicalData = data;
+          if (!data || !data.nodes) {
+            throw new Error("Topologiaren datuak hutsik daude (nodes falta da)");
+          }
           renderLabOverview(data);
           renderLabDiagram(data);
+          labPhysicalData = data;
           renderLabInspector(data, labSelectedNodeId);
           renderLabServersMatrix(data);
           renderLabLocalNicsAndCables(data);
         } catch (err) {
           console.error("Laborategi fisikoa errorea:", err);
+          const container = document.getElementById("labDiagramContainer");
+          const msg = err.name === "AbortError" ? "Denbora-muga gainditu da (12s) — /api/lab/physical-status ez du erantzun" : err.message;
+          if (container) {
+            container.innerHTML = `<div class="h-[520px] w-full flex flex-col items-center justify-center gap-2 text-xs text-rose-400 font-mono"><span>Ezin izan da laborategi fisikoaren topologia kargatu: ${msg}</span><button onclick="kargatuLaborategiFisikoa(true)" class="px-3 py-1 rounded bg-sky-500/20 border border-sky-500/40 text-sky-300 hover:bg-sky-500/30">Saiatu berriro</button></div>`;
+          }
         } finally {
+          clearTimeout(timeoutId);
           labFetchInFlight = false;
           if (btn) btn.disabled = false;
         }
@@ -5959,7 +5973,11 @@
 
       // FRESKATU DENA
       async function freskatuDena() {
-        await Promise.all([
+        const chkAuto = document.getElementById("chkLabAuto");
+        if (!chkAuto || chkAuto.checked) {
+          kargatuLaborategiFisikoa(false);
+        }
+        await Promise.allSettled([
           kargatuInguruneaAktiboa(),
           kargatuPortuak(),
           kargatuAplikazioEgoerak(),
@@ -5970,10 +5988,6 @@
         ]);
         if (unekoBistaModua === "zuhaitza") {
           kargatuZuhaitza();
-        }
-        const chkAuto = document.getElementById("chkLabAuto");
-        if (!chkAuto || chkAuto.checked) {
-          kargatuLaborategiFisikoa(false);
         }
       }
 
