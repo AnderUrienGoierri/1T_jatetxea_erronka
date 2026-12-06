@@ -138,7 +138,7 @@ pub fn default_lab_nodes() -> Vec<LabNode> {
         },
         LabNode {
             id: "win11_vm".into(),
-            name: "Windows 11 Pro (VM Bridged)".into(),
+            name: "Windows 11 Pro VM".into(),
             ip: "192.168.10.10".into(),
             subtitle: "WINDOWS11PRO1T · Aplikazioak · DHCP (192.168.10.10–254)".into(),
             zone: 2,

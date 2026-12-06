@@ -2983,7 +2983,7 @@ app.MapGet("/api/lab/physical-status", async (bool? force) =>
         ["win11_vm"] = new
         {
             Id = "win11_vm",
-            Name = "Windows 11 Pro (VM Bridged)",
+            Name = "Windows 11 Pro VM",
             Subtitle = "WINDOWS11PRO1T · Aplikazioen makina · Domeinuan (jatetxea.local)",
             Zone = "MAHAIA",
             Vlan = "VLAN 10 (LAN · DHCP 192.168.10.10–254)",
