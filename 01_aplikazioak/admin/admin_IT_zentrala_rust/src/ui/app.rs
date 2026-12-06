@@ -1,3 +1,6 @@
+use crate::services::docker::{
+    docker_compose_all, docker_container_action, fetch_docker_logs, refresh_docker_status,
+};
 use crate::services::health::refresh_all_ports;
 use crate::state::{PortStatus, SharedState, WebServerState};
 use crate::ui::theme::{self, Palette, AMBER, BURGUNDY, CRIMSON, EMERALD, GOLD, ROSE};
@@ -11,6 +14,7 @@ use tokio::runtime::Handle;
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum NavTab {
     Dashboard,
+    Docker,
     Ports,
     Audit,
     WebServer,
@@ -135,13 +139,14 @@ impl AdminZentralaApp {
                 ui.add_space(6.0);
 
                 self.nav_button(ui, p, NavTab::Dashboard, "Aginte-panela");
+                self.nav_button(ui, p, NavTab::Docker, "Docker Edukiontziak");
                 self.nav_button(ui, p, NavTab::Ports, "Atakak eta Osasuna");
                 self.nav_button(ui, p, NavTab::Audit, "Auditoretza Log-a");
                 self.nav_button(ui, p, NavTab::WebServer, "Web Zerbitzaria (:5000)");
 
                 ui.add_space(16.0);
                 ui.label(
-                    RichText::new("HURRENGO FASEAK")
+                    RichText::new("HURRENGO FASEA")
                         .size(10.5)
                         .strong()
                         .color(p.text_muted),
@@ -151,12 +156,7 @@ impl AdminZentralaApp {
                 ui.add_enabled_ui(false, |ui| {
                     let _ = ui.add_sized(
                         [ui.available_width(), 32.0],
-                        egui::Button::new(RichText::new("Docker Kontrolak (2. Fasea)").size(12.5)),
-                    );
-                    ui.add_space(4.0);
-                    let _ = ui.add_sized(
-                        [ui.available_width(), 32.0],
-                        egui::Button::new(RichText::new("VirtualBox & Sarea (3. Fasea)").size(12.5)),
+                        egui::Button::new(RichText::new("VirtualBox & Topologia (3. Fasea)").size(12.5)),
                     );
                 });
 
@@ -260,6 +260,7 @@ impl AdminZentralaApp {
                 ui.horizontal_centered(|ui| {
                     let title = match self.active_tab {
                         NavTab::Dashboard => "Aginte-panela",
+                        NavTab::Docker => "Docker Edukiontziak eta Compose",
                         NavTab::Ports => "TCP Ataken Osasun Matrizea",
                         NavTab::Audit => "Auditoretza Erregistroa",
                         NavTab::WebServer => "Barneko HTTP Zerbitzaria (:5000)",
@@ -486,6 +487,182 @@ impl AdminZentralaApp {
                     });
                 });
             });
+    }
+
+    fn draw_docker_tab(&mut self, ui: &mut egui::Ui, p: Palette) {
+        let (available, busy, containers, logs_target, logs_text) = self
+            .state
+            .read()
+            .map(|g| {
+                (
+                    g.docker_available,
+                    g.docker_busy,
+                    g.docker_containers.clone(),
+                    g.docker_logs_target.clone(),
+                    g.docker_logs_text.clone(),
+                )
+            })
+            .unwrap_or((false, false, Vec::new(), None, String::new()));
+
+        ui.horizontal(|ui| {
+            let status_color = if available { EMERALD } else { ROSE };
+            let status_text = if available {
+                format!("● Docker aktibo ({} edukiontzi)", containers.len())
+            } else {
+                "● Docker Daemon ez dago eskuragarri".into()
+            };
+            ui.label(RichText::new(status_text).strong().color(status_color));
+
+            ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                ui.add_enabled_ui(!busy, |ui| {
+                    if ui
+                        .add(
+                            egui::Button::new(RichText::new("Gelditu Guztia (down)").color(Color32::WHITE))
+                                .fill(ROSE)
+                                .rounding(Rounding::same(8.0)),
+                        )
+                        .clicked()
+                    {
+                        let st = self.state.clone();
+                        self.rt.spawn(async move {
+                            let _ = docker_compose_all(st, "down").await;
+                        });
+                    }
+
+                    if ui
+                        .add(
+                            egui::Button::new(RichText::new("Altxatu Guztia (up -d)").color(Color32::WHITE))
+                                .fill(EMERALD)
+                                .rounding(Rounding::same(8.0)),
+                        )
+                        .clicked()
+                    {
+                        let st = self.state.clone();
+                        self.rt.spawn(async move {
+                            let _ = docker_compose_all(st, "up").await;
+                        });
+                    }
+
+                    if ui.button("Eguneratu").clicked() {
+                        let st = self.state.clone();
+                        self.rt.spawn(async move {
+                            refresh_docker_status(st).await;
+                        });
+                    }
+                });
+
+                if busy {
+                    ui.spinner();
+                }
+            });
+        });
+
+        ui.add_space(12.0);
+
+        Frame::none()
+            .fill(p.card_bg)
+            .stroke(Stroke::new(1.0_f32, p.card_border))
+            .rounding(Rounding::same(10.0))
+            .inner_margin(Margin::same(12.0))
+            .show(ui, |ui| {
+                if containers.is_empty() {
+                    ui.label(
+                        RichText::new(
+                            "Ez da 1T Jatetxeko Docker edukiontzirik aurkitu (abiarazi Docker Desktop edo sakatu 'Altxatu Guztia').",
+                        )
+                        .color(p.text_muted),
+                    );
+                } else {
+                    egui::Grid::new("docker_table")
+                        .num_columns(5)
+                        .striped(true)
+                        .spacing([14.0, 10.0])
+                        .show(ui, |ui| {
+                            for h in ["Edukiontzia", "Irudia", "Egoera", "Atakak", "Ekintzak"] {
+                                ui.label(RichText::new(h).strong().size(12.0).color(GOLD));
+                            }
+                            ui.end_row();
+
+                            for c in &containers {
+                                let running = c.state == "running";
+                                let st_color = if running { EMERALD } else { ROSE };
+
+                                ui.label(RichText::new(&c.name).strong().color(p.text_primary));
+                                ui.label(RichText::new(&c.image).monospace().size(11.5).color(p.text_muted));
+                                ui.label(RichText::new(&c.status).strong().size(11.5).color(st_color));
+                                ui.label(
+                                    RichText::new(if c.ports.is_empty() { "—" } else { &c.ports })
+                                        .monospace()
+                                        .size(11.0)
+                                        .color(p.text_muted),
+                                );
+
+                                ui.horizontal(|ui| {
+                                    ui.add_enabled_ui(!busy, |ui| {
+                                        let verb = if running { "stop" } else { "start" };
+                                        let label = if running { "Gelditu" } else { "Hasi" };
+                                        if ui.button(label).clicked() {
+                                            let st = self.state.clone();
+                                            let name = c.name.clone();
+                                            self.rt.spawn(async move {
+                                                let _ = docker_container_action(st, &name, verb).await;
+                                            });
+                                        }
+                                        if ui.button("Berrabiarazi").clicked() {
+                                            let st = self.state.clone();
+                                            let name = c.name.clone();
+                                            self.rt.spawn(async move {
+                                                let _ = docker_container_action(st, &name, "restart").await;
+                                            });
+                                        }
+                                        if ui.button("Log-ak").clicked() {
+                                            let st = self.state.clone();
+                                            let name = c.name.clone();
+                                            self.rt.spawn(async move {
+                                                let _ = fetch_docker_logs(st, &name).await;
+                                            });
+                                        }
+                                    });
+                                });
+                                ui.end_row();
+                            }
+                        });
+                }
+            });
+
+        if let Some(target) = logs_target {
+            ui.add_space(14.0);
+            ui.horizontal(|ui| {
+                ui.label(
+                    RichText::new(format!("Azken 80 lerroetako log-ak — {target}"))
+                        .strong()
+                        .color(GOLD),
+                );
+                if ui.button("Freskatu log-ak").clicked() {
+                    let st = self.state.clone();
+                    let name = target.clone();
+                    self.rt.spawn(async move {
+                        let _ = fetch_docker_logs(st, &name).await;
+                    });
+                }
+            });
+            ui.add_space(6.0);
+            Frame::none()
+                .fill(Color32::from_rgb(14, 12, 15))
+                .stroke(Stroke::new(1.0_f32, p.card_border))
+                .rounding(Rounding::same(10.0))
+                .inner_margin(Margin::same(12.0))
+                .show(ui, |ui| {
+                    ScrollArea::vertical().max_height(240.0).show(ui, |ui| {
+                        ui.label(
+                            RichText::new(&logs_text)
+                                .monospace()
+                                .size(11.5)
+                                .color(Color32::from_rgb(226, 232, 240)),
+                        );
+                    });
+                });
+        }
     }
 
     fn draw_ports_tab(&mut self, ui: &mut egui::Ui, ctx: &Context, p: Palette) {
@@ -721,6 +898,7 @@ impl eframe::App for AdminZentralaApp {
             .show(ctx, |ui| {
                 ScrollArea::vertical().show(ui, |ui| match self.active_tab {
                     NavTab::Dashboard => self.draw_dashboard(ui, ctx, p),
+                    NavTab::Docker => self.draw_docker_tab(ui, p),
                     NavTab::Ports => self.draw_ports_tab(ui, ctx, p),
                     NavTab::Audit => self.draw_audit_tab(ui, p),
                     NavTab::WebServer => self.draw_web_server_tab(ui, ctx, p),
