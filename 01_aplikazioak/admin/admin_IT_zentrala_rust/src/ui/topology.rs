@@ -252,15 +252,23 @@ pub fn draw_lab_topology_tab(
         .rounding(Rounding::same(12.0))
         .inner_margin(Margin::same(12.0))
         .show(ui, |ui| {
+            let running_vms: Vec<_> = vbox_vms.iter().filter(|v| v.running).collect();
+            let has_running_vms = !running_vms.is_empty();
             let desired_width = ui.available_width().max(840.0);
-            let desired_height = 460.0_f32;
+            let desired_height = if has_running_vms { 580.0_f32 } else { 460.0_f32 };
             let (canvas_rect, _) =
                 ui.allocate_exact_size(Vec2::new(desired_width, desired_height), Sense::hover());
 
             let painter = ui.painter_at(canvas_rect);
             let t = ctx.input(|i| i.time) as f32;
 
-            // Zone boxes (zabalera eta altuera garbiak, beheko kontrol-panela beti ikusteko)
+            let z2_bottom = if has_running_vms {
+                canvas_rect.bottom() - 122.0
+            } else {
+                canvas_rect.bottom() - 4.0
+            };
+
+            // Zone boxes (zabalera eta altuera garbiak, elkar zapaldu gabe)
             let z0 = Rect::from_min_max(
                 Pos2::new(canvas_rect.left() + 8.0, canvas_rect.top() + 4.0),
                 Pos2::new(canvas_rect.right() - 8.0, canvas_rect.top() + 92.0),
@@ -271,7 +279,7 @@ pub fn draw_lab_topology_tab(
             );
             let z2 = Rect::from_min_max(
                 Pos2::new(canvas_rect.left() + 8.0, canvas_rect.top() + 304.0),
-                Pos2::new(canvas_rect.right() - 8.0, canvas_rect.bottom() - 4.0),
+                Pos2::new(canvas_rect.right() - 8.0, z2_bottom),
             );
 
             draw_zone(
@@ -501,36 +509,66 @@ pub fn draw_lab_topology_tab(
                 );
             }
 
-            // Martxan dauden VirtualBox VM-ak erakutsi (diagrama barruan)
-            let running_vms: Vec<_> = vbox_vms.iter().filter(|v| v.running).collect();
-            if !running_vms.is_empty() {
-                let mut vx = z2.left() + 12.0;
-                let vy = z2.bottom() - 16.0;
-                painter.text(
-                    Pos2::new(vx, vy),
-                    Align2::LEFT_CENTER,
-                    "VBOX MARTXAN:",
-                    FontId::proportional(9.5),
-                    GOLD,
+            // Martxan dauden VirtualBox VM-ak beren gune propioan txartel oso gisa erakutsi (elkar zapaldu gabe)
+            if has_running_vms {
+                let z3 = Rect::from_min_max(
+                    Pos2::new(canvas_rect.left() + 8.0, z2_bottom + 12.0),
+                    Pos2::new(canvas_rect.right() - 8.0, canvas_rect.bottom() - 4.0),
                 );
-                vx += 90.0;
-                for vm in running_vms {
-                    let pill_w = (vm.name.len() as f32 * 5.8 + 22.0).max(118.0);
-                    let pill = Rect::from_min_size(Pos2::new(vx, vy - 9.0), Vec2::new(pill_w, 18.0));
+                draw_zone(
+                    &painter,
+                    z3,
+                    "VIRTUALBOX MAKINA BIRTUALAK (ADMIN PORTATILA · MARTXAN DAUDENAK)",
+                    EMERALD,
+                );
+
+                let count = running_vms.len().max(1);
+                let gap = 12.0_f32;
+                let inner_w = z3.width() - 24.0;
+                let card_w = ((inner_w - gap * (count as f32 - 1.0)) / count as f32).max(160.0);
+                let card_h = 68.0_f32;
+                let start_y = z3.top() + 26.0;
+
+                for (idx, vm) in running_vms.iter().enumerate() {
+                    let x = z3.left() + 12.0 + idx as f32 * (card_w + gap);
+                    let card = Rect::from_min_size(Pos2::new(x, start_y), Vec2::new(card_w, card_h));
+
+                    let (icon_id, accent) = match vm.name.as_str() {
+                        "Erronka-OPNsense" => ("opnsense", AMBER),
+                        "Erronka-WinServer2025" => ("win_server", CYAN),
+                        "Erronka-Ubuntu" => ("ubuntu_dmz", AMBER),
+                        _ => ("win11_vm", CYAN),
+                    };
+
                     painter.rect(
-                        pill,
-                        Rounding::same(6.0),
-                        Color32::from_rgba_unmultiplied(16, 185, 129, 25),
-                        Stroke::new(1.0_f32, EMERALD),
+                        card,
+                        Rounding::same(8.0),
+                        Color32::from_rgb(18, 24, 34),
+                        Stroke::new(1.3_f32, accent),
+                    );
+                    draw_node_icon(&painter, icon_id, Pos2::new(card.left() + 18.0, card.top() + 19.0), accent);
+
+                    painter.text(
+                        Pos2::new(card.left() + 34.0, card.top() + 14.0),
+                        Align2::LEFT_CENTER,
+                        &vm.name,
+                        FontId::proportional(11.5),
+                        Color32::from_rgb(248, 250, 252),
                     );
                     painter.text(
-                        pill.center(),
-                        Align2::CENTER_CENTER,
-                        format!("● {}", vm.name),
+                        Pos2::new(card.left() + 34.0, card.top() + 29.0),
+                        Align2::LEFT_CENTER,
+                        &vm.os,
+                        FontId::proportional(10.0),
+                        GOLD,
+                    );
+                    painter.text(
+                        Pos2::new(card.left() + 10.0, card.bottom() - 12.0),
+                        Align2::LEFT_CENTER,
+                        "● MARTXAN (VirtualBox)",
                         FontId::proportional(9.5),
                         EMERALD,
                     );
-                    vx += pill_w + 8.0;
                 }
             }
         });
