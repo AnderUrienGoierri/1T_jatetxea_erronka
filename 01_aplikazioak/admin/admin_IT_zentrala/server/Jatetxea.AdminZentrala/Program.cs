@@ -1803,7 +1803,7 @@ app.MapGet("/api/health/ports", async () =>
         "odoo" => ("192.168.20.5", 8069),
         "postgres" => ("192.168.20.5", 8082),
         "opnsense_web" => ("192.168.10.1", 443),
-        "win_rdp" => ("192.168.10.5", 3389),
+        "winserver_rdp" => ("192.168.10.5", 3389),
         "ubuntu_ssh" => ("192.168.20.5", 22),
         _ => null
     };
@@ -1847,6 +1847,18 @@ app.MapGet("/api/health/ports", async () =>
             ? ((s.Id == "api" && dbConnected == false) ? "API Martxan (DB Itzalita)" : "Martxan (ONLINE)")
             : "Itzalita / Ez dago erantzunik";
 
+        string? activeAppUrl = s.AppUrl;
+        if (activeAppUrl is not null && (activeHost != s.Host || activePort != s.Port))
+        {
+            activeAppUrl = s.Id switch
+            {
+                "opnsense_web" => activePort == 443 ? $"https://{activeHost}/" : $"http://{activeHost}:{activePort}/",
+                "postgres" => $"http://{activeHost}:{activePort}/",
+                "web" => activePort == 80 ? $"http://{activeHost}/" : $"http://{activeHost}:{activePort}/",
+                _ => $"http://{activeHost}:{activePort}/"
+            };
+        }
+
         return new
         {
             s.Id,
@@ -1858,7 +1870,7 @@ app.MapGet("/api/health/ports", async () =>
             s.Gunea,
             s.Vlan,
             s.DockerService,
-            s.AppUrl,
+            AppUrl = activeAppUrl,
             s.AppLauncherId,
             s.Fluxua,
             s.Segurtasuna,

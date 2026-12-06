@@ -3481,23 +3481,23 @@
               const targetId = p.appLauncherId || p.id;
               const targetUrl = p.appUrl || "";
               let btnLabel = "Exekutatu App";
-              if (targetId === "adminer") btnLabel = "Ireki Adminer (8082)";
+              if (targetId === "adminer") btnLabel = `Ireki Adminer (${p.port})`;
               else if (targetId === "phpmyadmin")
-                btnLabel = "Ireki phpMyAdmin (8081)";
-              else if (targetId === "web") btnLabel = "Ireki Web Karta (8085)";
-              else if (targetId === "api") btnLabel = "Ireki REST API (5050)";
-              else if (targetId === "odoo") btnLabel = "Ireki Odoo (8070)";
+                btnLabel = `Ireki phpMyAdmin (${p.port})`;
+              else if (targetId === "web") btnLabel = `Ireki Web Karta (${p.port})`;
+              else if (targetId === "api") btnLabel = `Ireki REST API (${p.port})`;
+              else if (targetId === "odoo") btnLabel = `Ireki Odoo (${p.port})`;
               else if (targetId === "kds_tv")
-                btnLabel = "Ireki TV Kiosk (8086)";
-              else if (targetId === "chat") btnLabel = "Ireki Txata (3001)";
+                btnLabel = `Ireki TV Kiosk (${p.port})`;
+              else if (targetId === "chat") btnLabel = `Ireki Txata (${p.port})`;
               else if (targetId === "opnsense" || targetId === "opnsense_web")
-                btnLabel = "Ireki OPNsense (8443)";
+                btnLabel = `Ireki OPNsense (${p.port})`;
               else if (targetId === "csharp") btnLabel = "Exekutatu C# TPV";
               else if (targetId === "javafx")
                 btnLabel = "Exekutatu JavaFX (KDS/BDS/Stock)";
 
               botoiakHtml += `
-                            <button onclick="event.stopPropagation(); launchApp('${targetId}', '${targetUrl}')" class="px-2.5 py-1 bg-zinc-800 hover:bg-zinc-700 text-zinc-200 border border-zinc-700 hover:border-zinc-500 rounded text-[11px] font-medium transition" title="${btnLabel}">
+                            <button onclick="event.stopPropagation(); launchApp('${targetId}', '${targetUrl}')" class="px-2.5 py-1 bg-zinc-800 hover:bg-zinc-700 text-zinc-200 border border-zinc-700 hover:border-zinc-500 rounded text-[11px] font-medium transition" title="${btnLabel} (${targetUrl})">
                                 ${btnLabel}
                             </button>
                         `;
