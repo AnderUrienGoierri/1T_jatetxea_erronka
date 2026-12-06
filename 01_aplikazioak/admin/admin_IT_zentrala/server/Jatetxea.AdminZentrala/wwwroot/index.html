@@ -5679,27 +5679,45 @@
             : "px-2 py-0.5 rounded-full text-[10px] font-semibold bg-rose-500/15 text-rose-400 border border-rose-500/30";
         }
 
-        // Ekintza azkarrak ekipoaren arabera
+        // Ekintza azkarrak ekipoaren arabera (SSH, Control Remoto RDP, WebGUI, API, Ping)
         let actionsHtml = "";
-        if (nd.id === "opnsense") {
+        if (nd.id === "opnsense" || nd.id === "opnsense_vm") {
           actionsHtml = `
-            <button onclick="konektatuLabGailua('opnsense','web')" class="px-2.5 py-1.5 rounded-lg bg-orange-500/15 hover:bg-orange-500/25 border border-orange-500/30 text-orange-300 font-semibold transition">WebGUI (https://10.1)</button>
+            <button onclick="konektatuLabGailua('opnsense','web')" class="px-2.5 py-1.5 rounded-lg bg-orange-500/15 hover:bg-orange-500/25 border border-orange-500/30 text-orange-300 font-semibold transition">WebGUI (10.1)</button>
+            <button onclick="konektatuLabGailua('opnsense','web_dmz')" class="px-2.5 py-1.5 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/30 text-amber-300 font-semibold transition">WebGUI DMZ (20.1)</button>
+            <button onclick="konektatuLabGailua('opnsense','ssh')" class="px-2.5 py-1.5 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-rose-300 font-semibold transition">SSH (root@10.1)</button>
             <button onclick="pingAzkarra('192.168.10.1')" class="px-2.5 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-200 font-medium transition">Ping LAN</button>
           `;
-        } else if (nd.id === "winserver") {
+        } else if (nd.id === "winserver" || nd.id === "winserver_vm") {
           actionsHtml = `
-            <button onclick="konektatuLabGailua('winserver','rdp')" class="px-2.5 py-1.5 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/30 text-sky-300 font-semibold transition">Ireki RDP (mstsc)</button>
+            <button onclick="konektatuLabGailua('winserver','rdp')" class="px-2.5 py-1.5 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/30 text-sky-300 font-semibold transition">Control Remoto (RDP)</button>
+            <button onclick="konektatuLabGailua('winserver','ssh')" class="px-2.5 py-1.5 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/30 text-amber-300 font-semibold transition">SSH Terminala</button>
             <button onclick="pingAzkarra('192.168.10.5')" class="px-2.5 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-200 font-medium transition">Ping 10.5</button>
           `;
-        } else if (nd.id === "ubuntu_dmz") {
+        } else if (nd.id === "ubuntu_dmz" || nd.id === "ubuntu_vm") {
           actionsHtml = `
-            <button onclick="konektatuLabGailua('ubuntu_dmz','ssh')" class="px-2.5 py-1.5 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/30 text-amber-300 font-semibold transition">SSH Terminala</button>
+            <button onclick="konektatuLabGailua('ubuntu_dmz','ssh')" class="px-2.5 py-1.5 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/30 text-amber-300 font-semibold transition">SSH (taldea1@20.5)</button>
             <button onclick="konektatuLabGailua('ubuntu_dmz','web')" class="px-2.5 py-1.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 text-emerald-300 font-semibold transition">Web (:80)</button>
             <button onclick="konektatuLabGailua('ubuntu_dmz','api')" class="px-2.5 py-1.5 rounded-lg bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-500/30 text-cyan-300 font-semibold transition">API /health</button>
+            <button onclick="konektatuLabGailua('ubuntu_dmz','odoo')" class="px-2.5 py-1.5 rounded-lg bg-purple-500/15 hover:bg-purple-500/25 border border-purple-500/30 text-purple-300 font-semibold transition">Odoo ERP</button>
+            <button onclick="pingAzkarra('192.168.20.5')" class="px-2.5 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-200 font-medium transition">Ping 20.5</button>
+          `;
+        } else if (nd.id === "win11_vm") {
+          actionsHtml = `
+            <button onclick="konektatuLabGailua('win11_vm','rdp')" class="px-2.5 py-1.5 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/30 text-sky-300 font-semibold transition">Control Remoto (RDP)</button>
+            <button onclick="konektatuLabGailua('win11_vm','ssh')" class="px-2.5 py-1.5 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/30 text-amber-300 font-semibold transition">SSH (192.168.10.10)</button>
+            <button onclick="pingAzkarra('${nd.ip || "192.168.10.10"}')" class="px-2.5 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-200 font-medium transition">Ping ${nd.ip || "10.10"}</button>
           `;
         } else if (nd.id === "sw_desk" || nd.id === "sw_rack") {
           actionsHtml = `
             <button onclick="konektatuLabGailua('${nd.id}','web')" class="px-2.5 py-1.5 rounded-lg bg-purple-500/15 hover:bg-purple-500/25 border border-purple-500/30 text-purple-300 font-semibold transition">WebGUI (192.168.1.254)</button>
+            <button onclick="konektatuLabGailua('${nd.id}','ssh')" class="px-2.5 py-1.5 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/30 text-amber-300 font-semibold transition">SSH Switch</button>
+            <button onclick="pingAzkarra('192.168.1.254')" class="px-2.5 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-200 font-medium transition">Ping 1.254</button>
+          `;
+        } else if (nd.id === "cisco_ap") {
+          actionsHtml = `
+            <button onclick="konektatuLabGailua('cisco_ap','web')" class="px-2.5 py-1.5 rounded-lg bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-500/30 text-cyan-300 font-semibold transition">AP WebGUI (10.2)</button>
+            <button onclick="pingAzkarra('192.168.10.2')" class="px-2.5 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-200 font-medium transition">Ping AP</button>
           `;
         } else if (nd.isDynamic && nd.ip) {
           actionsHtml = `

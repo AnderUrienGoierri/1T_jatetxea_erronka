@@ -3200,7 +3200,21 @@ app.MapPost("/api/lab/connect/{target}/{protocol}", (string target, string proto
         LaunchInteractiveProcess("cmd.exe", "/c start \"\" \"https://192.168.10.1\"", projectRoot);
         return Results.Ok(new { Success = true, Message = "OPNsense WebGUI (https://192.168.10.1) nabigatzailean irekita." });
     }
-    if (t == "winserver" && p == "rdp")
+    if (t == "opnsense" && p == "web_dmz")
+    {
+        LaunchInteractiveProcess("cmd.exe", "/c start \"\" \"https://192.168.20.1\"", projectRoot);
+        return Results.Ok(new { Success = true, Message = "OPNsense DMZ WebGUI (https://192.168.20.1) nabigatzailean irekita." });
+    }
+    if (t == "opnsense" && p == "ssh")
+    {
+        string psScript = Path.Combine(Path.GetTempPath(), "jatetxea_fisikoa_opnsense_ssh.ps1");
+        File.WriteAllText(psScript,
+            "$host.UI.RawUI.WindowTitle = '1T Jatetxea - OPNsense Firewall SSH (192.168.10.1)'\r\n" +
+            "ssh -o StrictHostKeyChecking=no root@192.168.10.1\r\n");
+        Process.Start(new ProcessStartInfo { FileName = "conhost.exe", Arguments = $"powershell.exe -NoExit -ExecutionPolicy Bypass -File \"{psScript}\"", WorkingDirectory = projectRoot, UseShellExecute = true });
+        return Results.Ok(new { Success = true, Message = "OPNsense SSH terminala (root@192.168.10.1) irekita." });
+    }
+    if ((t == "winserver" || t == "winserver_vm") && p == "rdp")
     {
         string rdpFile = Path.Combine(Path.GetTempPath(), "jatetxea_fisikoa_winserver.rdp");
         File.WriteAllText(rdpFile,
@@ -3213,7 +3227,37 @@ app.MapPost("/api/lab/connect/{target}/{protocol}", (string target, string proto
         catch { LaunchInteractiveProcess("mstsc.exe", $"\"{rdpFile}\"", projectRoot); }
         return Results.Ok(new { Success = true, Message = "Windows Server 2025 RDP (192.168.10.5) irekita." });
     }
-    if (t == "ubuntu_dmz" && p == "ssh")
+    if ((t == "winserver" || t == "winserver_vm") && p == "ssh")
+    {
+        string psScript = Path.Combine(Path.GetTempPath(), "jatetxea_fisikoa_winserver_ssh.ps1");
+        File.WriteAllText(psScript,
+            "$host.UI.RawUI.WindowTitle = '1T Jatetxea - Windows Server 2025 SSH (192.168.10.5)'\r\n" +
+            "ssh -o StrictHostKeyChecking=no Administrador@192.168.10.5\r\n");
+        Process.Start(new ProcessStartInfo { FileName = "conhost.exe", Arguments = $"powershell.exe -NoExit -ExecutionPolicy Bypass -File \"{psScript}\"", WorkingDirectory = projectRoot, UseShellExecute = true });
+        return Results.Ok(new { Success = true, Message = "Windows Server 2025 SSH terminala (Administrador@192.168.10.5) irekita." });
+    }
+    if (t == "win11_vm" && p == "rdp")
+    {
+        string rdpFile = Path.Combine(Path.GetTempPath(), "jatetxea_win11_pro.rdp");
+        File.WriteAllText(rdpFile,
+            "full address:s:192.168.10.10\r\n" +
+            "prompt for credentials:i:1\r\n" +
+            "screen mode id:i:2\r\n" +
+            "smart sizing:i:1\r\n");
+        try { Process.Start(new ProcessStartInfo { FileName = "explorer.exe", Arguments = $"\"{rdpFile}\"", UseShellExecute = true }); }
+        catch { LaunchInteractiveProcess("mstsc.exe", $"\"{rdpFile}\"", projectRoot); }
+        return Results.Ok(new { Success = true, Message = "Windows 11 Pro Control Remoto / RDP (192.168.10.10) irekita." });
+    }
+    if (t == "win11_vm" && p == "ssh")
+    {
+        string psScript = Path.Combine(Path.GetTempPath(), "jatetxea_win11_pro_ssh.ps1");
+        File.WriteAllText(psScript,
+            "$host.UI.RawUI.WindowTitle = '1T Jatetxea - Windows 11 Pro SSH (192.168.10.10)'\r\n" +
+            "ssh -o StrictHostKeyChecking=no 1t-jatetxea@192.168.10.10\r\n");
+        Process.Start(new ProcessStartInfo { FileName = "conhost.exe", Arguments = $"powershell.exe -NoExit -ExecutionPolicy Bypass -File \"{psScript}\"", WorkingDirectory = projectRoot, UseShellExecute = true });
+        return Results.Ok(new { Success = true, Message = "Windows 11 Pro SSH terminala (1t-jatetxea@192.168.10.10) irekita." });
+    }
+    if ((t == "ubuntu_dmz" || t == "ubuntu_vm") && p == "ssh")
     {
         string psScript = Path.Combine(Path.GetTempPath(), "jatetxea_fisikoa_ubuntu_ssh.ps1");
         File.WriteAllText(psScript,
@@ -3231,20 +3275,39 @@ app.MapPost("/api/lab/connect/{target}/{protocol}", (string target, string proto
         });
         return Results.Ok(new { Success = true, Message = "Ubuntu DMZ SSH terminala (taldea1@192.168.20.5) irekita." });
     }
-    if (t == "ubuntu_dmz" && p == "web")
+    if ((t == "ubuntu_dmz" || t == "ubuntu_vm") && p == "web")
     {
         LaunchInteractiveProcess("cmd.exe", "/c start \"\" \"http://192.168.20.5/\"", projectRoot);
         return Results.Ok(new { Success = true, Message = "DMZ Web Publikoa (http://192.168.20.5/) irekita." });
     }
-    if (t == "ubuntu_dmz" && p == "api")
+    if ((t == "ubuntu_dmz" || t == "ubuntu_vm") && p == "api")
     {
         LaunchInteractiveProcess("cmd.exe", "/c start \"\" \"http://192.168.20.5:5050/health\"", projectRoot);
         return Results.Ok(new { Success = true, Message = "DMZ REST API Health (http://192.168.20.5:5050/health) irekita." });
+    }
+    if ((t == "ubuntu_dmz" || t == "ubuntu_vm") && p == "odoo")
+    {
+        LaunchInteractiveProcess("cmd.exe", "/c start \"\" \"http://192.168.20.5:8069/\"", projectRoot);
+        return Results.Ok(new { Success = true, Message = "DMZ Odoo ERP (http://192.168.20.5:8069/) irekita." });
     }
     if ((t == "sw_desk" || t == "sw_rack") && p == "web")
     {
         LaunchInteractiveProcess("cmd.exe", "/c start \"\" \"http://192.168.1.254\"", projectRoot);
         return Results.Ok(new { Success = true, Message = "Cisco SG200-50 WebGUI (http://192.168.1.254) irekita." });
+    }
+    if ((t == "sw_desk" || t == "sw_rack") && p == "ssh")
+    {
+        string psScript = Path.Combine(Path.GetTempPath(), "jatetxea_cisco_sw_ssh.ps1");
+        File.WriteAllText(psScript,
+            "$host.UI.RawUI.WindowTitle = '1T Jatetxea - Cisco SG200-50 SSH (192.168.1.254)'\r\n" +
+            "ssh -o StrictHostKeyChecking=no admin@192.168.1.254\r\n");
+        Process.Start(new ProcessStartInfo { FileName = "conhost.exe", Arguments = $"powershell.exe -NoExit -ExecutionPolicy Bypass -File \"{psScript}\"", WorkingDirectory = projectRoot, UseShellExecute = true });
+        return Results.Ok(new { Success = true, Message = "Cisco Switch SSH terminala (admin@192.168.1.254) irekita." });
+    }
+    if (t == "cisco_ap" && p == "web")
+    {
+        LaunchInteractiveProcess("cmd.exe", "/c start \"\" \"http://192.168.10.2\"", projectRoot);
+        return Results.Ok(new { Success = true, Message = "Cisco AP WiFi WebGUI (http://192.168.10.2) irekita." });
     }
 
     return Results.BadRequest(new { Success = false, Message = $"Konexio ezezaguna: {target}/{protocol}" });
