@@ -1,4 +1,6 @@
 use crate::services::docker::{docker_compose_all, docker_container_action, fetch_docker_logs};
+use crate::services::lab::{launch_rdp_for_node, launch_ssh_for_node, run_ping_tool};
+use crate::services::vbox::{vbox_infra_group_action, vbox_vm_action};
 use crate::state::{SharedState, WebServerState};
 use axum::{
     extract::{Path, State},
@@ -7,6 +9,7 @@ use axum::{
     routing::{get, post},
     Json, Router,
 };
+use serde::Deserialize;
 use serde_json::{json, Value};
 use std::net::SocketAddr;
 use std::path::PathBuf;
@@ -130,6 +133,72 @@ async fn docker_logs_handler(
     }
 }
 
+async fn vbox_status_handler(State(state): State<SharedState>) -> Json<Value> {
+    let (available, busy, vms) = state
+        .read()
+        .map(|g| (g.vbox_available, g.vbox_busy, g.vbox_vms.clone()))
+        .unwrap_or((false, false, Vec::new()));
+    Json(json!({ "available": available, "busy": busy, "vms": vms }))
+}
+
+async fn vbox_action_handler(
+    State(state): State<SharedState>,
+    Path((vm, action)): Path<(String, String)>,
+) -> (StatusCode, Json<Value>) {
+    match vbox_vm_action(state, &vm, &action).await {
+        Ok(msg) => (StatusCode::OK, Json(json!({ "ok": true, "message": msg }))),
+        Err(err) => (StatusCode::BAD_REQUEST, Json(json!({ "ok": false, "error": err }))),
+    }
+}
+
+async fn vbox_group_action_handler(
+    State(state): State<SharedState>,
+    Path(action): Path<String>,
+) -> (StatusCode, Json<Value>) {
+    match vbox_infra_group_action(state, &action).await {
+        Ok(msg) => (StatusCode::OK, Json(json!({ "ok": true, "message": msg }))),
+        Err(err) => (StatusCode::BAD_REQUEST, Json(json!({ "ok": false, "error": err }))),
+    }
+}
+
+async fn lab_status_handler(State(state): State<SharedState>) -> Json<Value> {
+    let (nodes, last_scan) = state
+        .read()
+        .map(|g| (g.lab_nodes.clone(), g.lab_last_scan.clone()))
+        .unwrap_or_default();
+    Json(json!({ "last_scan": last_scan, "nodes": nodes }))
+}
+
+#[derive(Deserialize)]
+struct PingPayload {
+    host: String,
+}
+
+async fn lab_ping_handler(
+    State(state): State<SharedState>,
+    Json(payload): Json<PingPayload>,
+) -> (StatusCode, Json<Value>) {
+    match run_ping_tool(state, &payload.host).await {
+        Ok(output) => (StatusCode::OK, Json(json!({ "ok": true, "output": output }))),
+        Err(err) => (StatusCode::BAD_REQUEST, Json(json!({ "ok": false, "error": err }))),
+    }
+}
+
+async fn lab_connect_handler(
+    State(state): State<SharedState>,
+    Path((target, protocol)): Path<(String, String)>,
+) -> (StatusCode, Json<Value>) {
+    let res = match protocol.as_str() {
+        "ssh" => launch_ssh_for_node(&state, &target),
+        "rdp" => launch_rdp_for_node(&state, &target),
+        _ => Err(format!("Protokolo ez onartua: {protocol}")),
+    };
+    match res {
+        Ok(msg) => (StatusCode::OK, Json(json!({ "ok": true, "message": msg }))),
+        Err(err) => (StatusCode::BAD_REQUEST, Json(json!({ "ok": false, "error": err }))),
+    }
+}
+
 async fn fallback_index_handler(State(state): State<SharedState>) -> Html<String> {
     let (online, total, cpu, ram_used, ram_total) = state
         .read()
@@ -198,7 +267,13 @@ pub fn start_web_server(state: SharedState, port: u16) {
             .route("/api/docker/status", get(docker_status_handler))
             .route("/api/docker/all/:action", post(docker_all_action_handler))
             .route("/api/docker/action/:service/:action", post(docker_service_action_handler))
-            .route("/api/docker/logs/:service", get(docker_logs_handler));
+            .route("/api/docker/logs/:service", get(docker_logs_handler))
+            .route("/api/vbox/status", get(vbox_status_handler))
+            .route("/api/vbox/action/:vm/:action", post(vbox_action_handler))
+            .route("/api/vbox/group/:action", post(vbox_group_action_handler))
+            .route("/api/lab/physical-status", get(lab_status_handler))
+            .route("/api/lab/ping", post(lab_ping_handler))
+            .route("/api/lab/connect/:target/:protocol", post(lab_connect_handler));
 
         let app = if let Some(dir) = wwwroot {
             api_router
