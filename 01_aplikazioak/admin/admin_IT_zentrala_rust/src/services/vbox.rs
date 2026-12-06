@@ -9,9 +9,9 @@ const CREATE_NO_WINDOW: u32 = 0x08000000;
 
 pub const MANAGED_VMS: &[(&str, &str, &str)] = &[
     ("Erronka-OPNsense", "FreeBSD / OPNsense", "Suebakia · VLAN 10/20/30/99"),
-    ("Erronka-WinServer2025", "Windows Server 2025", "AD DC · DNS · DHCP · MySQL"),
-    ("Erronka-Ubuntu", "Ubuntu Server", "DMZ · Apache/PHP · .NET API"),
-    ("Erronka-Windows11-Pro", "Windows 11 Pro", "Bezero mahaigaina · SSH :2222"),
+    ("Erronka-WinServer2025", "Windows Server 2025", "IP 192.168.10.5 · AD DC · DNS · DHCP (10–254) · MySQL"),
+    ("Erronka-Ubuntu", "Ubuntu Server", "IP 192.168.20.5 · DMZ · Apache/PHP · .NET API"),
+    ("Erronka-Windows11-Pro", "Windows 11 Pro", "Aplikazioen makina · DHCP 192.168.10.10–254"),
 ];
 
 pub fn is_allowed_vm(name: &str) -> bool {

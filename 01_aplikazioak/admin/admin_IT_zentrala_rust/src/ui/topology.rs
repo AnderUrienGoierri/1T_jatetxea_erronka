@@ -140,10 +140,11 @@ pub fn draw_lab_topology_tab(
         ("goierri_gw", "rack_switch", "Uplink · VLAN 30", "VLAN 30", EMERALD),
         ("opnsense", "rack_switch", "LAN / DMZ / WAN", "VLAN 10", CYAN),
         ("rack_switch", "win_server", "LAN · .10.5", "VLAN 10", CYAN),
-        ("rack_switch", "ubuntu_dmz", "DMZ · .20.10", "VLAN 20", AMBER),
+        ("rack_switch", "ubuntu_dmz", "DMZ · .20.5", "VLAN 20", AMBER),
         ("win_server", "ubuntu_dmz", "API -> MySQL :3306", "VLAN 20", EMERALD),
         ("rack_switch", "desk_switch", "802.1Q Trunk", "TRUNK", PURPLE),
         ("desk_switch", "admin_laptop", "LAN / Tailscale", "VLAN 10", CYAN),
+        ("desk_switch", "win11_vm", "DHCP · .10.10", "VLAN 10", CYAN),
         ("desk_switch", "cisco_ap", "Ethernet -> WiFi AP", "WIFI", CYAN),
     ];
 
@@ -281,7 +282,7 @@ pub fn draw_lab_topology_tab(
                 ("win_server", rel_rect(z1, 0.68, 0.16, 0.29, 0.36), CYAN),
                 ("ubuntu_dmz", rel_rect(z1, 0.68, 0.57, 0.29, 0.36), AMBER),
                 ("admin_laptop", rel_rect(z2, 0.03, 0.18, 0.27, 0.35), CYAN),
-                ("win11_client", rel_rect(z2, 0.03, 0.58, 0.27, 0.35), CYAN),
+                ("win11_vm", rel_rect(z2, 0.03, 0.58, 0.27, 0.35), CYAN),
                 ("desk_switch", rel_rect(z2, 0.36, 0.28, 0.26, 0.50), PURPLE),
                 ("cisco_ap", rel_rect(z2, 0.68, 0.28, 0.29, 0.50), CYAN),
             ];
