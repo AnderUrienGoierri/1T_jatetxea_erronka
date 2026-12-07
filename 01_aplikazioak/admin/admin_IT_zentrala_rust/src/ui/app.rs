@@ -938,12 +938,16 @@ impl AdminZentralaApp {
             } else {
                 ROSE
             };
-            let st_txt = if vm.running {
-                "MARTXAN"
-            } else if vm.installed {
-                "GELDITUTA"
-            } else {
+            let st_txt = if !vm.installed {
                 "INSTALATU GABE"
+            } else {
+                match vm.vm_state.as_str() {
+                    "running" => "MARTXAN",
+                    "paused" => "PAUSATUTA (Detenida)",
+                    "saved" => "GORDETA (Saved)",
+                    "aborted" => "ETENDA (Aborted)",
+                    _ => "GELDITUTA",
+                }
             };
 
             Frame::none()
@@ -983,6 +987,36 @@ impl AdminZentralaApp {
                                         let name = vm.name.clone();
                                         self.rt.spawn(async move {
                                             let _ = vbox_vm_action(st, &name, "stop").await;
+                                        });
+                                    }
+                                    if ui.button("Pausatu").clicked() {
+                                        let st = self.state.clone();
+                                        let name = vm.name.clone();
+                                        self.rt.spawn(async move {
+                                            let _ = vbox_vm_action(st, &name, "pause").await;
+                                        });
+                                    }
+                                } else if vm.vm_state == "paused" {
+                                    if ui.button("Itzali (Poweroff)").clicked() {
+                                        let st = self.state.clone();
+                                        let name = vm.name.clone();
+                                        self.rt.spawn(async move {
+                                            let _ = vbox_vm_action(st, &name, "poweroff").await;
+                                        });
+                                    }
+                                    if ui
+                                        .add(
+                                            egui::Button::new(
+                                                RichText::new("Jarraitu (Resume)").color(Color32::BLACK),
+                                            )
+                                            .fill(EMERALD),
+                                        )
+                                        .clicked()
+                                    {
+                                        let st = self.state.clone();
+                                        let name = vm.name.clone();
+                                        self.rt.spawn(async move {
+                                            let _ = vbox_vm_action(st, &name, "resume").await;
                                         });
                                     }
                                 } else {

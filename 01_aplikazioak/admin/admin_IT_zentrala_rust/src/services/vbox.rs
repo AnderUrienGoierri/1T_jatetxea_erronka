@@ -47,6 +47,40 @@ fn parse_vm_names(stdout: &str) -> Vec<String> {
         .collect()
 }
 
+async fn query_vm_state(name: &str, in_running_list: bool) -> String {
+    match timeout(
+        Duration::from_secs(4),
+        hidden_vbox_cmd()
+            .args(["showvminfo", name, "--machinereadable"])
+            .output(),
+    )
+    .await
+    {
+        Ok(Ok(out)) if out.status.success() => {
+            let stdout = String::from_utf8_lossy(&out.stdout);
+            for line in stdout.lines() {
+                if let Some(rest) = line.strip_prefix("VMState=\"") {
+                    if let Some(val) = rest.strip_suffix('"') {
+                        return val.to_string();
+                    }
+                }
+            }
+            if in_running_list {
+                "running".into()
+            } else {
+                "poweroff".into()
+            }
+        }
+        _ => {
+            if in_running_list {
+                "running".into()
+            } else {
+                "poweroff".into()
+            }
+        }
+    }
+}
+
 pub async fn refresh_vbox_status(state: SharedState) {
     let list_all = timeout(Duration::from_secs(4), hidden_vbox_cmd().args(["list", "vms"]).output()).await;
     let list_running = timeout(
@@ -58,18 +92,35 @@ pub async fn refresh_vbox_status(state: SharedState) {
     match (list_all, list_running) {
         (Ok(Ok(all_out)), Ok(Ok(run_out))) if all_out.status.success() => {
             let installed = parse_vm_names(&String::from_utf8_lossy(&all_out.stdout));
-            let running = parse_vm_names(&String::from_utf8_lossy(&run_out.stdout));
+            let running_list = parse_vm_names(&String::from_utf8_lossy(&run_out.stdout));
 
-            let vms = MANAGED_VMS
-                .iter()
-                .map(|(name, os, role)| VBoxVmInfo {
-                    name: (*name).into(),
-                    os: (*os).into(),
-                    role: (*role).into(),
-                    installed: installed.iter().any(|n| n == name),
-                    running: running.iter().any(|n| n == name),
-                })
-                .collect();
+            let mut handles = Vec::with_capacity(MANAGED_VMS.len());
+            for &(name, os, role) in MANAGED_VMS {
+                let is_inst = installed.iter().any(|n| n == name);
+                let in_run = running_list.iter().any(|n| n == name);
+                handles.push(tokio::spawn(async move {
+                    let vm_state = if is_inst {
+                        query_vm_state(name, in_run).await
+                    } else {
+                        "missing".into()
+                    };
+                    VBoxVmInfo {
+                        name: name.into(),
+                        os: os.into(),
+                        role: role.into(),
+                        installed: is_inst,
+                        running: vm_state == "running",
+                        vm_state,
+                    }
+                }));
+            }
+
+            let mut vms = Vec::with_capacity(handles.len());
+            for h in handles {
+                if let Ok(info) = h.await {
+                    vms.push(info);
+                }
+            }
 
             if let Ok(mut guard) = state.write() {
                 guard.vbox_available = true;
@@ -85,6 +136,7 @@ pub async fn refresh_vbox_status(state: SharedState) {
                     role: (*role).into(),
                     installed: false,
                     running: false,
+                    vm_state: "missing".into(),
                 })
                 .collect();
             if let Ok(mut guard) = state.write() {
@@ -105,6 +157,8 @@ pub async fn vbox_vm_action(state: SharedState, vm: &str, action: &str) -> Resul
     let args: Vec<&str> = match action {
         "start" | "start-headless" => vec!["startvm", vm, "--type", "headless"],
         "start-gui" => vec!["startvm", vm, "--type", "gui"],
+        "resume" => vec!["controlvm", vm, "resume"],
+        "pause" => vec!["controlvm", vm, "pause"],
         "stop" => vec!["controlvm", vm, "acpipowerbutton"],
         "poweroff" => vec!["controlvm", vm, "poweroff"],
         _ => return Err(format!("VM ekintza ez onartua: {action}")),

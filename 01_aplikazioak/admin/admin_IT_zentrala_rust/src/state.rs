@@ -83,6 +83,7 @@ pub struct VBoxVmInfo {
     pub role: String,
     pub installed: bool,
     pub running: bool,
+    pub vm_state: String,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
