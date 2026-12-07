@@ -22,10 +22,15 @@ import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.TextField;
 import javafx.scene.control.TextInputDialog;
+import javafx.scene.control.Tooltip;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
+import javafx.scene.paint.Color;
+import javafx.scene.shape.SVGPath;
+import javafx.scene.shape.StrokeLineCap;
+import javafx.scene.shape.StrokeLineJoin;
 import javafx.util.Duration;
 import org.kordamp.ikonli.fontawesome5.FontAwesomeSolid;
 import org.kordamp.ikonli.javafx.FontIcon;
@@ -120,10 +125,18 @@ public class ChatMainController implements MessageListener {
 
     @FXML
     private void initialize() {
-        FontIcon sendIcon = new FontIcon(FontAwesomeSolid.PAPER_PLANE);
-        sendIcon.setIconSize(14);
-        sendIcon.setStyle("-fx-icon-color: #ffffff;");
+        SVGPath sendIcon = new SVGPath();
+        sendIcon.setContent("M4.5 4.5 L19.5 12 L4.5 19.5 L7.5 12 Z M7.5 12 L12.5 12");
+        sendIcon.setFill(Color.TRANSPARENT);
+        sendIcon.setStroke(Color.WHITE);
+        sendIcon.setStrokeWidth(2.1);
+        sendIcon.setStrokeLineCap(StrokeLineCap.ROUND);
+        sendIcon.setStrokeLineJoin(StrokeLineJoin.ROUND);
         sendButton.setGraphic(sendIcon);
+        sendButton.setText("");
+        sendButton.setMinWidth(44);
+        sendButton.setPrefWidth(46);
+        sendButton.setTooltip(new Tooltip("Bidali mezua"));
 
         FontIcon exitIcon = new FontIcon(FontAwesomeSolid.SIGN_OUT_ALT);
         exitIcon.setIconSize(13);

@@ -124,7 +124,7 @@
                     <HBox alignment="CENTER_LEFT" spacing="10.0">
                         <TextField fx:id="messageInputField" onAction="#onSendMessage"
                                    promptText="Idatzi mezua hemen eta sakatu Enter..." HBox.hgrow="ALWAYS" />
-                        <Button fx:id="sendButton" onAction="#onSendMessage" styleClass="btn-primary" text="Bidali" />
+                        <Button fx:id="sendButton" onAction="#onSendMessage" styleClass="btn-primary" text="" />
                     </HBox>
                 </VBox>
             </bottom>
