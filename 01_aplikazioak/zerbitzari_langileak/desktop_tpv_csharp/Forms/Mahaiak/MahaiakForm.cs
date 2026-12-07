@@ -25,6 +25,7 @@ public partial class MahaiakForm : BaseTpvForm
 
     private readonly LangileaDto _langilea;
     private readonly ApiService _api;
+    private readonly TxatPresentziaZerbitzua? _txatPresentzia;
     private List<MahaiaDto> _mahaiak = new();
     private readonly Dictionary<int, MahaiTxartelUi> _txartelakById = new();
     private string _aukeratutakoEremua = "Jangela Nagusia";
@@ -66,11 +67,12 @@ public partial class MahaiakForm : BaseTpvForm
     {
     }
 
-    public MahaiakForm(LangileaDto langilea, ApiService api)
+    public MahaiakForm(LangileaDto langilea, ApiService api, TxatPresentziaZerbitzua? txatPresentzia = null)
     {
         InitializeComponent();
         _langilea = langilea;
         _api = api;
+        _txatPresentzia = txatPresentzia;
 
         Text = $"T1 Jatetxea - Mahaiak ({_langilea.Izena})";
 
@@ -123,9 +125,14 @@ public partial class MahaiakForm : BaseTpvForm
         // Ekintza nagusiak
         _btnTxata.Click += (s, e) =>
         {
-            using var txataForm = new TxataForm(_langilea, _api);
+            using var txataForm = new TxataForm(_langilea, _api, _txatPresentzia);
             txataForm.ShowDialog(this);
         };
+        if (_txatPresentzia != null)
+        {
+            _txatPresentzia.UnreadCountChanged += OnTxatUnreadChanged;
+            EguneratuTxatBotoia(_txatPresentzia.UnreadCount);
+        }
         btnErreserbak.Click += (s, e) =>
         {
             if (NabigatuErreserbetara != null)
@@ -170,9 +177,37 @@ public partial class MahaiakForm : BaseTpvForm
 
         FormClosed += (s, e) =>
         {
+            if (_txatPresentzia != null)
+            {
+                _txatPresentzia.UnreadCountChanged -= OnTxatUnreadChanged;
+            }
             _tenporizadorea.Stop();
             _tenporizadorea.Dispose();
         };
+    }
+
+    private void OnTxatUnreadChanged(int count)
+    {
+        if (IsDisposed) return;
+        BeginInvoke(() => EguneratuTxatBotoia(count));
+    }
+
+    private void EguneratuTxatBotoia(int unreadCount)
+    {
+        if (IsDisposed) return;
+        if (unreadCount > 0)
+        {
+            _btnTxata.Text = $"Txata ({unreadCount})";
+            _btnTxata.BackColor = Theme.DangerBg;
+            _btnTxata.ForeColor = Theme.Danger;
+        }
+        else
+        {
+            _btnTxata.Text = "Txata";
+            _btnTxata.BackColor = Theme.InfoBg;
+            _btnTxata.ForeColor = Theme.Info;
+        }
+        _btnTxata.Invalidate();
     }
 
     private MenuStrip SortuGoikoMenua()

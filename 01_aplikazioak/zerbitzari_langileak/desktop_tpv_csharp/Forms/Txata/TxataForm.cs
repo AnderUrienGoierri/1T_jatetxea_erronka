@@ -21,7 +21,6 @@ public sealed class TxataForm : BaseTpvForm
     private readonly Label _lblTitle;
     private readonly Label _lblStatusBadge;
     private readonly ComboBox _cmbGela;
-    private readonly Button _btnItxi;
 
     private readonly Panel _pnlCenter;
     private readonly RichTextBox _rtbMessages;
@@ -30,11 +29,8 @@ public sealed class TxataForm : BaseTpvForm
     private readonly Button _btnBidali;
     private readonly Label _lblInfo;
 
-    private TcpClient? _tcp;
-    private StreamWriter? _writer;
-    private StreamReader? _reader;
-    private CancellationTokenSource? _cts;
-    private readonly object _writeLock = new();
+    private readonly TxatPresentziaZerbitzua _presentzia;
+    private readonly bool _ownsPresentzia;
 
     private bool _txataBaimenduta;
     private string _unekoGela = "OROKORRA";
@@ -51,10 +47,12 @@ public sealed class TxataForm : BaseTpvForm
         ("BILTEGIKOAK", "# Biltegikoak")
     };
 
-    public TxataForm(LangileaDto langilea, IApiService api)
+    public TxataForm(LangileaDto langilea, IApiService api, TxatPresentziaZerbitzua? presentzia = null)
     {
         _langilea = langilea;
         _api = (api as ApiService) ?? new ApiService();
+        _ownsPresentzia = presentzia == null;
+        _presentzia = presentzia ?? new TxatPresentziaZerbitzua(_langilea, _api);
 
         Text = $"T1 Jatetxea · Barne Txata TCP ({_langilea.Izena})";
         AutoScaleDimensions = new SizeF(96F, 96F);
@@ -99,7 +97,7 @@ public sealed class TxataForm : BaseTpvForm
             Font = Theme.BodyFont(9.5f, bold: true),
             Anchor = AnchorStyles.Right,
             Width = 260,
-            Margin = new Padding(12, 0, 10, 0)
+            Margin = new Padding(12, 0, 0, 0)
         };
         BerreraikiGelaKonboa();
         _cmbGela.SelectedIndexChanged += async (_, _) =>
@@ -113,39 +111,21 @@ public sealed class TxataForm : BaseTpvForm
             }
         };
 
-        _btnItxi = new Button
-        {
-            Text = "Itxi",
-            Size = new Size(92, 36),
-            Anchor = AnchorStyles.Right,
-            Margin = new Padding(0),
-            TextImageRelation = TextImageRelation.ImageBeforeText,
-            ImageAlign = ContentAlignment.MiddleCenter,
-            TextAlign = ContentAlignment.MiddleCenter
-        };
-        Theme.StyleButton(_btnItxi, Theme.StoneMist, Theme.EspressoInk, Theme.WarmTaupe, radius: 10, fontSize: 9.5f);
-        _btnItxi.AutoSize = false;
-        _btnItxi.Size = new Size(92, 36);
-        _btnItxi.Padding = new Padding(6, 0, 6, 0);
-        _btnItxi.Click += (_, _) => Close();
-
         var tblTop = new TableLayoutPanel
         {
             Dock = DockStyle.Fill,
             AutoSize = true,
             AutoSizeMode = AutoSizeMode.GrowAndShrink,
-            ColumnCount = 4,
+            ColumnCount = 3,
             RowCount = 1
         };
         tblTop.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
         tblTop.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
         tblTop.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
-        tblTop.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
         tblTop.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         tblTop.Controls.Add(_lblTitle, 0, 0);
         tblTop.Controls.Add(_lblStatusBadge, 1, 0);
         tblTop.Controls.Add(_cmbGela, 2, 0);
-        tblTop.Controls.Add(_btnItxi, 3, 0);
         _pnlTop.Controls.Add(tblTop);
 
         _pnlCenter = new Panel { Dock = DockStyle.Fill, Padding = new Padding(18, 14, 18, 14), BackColor = Theme.WarmLinen };
@@ -186,19 +166,20 @@ public sealed class TxataForm : BaseTpvForm
 
         _btnBidali = new Button
         {
-            Text = "Bidali",
-            Size = new Size(110, 38),
+            Text = string.Empty,
+            Size = new Size(46, 38),
             Anchor = AnchorStyles.Right,
             Margin = new Padding(0),
-            TextImageRelation = TextImageRelation.ImageBeforeText,
+            TextImageRelation = TextImageRelation.Overlay,
             ImageAlign = ContentAlignment.MiddleCenter,
-            TextAlign = ContentAlignment.MiddleCenter
+            AccessibleName = "Bidali mezua"
         };
         Theme.StyleButton(_btnBidali, Theme.ChiantiPrimary, Theme.MarbleWhite, null, radius: 10, fontSize: 9.5f);
         _btnBidali.AutoSize = false;
-        _btnBidali.Size = new Size(110, 38);
-        _btnBidali.Padding = new Padding(8, 0, 8, 0);
+        _btnBidali.Size = new Size(46, 38);
+        _btnBidali.Padding = new Padding(0);
         _btnBidali.Click += async (_, _) => await BidaliMezuaAsync();
+        new ToolTip().SetToolTip(_btnBidali, "Bidali mezua");
 
         _lblInfo = new Label
         {
@@ -240,98 +221,64 @@ public sealed class TxataForm : BaseTpvForm
         Load += async (_, _) =>
         {
             EguneratuBotoiIkonoak();
-            await KonektatuTcpAsync();
+            _presentzia.PacketReceived += OnPresentziaPacketReceived;
+            _presentzia.ConnectionStateChanged += OnPresentziaConnectionChanged;
+            _presentzia.SetChatWindowOpen(true);
+
+            if (_presentzia.IsAuthenticated)
+            {
+                _txataBaimenduta = true;
+                EguneratuTxatEgoeraUi(true, _presentzia.LastStatusInfo);
+                if (_presentzia.LatestUserListPacket is JsonElement userListEl)
+                {
+                    ProzesatuPaketeaUi("USER_LIST", userListEl);
+                }
+                else
+                {
+                    _ = KargatuLangileakFallbackAsync();
+                }
+                await EskatuHistorialaAsync(_unekoGela);
+            }
+            else
+            {
+                EguneratuTxatEgoeraUi(false, _presentzia.LastStatusInfo);
+                _presentzia.Start();
+            }
         };
 
-        FormClosed += (_, _) => DeskonektatuTcp();
+        FormClosed += (_, _) =>
+        {
+            _presentzia.PacketReceived -= OnPresentziaPacketReceived;
+            _presentzia.ConnectionStateChanged -= OnPresentziaConnectionChanged;
+            _presentzia.SetChatWindowOpen(false);
+            if (_ownsPresentzia)
+            {
+                _presentzia.Dispose();
+            }
+        };
     }
 
     public override void EgokituDpiAldaketan() => EguneratuBotoiIkonoak();
 
-    private string EbatziTxatHosta()
+    private void OnPresentziaConnectionChanged(bool connected, string info)
     {
-        string? envHost = Environment.GetEnvironmentVariable("TXAT_HOST");
-        if (!string.IsNullOrWhiteSpace(envHost)) return envHost.Trim();
-        try
+        if (IsDisposed) return;
+        BeginInvoke(() =>
         {
-            var uri = new Uri(_api.BaseUrl);
-            if (!string.IsNullOrWhiteSpace(uri.Host) && uri.Host != "localhost" && uri.Host != "127.0.0.1")
-                return uri.Host;
-        }
-        catch { }
-        return "192.168.20.10";
-    }
-
-    private async Task KonektatuTcpAsync()
-    {
-        EguneratuTxatEgoeraUi(false, "TCP Socket zerbitzarira konektatzen...");
-        _cts = new CancellationTokenSource();
-        string primaryHost = EbatziTxatHosta();
-        var candidates = primaryHost == "127.0.0.1"
-            ? new[] { "127.0.0.1", "192.168.20.10" }
-            : new[] { primaryHost, "127.0.0.1" };
-
-        string? connectedHost = null;
-        foreach (var host in candidates)
-        {
-            try
-            {
-                var client = new TcpClient();
-                using var timeoutCts = new CancellationTokenSource(2500);
-                await client.ConnectAsync(host, 5555, timeoutCts.Token);
-                client.NoDelay = true;
-                _tcp = client;
-                connectedHost = host;
-                break;
-            }
-            catch { }
-        }
-
-        if (_tcp == null || connectedHost == null)
-        {
-            EguneratuTxatEgoeraUi(false, $"Ezin izan da TCP Txat Zerbitzarira (:5555) konektatu ({string.Join(", ", candidates)}).");
-            return;
-        }
-
-        var stream = _tcp.GetStream();
-        _reader = new StreamReader(stream, new UTF8Encoding(false));
-        _writer = new StreamWriter(stream, new UTF8Encoding(false)) { AutoFlush = true };
-
-        _ = Task.Run(() => EntzunZerbitzariaAsync(_cts.Token));
-
-        string pin = string.IsNullOrWhiteSpace(_api.UnekoPina) ? "admin" : _api.UnekoPina!;
-        await BidaliPaketeaAsync(new
-        {
-            type = "AUTH_1T",
-            mode = "JATETXEA_1T",
-            username = _langilea.Erabiltzailea,
-            password = pin
+            if (IsDisposed) return;
+            _txataBaimenduta = connected;
+            EguneratuTxatEgoeraUi(connected, info);
         });
     }
 
-    private async Task EntzunZerbitzariaAsync(CancellationToken ct)
+    private void OnPresentziaPacketReceived(string type, JsonElement root)
     {
-        try
+        if (IsDisposed) return;
+        BeginInvoke(() =>
         {
-            while (!ct.IsCancellationRequested && _reader != null)
-            {
-                string? line = await _reader.ReadLineAsync(ct);
-                if (line == null) break;
-                if (string.IsNullOrWhiteSpace(line)) continue;
-
-                using var doc = JsonDocument.Parse(line);
-                var root = doc.RootElement;
-                string type = root.TryGetProperty("type", out var tEl) ? tEl.GetString() ?? "" : "";
-
-                if (IsDisposed) break;
-                BeginInvoke(() => ProzesatuPaketeaUi(type, JsonDocument.Parse(line).RootElement));
-            }
-        }
-        catch { }
-        if (!IsDisposed && !ct.IsCancellationRequested)
-        {
-            BeginInvoke(() => EguneratuTxatEgoeraUi(false, "Zerbitzariarekin konexioa eten da."));
-        }
+            if (IsDisposed) return;
+            ProzesatuPaketeaUi(type, root);
+        });
     }
 
     private void ProzesatuPaketeaUi(string type, JsonElement root)
@@ -507,28 +454,7 @@ public sealed class TxataForm : BaseTpvForm
         _txtMessage.Focus();
     }
 
-    private Task BidaliPaketeaAsync(object packet)
-    {
-        string json = JsonSerializer.Serialize(packet);
-        return Task.Run(() =>
-        {
-            lock (_writeLock)
-            {
-                _writer?.WriteLine(json);
-            }
-        });
-    }
-
-    private void DeskonektatuTcp()
-    {
-        try
-        {
-            lock (_writeLock) { _writer?.WriteLine("{\"type\":\"DISCONNECT\"}"); }
-        }
-        catch { }
-        try { _cts?.Cancel(); } catch { }
-        try { _tcp?.Close(); } catch { }
-    }
+    private Task BidaliPaketeaAsync(object packet) => _presentzia.SendPacketAsync(packet);
 
     private void BerreraikiGelaKonboa()
     {
@@ -606,32 +532,13 @@ public sealed class TxataForm : BaseTpvForm
 
     private void EguneratuBotoiIkonoak()
     {
-        int iconSize = Theme.S(this, 16);
-        _btnItxi.Image?.Dispose();
-        _btnItxi.Image = SortuItxiSvgIkonoa(iconSize, Theme.EspressoInk);
+        int iconSize = Theme.S(this, 20);
+        _btnBidali.Size = new Size(Theme.S(this, 46), Theme.S(this, 38));
         _btnBidali.Image?.Dispose();
         _btnBidali.Image = SortuBidaliSvgIkonoa(iconSize, Theme.MarbleWhite);
     }
 
-    // SVG viewBox="0 0 24 24": M6 6 L18 18 M18 6 L6 18
-    private static Bitmap SortuItxiSvgIkonoa(int size, Color color)
-    {
-        var bmp = new Bitmap(size, size);
-        using var g = Graphics.FromImage(bmp);
-        g.SmoothingMode = SmoothingMode.AntiAlias;
-        g.Clear(Color.Transparent);
-        float k = size / 24f;
-        using var pen = new Pen(color, Math.Max(1.8f, 2.2f * k))
-        {
-            StartCap = LineCap.Round,
-            EndCap = LineCap.Round
-        };
-        g.DrawLine(pen, 6f * k, 6f * k, 18f * k, 18f * k);
-        g.DrawLine(pen, 18f * k, 6f * k, 6f * k, 18f * k);
-        return bmp;
-    }
-
-    // SVG viewBox="0 0 24 24": M22 2 L11 13 M22 2 L15 22 L11 13 L2 9 Z
+    // Eskuinera begira dagoen bidaltzeko gezi-ikonoa (viewBox 0 0 24 24)
     private static Bitmap SortuBidaliSvgIkonoa(int size, Color color)
     {
         var bmp = new Bitmap(size, size);
@@ -642,19 +549,19 @@ public sealed class TxataForm : BaseTpvForm
         using var path = new GraphicsPath();
         path.AddPolygon(new[]
         {
-            new PointF(22f * k, 2f * k),
-            new PointF(15f * k, 22f * k),
-            new PointF(11f * k, 13f * k),
-            new PointF(2f * k, 9f * k)
+            new PointF(4.5f * k, 4.5f * k),
+            new PointF(19.5f * k, 12f * k),
+            new PointF(4.5f * k, 19.5f * k),
+            new PointF(7.5f * k, 12f * k)
         });
-        using var pen = new Pen(color, Math.Max(1.6f, 1.9f * k))
+        using var pen = new Pen(color, Math.Max(2.0f, 2.3f * k))
         {
             LineJoin = LineJoin.Round,
             StartCap = LineCap.Round,
             EndCap = LineCap.Round
         };
         g.DrawPath(pen, path);
-        g.DrawLine(pen, 22f * k, 2f * k, 11f * k, 13f * k);
+        g.DrawLine(pen, 7.5f * k, 12f * k, 12.5f * k, 12f * k);
         return bmp;
     }
 

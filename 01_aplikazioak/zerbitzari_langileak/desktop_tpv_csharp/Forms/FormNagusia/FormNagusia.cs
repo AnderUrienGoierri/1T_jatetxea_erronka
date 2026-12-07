@@ -13,6 +13,7 @@ public partial class FormNagusia : BaseTpvForm
 {
     private readonly LangileaDto _langilea;
     private readonly ApiService _api;
+    private readonly TxatPresentziaZerbitzua _txatPresentzia;
 
     private MahaiakForm? _mahaiakView;
     private ErreserbakForm? _erreserbakView;
@@ -26,6 +27,8 @@ public partial class FormNagusia : BaseTpvForm
     {
         _langilea = langilea;
         _api = api;
+        _txatPresentzia = new TxatPresentziaZerbitzua(_langilea, _api);
+        _txatPresentzia.UnreadCountChanged += OnTxatUnreadChanged;
 
         InitializeComponent();
 
@@ -45,9 +48,15 @@ public partial class FormNagusia : BaseTpvForm
 
         LotuMenua();
 
-        Load += (_, _) => ErakutsiMahaiak();
+        Load += (_, _) =>
+        {
+            _txatPresentzia.Start();
+            ErakutsiMahaiak();
+        };
         FormClosed += (_, _) =>
         {
+            _txatPresentzia.UnreadCountChanged -= OnTxatUnreadChanged;
+            _txatPresentzia.Dispose();
             _mahaiakView?.Dispose();
             _erreserbakView?.Dispose();
         };
@@ -131,7 +140,7 @@ public partial class FormNagusia : BaseTpvForm
     {
         if (_mahaiakView == null || _mahaiakView.IsDisposed)
         {
-            _mahaiakView = new MahaiakForm(_langilea, _api)
+            _mahaiakView = new MahaiakForm(_langilea, _api, _txatPresentzia)
             {
                 NabigatuEskaerara = (mahaia, pax) => ErakutsiEskaera(mahaia, pax),
                 NabigatuXehetasunetara = mahaia => ErakutsiXehetasunak(mahaia),
@@ -196,9 +205,20 @@ public partial class FormNagusia : BaseTpvForm
         TxertatuBista(formXehetasunak, $"Mahaia {mahaia.Zenbakia} · Xehetasunak");
     }
 
+    private void OnTxatUnreadChanged(int count)
+    {
+        if (IsDisposed) return;
+        BeginInvoke(() =>
+        {
+            if (IsDisposed) return;
+            mnuTxataIreki.Text = count > 0 ? $"Barne Txata (TCP) ({count})" : "Barne Txata (TCP)";
+            mnuTxata.Text = count > 0 ? $"&Txata ({count})" : "&Txata";
+        });
+    }
+
     private void IrekiTxata()
     {
-        using var txataForm = new TxataForm(_langilea, _api);
+        using var txataForm = new TxataForm(_langilea, _api, _txatPresentzia);
         txataForm.ShowDialog(this);
     }
 }
