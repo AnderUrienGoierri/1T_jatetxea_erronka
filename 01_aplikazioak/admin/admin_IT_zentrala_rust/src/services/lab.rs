@@ -358,10 +358,12 @@ pub fn launch_ssh_for_node(state: &SharedState, node_id: &str) -> Result<String,
 
     #[cfg(windows)]
     {
-        let mut parts: Vec<&str> = ssh_args.split_whitespace().collect();
+        use std::os::windows::process::CommandExt;
+        let title = format!("1T Jatetxea SSH ({ssh_args})");
+        let ssh_cmd = format!("ssh -o StrictHostKeyChecking=no {ssh_args}");
         let mut cmd = std::process::Command::new("cmd");
-        cmd.args(["/C", "start", "1T Jatetxea SSH", "ssh", "-o", "StrictHostKeyChecking=no"]);
-        cmd.args(parts.drain(..));
+        cmd.creation_flags(CREATE_NO_WINDOW);
+        cmd.args(["/C", "start", &title, "cmd", "/K", &ssh_cmd]);
         cmd.spawn()
             .map_err(|e| format!("Ezin izan da SSH terminala ireki: {e}"))?;
     }
