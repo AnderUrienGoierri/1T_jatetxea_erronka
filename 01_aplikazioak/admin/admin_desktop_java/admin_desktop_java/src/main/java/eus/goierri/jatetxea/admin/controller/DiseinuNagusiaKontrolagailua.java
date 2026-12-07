@@ -13,6 +13,7 @@ import javafx.scene.layout.StackPane;
 import javafx.stage.Stage;
 
 import java.io.IOException;
+import java.net.URI;
 
 public final class DiseinuNagusiaKontrolagailua {
     private final ApiBezeroa apiClient;
@@ -26,6 +27,7 @@ public final class DiseinuNagusiaKontrolagailua {
     @FXML private Label userLabel;
     @FXML private Label serviceStatusLabel;
     @FXML private Button refreshStatusButton;
+    @FXML private Button chatNavButton;
 
     public DiseinuNagusiaKontrolagailua() {
         this(null, null, null, null);
@@ -45,8 +47,44 @@ public final class DiseinuNagusiaKontrolagailua {
         }
         userLabel.setText(session.getUser().displayName() + "  ·  " + session.getUser().rola);
         serviceStatusLabel.textProperty().bind(session.serviceStatusTextProperty());
+        if (chatNavButton != null) {
+            updateChatNavButton(session.unreadChatCountProperty().get());
+            session.unreadChatCountProperty().addListener((obs, oldV, newV) ->
+                    updateChatNavButton(newV == null ? 0 : newV.intValue()));
+        }
+        session.startChatPresence(resolveTxatHost());
         showDashboard();
         refreshServiceStatus();
+    }
+
+    private void updateChatNavButton(int unreadCount) {
+        if (chatNavButton == null) {
+            return;
+        }
+        if (unreadCount > 0) {
+            chatNavButton.setText("Barne Txata (" + unreadCount + ")");
+            chatNavButton.setStyle("-fx-background-color: #fde8e8; -fx-text-fill: #b42318; -fx-font-weight: bold;");
+        } else {
+            chatNavButton.setText("Barne Txata");
+            chatNavButton.setStyle("");
+        }
+    }
+
+    private String resolveTxatHost() {
+        String envHost = System.getenv("TXAT_HOST");
+        if (envHost != null && !envHost.isBlank()) {
+            return envHost.trim();
+        }
+        if (apiClient != null && apiClient.getBaseUrl() != null) {
+            try {
+                String host = URI.create(apiClient.getBaseUrl()).getHost();
+                if (host != null && !host.isBlank() && !host.equals("localhost") && !host.equals("127.0.0.1")) {
+                    return host;
+                }
+            } catch (Exception ignored) {
+            }
+        }
+        return "192.168.20.5";
     }
 
     @FXML private void showDashboard() { loadScreen("laburpena.fxml", "Laburpena"); }
@@ -88,6 +126,9 @@ public final class DiseinuNagusiaKontrolagailua {
             if (activeController != null) {
                 activeController.garbitu();
                 activeController = null;
+            }
+            if (session != null) {
+                session.stopChatPresence();
             }
             application.showLogin();
         } catch (IOException ex) {

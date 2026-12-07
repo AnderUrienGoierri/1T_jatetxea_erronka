@@ -137,10 +137,10 @@ public final class TxataKontrolagailua extends BaseAdminKontrolagailua {
         if (autoRefreshTimeline != null) {
             autoRefreshTimeline.stop();
         }
-        if (tcpClient != null) {
-            tcpClient.disconnect();
-            tcpClient = null;
+        if (session != null) {
+            session.setChatScreenActive(false, null);
         }
+        tcpClient = null;
         tcpConnected = false;
     }
 
@@ -148,15 +148,15 @@ public final class TxataKontrolagailua extends BaseAdminKontrolagailua {
         if (!saioaAktiboDago()) {
             return;
         }
-        String username = session.getUser().erabiltzailea;
-        String pin = session.getPinOrPassword();
-        if (username == null || username.isBlank() || pin == null || pin.isBlank()) {
+        String host = resolveTxatHost();
+        session.startChatPresence(host);
+        TxatBezeroa client = session.getTcpClient();
+        if (client == null) {
             return;
         }
-        String host = resolveTxatHost();
+        this.tcpClient = client;
 
-        TxatBezeroa client = new TxatBezeroa();
-        client.setListener(new MessageListener() {
+        MessageListener viewListener = new MessageListener() {
             @Override
             public void onAuthSuccess(Packet packet) {
                 Platform.runLater(() -> {
@@ -245,15 +245,20 @@ public final class TxataKontrolagailua extends BaseAdminKontrolagailua {
                     tcpConnected = false;
                 });
             }
-        });
+        };
 
-        this.tcpClient = client;
-        EkintzaAsinkronoak.run(() -> {
-            client.connect(host, 5555);
-            client.authenticate1T(username, pin);
-            return null;
-        }, ignored -> {
-        }, err -> tcpConnected = false);
+        session.setChatScreenActive(true, viewListener);
+        if (session.isTcpConnected()) {
+            tcpConnected = true;
+            List<User> cachedUsers = session.getLatestUsers();
+            if (!cachedUsers.isEmpty()) {
+                viewListener.onUserListUpdated(cachedUsers);
+            }
+            RoomOption selected = selectedRoom();
+            chatStatusLabel.setText("TCP Konektatuta · " + selected.displayName());
+            chatStatusLabel.getStyleClass().setAll("status-ok");
+            client.requestHistory(selected.code());
+        }
     }
 
     private void loadWorkersFallback() {
@@ -345,7 +350,7 @@ public final class TxataKontrolagailua extends BaseAdminKontrolagailua {
             } catch (Exception ignored) {
             }
         }
-        return "192.168.20.10";
+        return "192.168.20.5";
     }
 
     @FXML
