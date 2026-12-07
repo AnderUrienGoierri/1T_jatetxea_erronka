@@ -15,28 +15,59 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
+import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Properties;
+import java.util.Set;
 
 public final class ApiBezeroa implements ApiKontratua {
-    private final String baseUrl;
+    private static final String DEFAULT_PRIMARY_URL = "http://192.168.20.5:5050/api/v1";
+    private static final List<String> DEFAULT_FALLBACK_URLS = List.of(
+            "http://100.123.223.123:5050/api/v1",
+            "http://192.168.20.10:5050/api/v1",
+            "http://127.0.0.1:5051/api/v1",
+            "http://127.0.0.1:5050/api/v1"
+    );
+
+    private volatile String baseUrl;
+    private final List<String> candidateUrls;
     private final HttpClient httpClient;
+    private final HttpClient probeClient;
     private final Gson gson = new Gson();
 
     public ApiBezeroa(String baseUrl) {
-        this.baseUrl = baseUrl.replaceAll("/+$", "");
+        this(baseUrl, List.of());
+    }
+
+    public ApiBezeroa(String baseUrl, List<String> fallbackUrls) {
+        String normalizedPrimary = normalizeBaseUrl(baseUrl);
+        this.baseUrl = normalizedPrimary;
+
+        Set<String> unique = new LinkedHashSet<>();
+        unique.add(normalizedPrimary);
+        if (fallbackUrls != null) {
+            for (String candidate : fallbackUrls) {
+                if (candidate != null && !candidate.isBlank()) {
+                    unique.add(normalizeBaseUrl(candidate));
+                }
+            }
+        }
+        this.candidateUrls = List.copyOf(unique);
         this.httpClient = HttpClient.newBuilder()
                 .connectTimeout(Duration.ofSeconds(5))
                 .build();
+        this.probeClient = HttpClient.newBuilder()
+                .connectTimeout(Duration.ofSeconds(2))
+                .build();
+    }
+
+    private static String normalizeBaseUrl(String url) {
+        return url.trim().replaceAll("/+$", "");
     }
 
     public static ApiBezeroa fromEnvironment() {
-        String envUrl = System.getenv("API_BASE_URL");
-        if (envUrl != null && !envUrl.isBlank()) {
-            return new ApiBezeroa(envUrl.trim());
-        }
-
         Properties properties = new Properties();
         try (InputStream input = ApiBezeroa.class.getResourceAsStream(
                 "/eus/goierri/jatetxea/admin/api.properties")) {
@@ -47,7 +78,26 @@ public final class ApiBezeroa implements ApiKontratua {
             throw new IllegalStateException("Ezin izan da API konfigurazioa irakurri.", ex);
         }
 
-        return new ApiBezeroa(properties.getProperty("api.base.url", "http://localhost:5050/api/v1"));
+        String envUrl = System.getenv("API_BASE_URL");
+        String configuredUrl = properties.getProperty("api.base.url", DEFAULT_PRIMARY_URL).trim();
+
+        List<String> fallbacks = new ArrayList<>();
+        if (envUrl != null && !envUrl.isBlank()) {
+            fallbacks.add(configuredUrl);
+        }
+
+        String configuredFallbacks = properties.getProperty("api.fallback.urls", "");
+        if (!configuredFallbacks.isBlank()) {
+            for (String entry : configuredFallbacks.split(",")) {
+                if (!entry.isBlank()) {
+                    fallbacks.add(entry.trim());
+                }
+            }
+        }
+        fallbacks.addAll(DEFAULT_FALLBACK_URLS);
+
+        String primary = (envUrl != null && !envUrl.isBlank()) ? envUrl.trim() : configuredUrl;
+        return new ApiBezeroa(primary, fallbacks);
     }
 
     public String getBaseUrl() {
@@ -55,18 +105,58 @@ public final class ApiBezeroa implements ApiKontratua {
     }
 
     public ApiHealth checkHealth() throws IOException, InterruptedException {
-        String apiRoot = baseUrl.replaceFirst("(?i)/api/v1/?$", "");
+        String current = this.baseUrl;
+        IOException primaryException = null;
+        ApiHealth primaryHealth = null;
+
+        try {
+            HttpClient client = candidateUrls.size() > 1 ? probeClient : httpClient;
+            Duration timeout = candidateUrls.size() > 1 ? Duration.ofSeconds(2) : Duration.ofSeconds(4);
+            primaryHealth = checkHealthFor(current, client, timeout);
+            if (primaryHealth.apiConnected()) {
+                return primaryHealth;
+            }
+        } catch (IOException ex) {
+            primaryException = ex;
+        }
+
+        if (candidateUrls.size() > 1) {
+            for (String candidate : candidateUrls) {
+                if (candidate.equals(current)) {
+                    continue;
+                }
+                try {
+                    ApiHealth candidateHealth = checkHealthFor(candidate, probeClient, Duration.ofSeconds(2));
+                    if (candidateHealth.apiConnected()) {
+                        this.baseUrl = candidate;
+                        return candidateHealth;
+                    }
+                } catch (IOException ignored) {
+                    // Try next candidate
+                }
+            }
+        }
+
+        if (primaryException != null) {
+            throw primaryException;
+        }
+        return primaryHealth;
+    }
+
+    private ApiHealth checkHealthFor(String targetBaseUrl, HttpClient client, Duration timeout)
+            throws IOException, InterruptedException {
+        String apiRoot = targetBaseUrl.replaceFirst("(?i)/api/v1/?$", "");
         URI healthUri = URI.create(apiRoot + "/health");
         HttpRequest request = HttpRequest.newBuilder()
                 .uri(healthUri)
-                .timeout(Duration.ofSeconds(4))
+                .timeout(timeout)
                 .header("Accept", "application/json")
                 .header("X-App-Id", "kudeaketa_desktop_java")
                 .header("X-App-Name", "T1 Jatetxea Kudeaketa Desktop")
                 .GET()
                 .build();
 
-        HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
+        HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
         if (response.statusCode() != 200 && response.statusCode() != 503) {
             return new ApiHealth(false, false,
                     "REST APIa ez dago helbide honetan (" + response.statusCode() + "): " + healthUri);

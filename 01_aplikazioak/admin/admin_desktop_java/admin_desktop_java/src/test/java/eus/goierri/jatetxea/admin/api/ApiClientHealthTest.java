@@ -75,6 +75,30 @@ class ApiClientHealthTest {
         }
     }
 
+    @Test
+    void fallsBackToNextReachableCandidateUrl() throws Exception {
+        String body = "{\"status\":\"Healthy\",\"database\":\"Connected\",\"engine\":\"MySQL\"}";
+        int closedPort;
+        try (ServerSocket tmp = new ServerSocket(0)) {
+            closedPort = tmp.getLocalPort();
+        }
+        try (ServerSocket server = new ServerSocket(0);
+             ExecutorService executor = Executors.newSingleThreadExecutor()) {
+            Future<?> response = executor.submit(() -> respondOnce(server, 200, body));
+            String fallbackUrl = "http://127.0.0.1:" + server.getLocalPort() + "/api/v1";
+            ApiBezeroa client = new ApiBezeroa(
+                    "http://127.0.0.1:" + closedPort + "/api/v1",
+                    java.util.List.of(fallbackUrl));
+
+            ApiBezeroa.ApiHealth health = client.checkHealth();
+
+            assertTrue(health.apiConnected());
+            assertTrue(health.databaseConnected());
+            assertEquals(fallbackUrl, client.getBaseUrl());
+            response.get(5, TimeUnit.SECONDS);
+        }
+    }
+
     private ApiBezeroa.ApiHealth checkHealth(int status, String body) throws Exception {
         try (ServerSocket server = new ServerSocket(0);
              ExecutorService executor = Executors.newSingleThreadExecutor()) {
