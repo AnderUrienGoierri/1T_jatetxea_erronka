@@ -65,9 +65,10 @@ public static class ProductImageCache
     /// </summary>
     public static Bitmap? GetImage(PlateraDto platera)
     {
-        if (!string.IsNullOrEmpty(platera.IrudiErreferentzia))
+        if (!string.IsNullOrEmpty(platera.IrudiErreferentzia)
+            && Cache.TryGetValue("media:" + platera.IrudiErreferentzia, out var remoteImage)
+            && remoteImage != null)
         {
-            Cache.TryGetValue("media:" + platera.IrudiErreferentzia, out var remoteImage);
             return remoteImage;
         }
         string cacheKey = $"p:{platera.Id}:{platera.Kategoria}:{platera.Izena}:{platera.IrudiErreferentzia}";
