@@ -618,13 +618,41 @@ public static class Theme
                 bCol,
                 borderColor.HasValue ? 1.3f : 0f);
 
-            TextRenderer.DrawText(
-                e.Graphics,
-                btn.Text,
-                btn.Font,
-                new Rectangle(4, 0, btn.Width - 8, btn.Height),
-                textCol,
-                TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis);
+            if (btn.Image != null)
+            {
+                if (string.IsNullOrEmpty(btn.Text))
+                {
+                    int ix = (btn.Width - btn.Image.Width) / 2;
+                    int iy = (btn.Height - btn.Image.Height) / 2;
+                    e.Graphics.DrawImage(btn.Image, ix, iy, btn.Image.Width, btn.Image.Height);
+                }
+                else
+                {
+                    int gap = 6;
+                    var textSize = TextRenderer.MeasureText(btn.Text, btn.Font);
+                    int totalW = btn.Image.Width + gap + textSize.Width;
+                    int startX = Math.Max(4, (btn.Width - totalW) / 2);
+                    int iy = (btn.Height - btn.Image.Height) / 2;
+                    e.Graphics.DrawImage(btn.Image, startX, iy, btn.Image.Width, btn.Image.Height);
+                    TextRenderer.DrawText(
+                        e.Graphics,
+                        btn.Text,
+                        btn.Font,
+                        new Rectangle(startX + btn.Image.Width + gap, 0, Math.Max(0, btn.Width - (startX + btn.Image.Width + gap) - 4), btn.Height),
+                        textCol,
+                        TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis);
+                }
+            }
+            else
+            {
+                TextRenderer.DrawText(
+                    e.Graphics,
+                    btn.Text,
+                    btn.Font,
+                    new Rectangle(4, 0, btn.Width - 8, btn.Height),
+                    textCol,
+                    TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis);
+            }
         };
     }
 
