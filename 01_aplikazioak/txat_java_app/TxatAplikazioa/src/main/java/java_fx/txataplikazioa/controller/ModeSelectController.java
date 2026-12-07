@@ -3,6 +3,7 @@ package java_fx.txataplikazioa.controller;
 import java_fx.txataplikazioa.server.TxatZerbitzaria;
 import java_fx.txataplikazioa.util.SceneManager;
 import java_fx.txataplikazioa.util.ValidationUtil;
+import javafx.application.Platform;
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
@@ -11,6 +12,8 @@ import org.kordamp.ikonli.fontawesome5.FontAwesomeSolid;
 import org.kordamp.ikonli.javafx.FontIcon;
 
 import java.io.IOException;
+import java.net.InetSocketAddress;
+import java.net.Socket;
 
 /**
  * Hasierako pantailako kontroladorea:
@@ -50,6 +53,12 @@ public class ModeSelectController implements SceneManager.SceneAware {
         this.sceneManager = sceneManager;
         hostField.setText(sceneManager.getServerHost());
         portField.setText(String.valueOf(sceneManager.getServerPort()));
+        hostField.focusedProperty().addListener((obs, wasFocused, isFocused) -> {
+            if (!isFocused) refreshServerUi();
+        });
+        portField.focusedProperty().addListener((obs, wasFocused, isFocused) -> {
+            if (!isFocused) refreshServerUi();
+        });
         refreshServerUi();
         refreshThemeButton();
     }
@@ -105,11 +114,40 @@ public class ModeSelectController implements SceneManager.SceneAware {
             localServerStatusBadge.getStyleClass().add("status-pill-online");
             localServerStatusBadge.setText("● Zerbitzari lokala martxan");
             toggleLocalServerButton.setText("Zerbitzari Lokala Gelditu");
-        } else {
-            localServerStatusBadge.getStyleClass().add("status-pill-offline");
-            localServerStatusBadge.setText("● Zerbitzari lokala geldituta");
-            toggleLocalServerButton.setText("Zerbitzari Lokala Abiarazi");
+            return;
         }
+
+        toggleLocalServerButton.setText("Zerbitzari Lokala Abiarazi");
+        String host = hostField.getText() == null || hostField.getText().isBlank()
+                ? sceneManager.getServerHost()
+                : hostField.getText().trim();
+        int port = ValidationUtil.parsePortOrDefault(portField.getText(), TxatZerbitzaria.DEFAULT_PORT);
+
+        localServerStatusBadge.getStyleClass().add("status-pill-offline");
+        localServerStatusBadge.setText("● Egiaztatzen (" + host + ":" + port + ")...");
+
+        Thread probe = new Thread(() -> {
+            boolean reachable = false;
+            try (Socket socket = new Socket()) {
+                socket.connect(new InetSocketAddress(host, port), 1500);
+                reachable = true;
+            } catch (IOException ignored) {
+            }
+            boolean isOnline = reachable;
+            Platform.runLater(() -> {
+                if (sceneManager.isLocalServerRunning()) return;
+                localServerStatusBadge.getStyleClass().removeAll("status-pill-online", "status-pill-offline");
+                if (isOnline) {
+                    localServerStatusBadge.getStyleClass().add("status-pill-online");
+                    localServerStatusBadge.setText("● Zerbitzaria konektatuta (" + host + ":" + port + ")");
+                } else {
+                    localServerStatusBadge.getStyleClass().add("status-pill-offline");
+                    localServerStatusBadge.setText("● Zerbitzaria ezin da atzitu (" + host + ":" + port + ")");
+                }
+            });
+        }, "txat-server-probe");
+        probe.setDaemon(true);
+        probe.start();
     }
 
     private void refreshThemeButton() {
