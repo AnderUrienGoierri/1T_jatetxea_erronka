@@ -155,14 +155,6 @@ public final class KudeatzaileSaioa {
             }
 
             @Override
-            public void onError(String error) {
-                MessageListener delegate = chatViewListener;
-                if (delegate != null) {
-                    delegate.onError(error);
-                }
-            }
-
-            @Override
             public void onDisconnected(String reason) {
                 tcpConnected = false;
                 MessageListener delegate = chatViewListener;
