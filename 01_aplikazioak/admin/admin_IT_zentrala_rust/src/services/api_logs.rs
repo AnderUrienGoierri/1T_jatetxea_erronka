@@ -1,7 +1,8 @@
 use crate::state::{ApiAppSummary, ApiHealthSnapshot, ApiLogEntry, SharedState};
-use chrono::Local;
+use chrono::{Duration as ChronoDuration, Local};
 use serde_json::Value;
 use std::collections::HashMap;
+use std::path::PathBuf;
 use std::time::{Duration, Instant};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::TcpStream;
@@ -158,8 +159,10 @@ pub async fn refresh_api_monitor(state: SharedState) {
         }
     }
 
-    let now_str = Local::now().format("%H:%M:%S").to_string();
-    let today_str = Local::now().format("%Y-%m-%d").to_string();
+    let now = Local::now();
+    let now_str = now.format("%H:%M:%S").to_string();
+    let today_str = now.format("%Y-%m-%d").to_string();
+    let yesterday_str = (now - ChronoDuration::days(1)).format("%Y-%m-%d").to_string();
 
     let Some((host, port, health_resp)) = active_host else {
         if let Ok(mut guard) = state.write() {
@@ -244,7 +247,15 @@ pub async fn refresh_api_monitor(state: SharedState) {
             }
             _ => {
                 source_mode = "REST API (/aplikazioak-linean)".to_string();
-                synthesize_logs_from_apps(&existing_apps, &apps, existing_logs, &today_str, &default_location)
+                synthesize_logs_from_apps(
+                    &existing_apps,
+                    &apps,
+                    existing_logs,
+                    &today_str,
+                    &yesterday_str,
+                    &now_str,
+                    &default_location,
+                )
             }
         };
 
@@ -400,7 +411,9 @@ fn synthesize_logs_from_apps(
     prev: &[ApiAppSummary],
     curr: &[ApiAppSummary],
     mut logs: Vec<ApiLogEntry>,
-    default_date: &str,
+    today_date: &str,
+    yesterday_date: &str,
+    now_hms: &str,
     default_location: &str,
 ) -> (Vec<ApiLogEntry>, u64, u64) {
     let prev_map: HashMap<&str, &ApiAppSummary> =
@@ -431,11 +444,17 @@ fn synthesize_logs_from_apps(
                     .trim()
                     .to_string()
             };
+            // Atzoko konexio zaharrak (DESKONEKTATUTA eta ordua oraingoa baino beranduago) atzoko datarekin markatu
+            let entry_date = if app.status == "DESKONEKTATUTA" && app.last_time.as_str() > now_hms {
+                yesterday_date.to_string()
+            } else {
+                today_date.to_string()
+            };
             logs.insert(
                 0,
                 ApiLogEntry {
                     id: next_id,
-                    date: default_date.to_string(),
+                    date: entry_date,
                     time: app.last_time.clone(),
                     method,
                     path,
@@ -474,4 +493,195 @@ pub fn start_api_monitor_loop(state: SharedState) {
             }
         }
     });
+}
+
+fn pdf_escape(s: &str) -> String {
+    let mut out = String::with_capacity(s.len());
+    for ch in s.chars() {
+        let ascii = match ch {
+            'á' | 'à' | 'ä' => 'a',
+            'é' | 'è' | 'ë' => 'e',
+            'í' | 'ì' | 'ï' => 'i',
+            'ó' | 'ò' | 'ö' => 'o',
+            'ú' | 'ù' | 'ü' => 'u',
+            'ñ' => 'n',
+            'Ñ' => 'N',
+            '·' => '-',
+            c if c.is_ascii() => c,
+            _ => '?',
+        };
+        match ascii {
+            '\\' => out.push_str("\\\\"),
+            '(' => out.push_str("\\("),
+            ')' => out.push_str("\\)"),
+            c => out.push(c),
+        }
+    }
+    out
+}
+
+fn trunc_pad(s: &str, max_len: usize) -> String {
+    let chars: Vec<char> = s.chars().collect();
+    if chars.len() > max_len {
+        let cut: String = chars[..max_len.saturating_sub(1)].iter().collect();
+        format!("{cut}.")
+    } else {
+        format!("{s:<width$}", width = max_len)
+    }
+}
+
+pub fn export_logs_to_pdf(
+    logs: &[&ApiLogEntry],
+    health: &ApiHealthSnapshot,
+    date_filter: &str,
+    time_from: &str,
+    time_to: &str,
+) -> Result<PathBuf, String> {
+    let mut dir = std::env::current_dir().unwrap_or_else(|_| PathBuf::from("."));
+    if let Ok(home) = std::env::var("USERPROFILE") {
+        let docs = PathBuf::from(home).join("Documents");
+        if docs.exists() {
+            dir = docs;
+        }
+    }
+    let filename = format!("api_logak_{}.pdf", Local::now().format("%Y%m%d_%H%M%S"));
+    let out_path = dir.join(filename);
+
+    let rows_per_page = 34;
+    let total_pages = (logs.len().max(1) + rows_per_page - 1) / rows_per_page;
+
+    // Build page content streams (A4 Landscape: 842 x 595 pt)
+    let mut page_streams: Vec<String> = Vec::new();
+    let date_lbl = if date_filter.trim().is_empty() {
+        "Guztiak"
+    } else {
+        date_filter.trim()
+    };
+    let from_lbl = if time_from.trim().is_empty() {
+        "00:00"
+    } else {
+        time_from.trim()
+    };
+    let to_lbl = if time_to.trim().is_empty() {
+        "23:59"
+    } else {
+        time_to.trim()
+    };
+
+    for page_idx in 0..total_pages {
+        let start = page_idx * rows_per_page;
+        let end = (start + rows_per_page).min(logs.len());
+        let mut s = String::new();
+
+        s.push_str("BT\n/F2 14 Tf\n36 560 Td\n");
+        s.push_str(&format!(
+            "({}) Tj\n",
+            pdf_escape("1T JATETXEA - REST API Deien Log Txostena")
+        ));
+        s.push_str("/F1 9 Tf\n0 -16 Td\n");
+        s.push_str(&format!(
+            "({}) Tj\n",
+            pdf_escape(&format!(
+                "Denbora tartea: {} ({} - {})  |  API: {} ({})  |  Erregistroak: {}  |  Orria {}/{}",
+                date_lbl,
+                from_lbl,
+                to_lbl,
+                health.api_status,
+                health.endpoint_url,
+                logs.len(),
+                page_idx + 1,
+                total_pages
+            ))
+        ));
+
+        s.push_str("/F3 8 Tf\n0 -20 Td\n");
+        let header = format!(
+            "{} {} {} {} {} {} {} {} {} {}",
+            trunc_pad("Data", 10),
+            trunc_pad("Ordua", 12),
+            trunc_pad("Lekua", 12),
+            trunc_pad("Met", 6),
+            trunc_pad("Kod", 3),
+            trunc_pad("ms", 5),
+            trunc_pad("Aplikazioa", 24),
+            trunc_pad("Erabiltzailea", 14),
+            trunc_pad("Endpoint Bidea", 32),
+            trunc_pad("IP", 15),
+        );
+        s.push_str(&format!("({}) Tj\n", pdf_escape(&header)));
+        s.push_str("0 -12 Td\n");
+        s.push_str(&format!("({}) Tj\n", pdf_escape(&"-".repeat(142))));
+
+        if logs.is_empty() {
+            s.push_str("0 -16 Td\n");
+            s.push_str("(Ez da erregistrorik aurkitu aukeratutako denbora tartean.) Tj\n");
+        } else {
+            for entry in &logs[start..end] {
+                s.push_str("0 -13 Td\n");
+                let line = format!(
+                    "{} {} {} {} {} {} {} {} {} {}",
+                    trunc_pad(&entry.date, 10),
+                    trunc_pad(&entry.time, 12),
+                    trunc_pad(&entry.location, 12),
+                    trunc_pad(&entry.method, 6),
+                    trunc_pad(&entry.status_code.to_string(), 3),
+                    trunc_pad(&entry.duration_ms.to_string(), 5),
+                    trunc_pad(&entry.app_name, 24),
+                    trunc_pad(&entry.user, 14),
+                    trunc_pad(&entry.path, 32),
+                    trunc_pad(&entry.ip, 15),
+                );
+                s.push_str(&format!("({}) Tj\n", pdf_escape(&line)));
+            }
+        }
+        s.push_str("ET\n");
+        page_streams.push(s);
+    }
+
+    // Assemble PDF objects:
+    // 1: Catalog, 2: Pages, 3: F1 Helvetica, 4: F2 Helvetica-Bold, 5: F3 Courier
+    // Then per page: (6 + 2*i) Page, (7 + 2*i) Content
+    let mut objects: Vec<String> = Vec::new();
+    let kids: Vec<String> = (0..total_pages).map(|i| format!("{} 0 R", 6 + i * 2)).collect();
+    objects.push("<< /Type /Catalog /Pages 2 0 R >>".into());
+    objects.push(format!(
+        "<< /Type /Pages /Kids [{}] /Count {} >>",
+        kids.join(" "),
+        total_pages
+    ));
+    objects.push("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>".into());
+    objects.push("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>".into());
+    objects.push("<< /Type /Font /Subtype /Type1 /BaseFont /Courier >>".into());
+
+    for (i, stream) in page_streams.iter().enumerate() {
+        let content_id = 7 + i * 2;
+        objects.push(format!(
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 842 595] /Resources << /Font << /F1 3 0 R /F2 4 0 R /F3 5 0 R >> >> /Contents {content_id} 0 R >>"
+        ));
+        objects.push(format!(
+            "<< /Length {} >>\nstream\n{}endstream",
+            stream.len(),
+            stream
+        ));
+    }
+
+    let mut pdf = String::from("%PDF-1.4\n");
+    let mut offsets: Vec<usize> = Vec::with_capacity(objects.len() + 1);
+    offsets.push(0);
+    for (idx, obj) in objects.iter().enumerate() {
+        offsets.push(pdf.len());
+        pdf.push_str(&format!("{} 0 obj\n{}\nendobj\n", idx + 1, obj));
+    }
+    let xref_pos = pdf.len();
+    pdf.push_str(&format!("xref\n0 {}\n0000000000 65535 f \n", objects.len() + 1));
+    for off in &offsets[1..] {
+        pdf.push_str(&format!("{off:010} 00000 n \n"));
+    }
+    pdf.push_str(&format!(
+        "trailer\n<< /Size {} /Root 1 0 R >>\nstartxref\n{xref_pos}\n%%EOF\n",
+        objects.len() + 1
+    ));
+
+    std::fs::write(&out_path, pdf.as_bytes()).map_err(|e| format!("PDF idazketa errorea: {e}"))?;
+    Ok(out_path)
 }
