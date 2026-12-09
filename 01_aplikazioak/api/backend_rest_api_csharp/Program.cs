@@ -165,9 +165,15 @@ app.UseStaticFiles(new StaticFileOptions
 app.Use(async (context, next) =>
 {
     string path = context.Request.Path.Value ?? "";
+    var sw = System.Diagnostics.Stopwatch.StartNew();
+
+    await next();
+
+    sw.Stop();
 
     // Monitorearen polling bera ez erregistratu aplikazio arrunt gisa
     if (!path.Equals("/api/v1/aplikazioak-linean", StringComparison.OrdinalIgnoreCase) &&
+        !path.Equals("/api/v1/api-logak", StringComparison.OrdinalIgnoreCase) &&
         !path.Equals("/favicon.ico", StringComparison.OrdinalIgnoreCase))
     {
         string appId = AplikazioMonitoreZerbitzua.IdentifikatuAplikazioa(context);
@@ -185,11 +191,18 @@ app.Use(async (context, next) =>
             erabiltzailea = uVal.ToString();
         else if (headers.TryGetValue("X-Admin-User", out var auVal) && !string.IsNullOrWhiteSpace(auVal))
             erabiltzailea = auVal.ToString();
+        else if (context.User?.Identity?.IsAuthenticated == true)
+            erabiltzailea = context.User.FindFirst(System.Security.Claims.ClaimTypes.Name)?.Value
+                ?? context.User.Identity?.Name;
 
-        AplikazioMonitoreZerbitzua.ErregistratuEskaera(appId, ip, $"{context.Request.Method} {path}", erabiltzailea);
+        AplikazioMonitoreZerbitzua.ErregistratuEskaera(
+            appId,
+            ip,
+            $"{context.Request.Method} {path}",
+            erabiltzailea,
+            context.Response.StatusCode,
+            sw.ElapsedMilliseconds);
     }
-
-    await next();
 });
 
 // Datu-baseko salbuespenen kudeaketa globala (503 Service Unavailable JSON garbian)
@@ -399,8 +412,9 @@ app.MapGet("/api/v1/osasuna", osasunEgiaztapena);
 // /api/v1 erroa informaziora bideratu
 app.MapGet("/api/v1", () => Results.Redirect("/"));
 
-// Denbora errealean konektatutako aplikazioen zerrenda
+// Denbora errealean konektatutako aplikazioen zerrenda eta API eskaeren log-ak
 app.MapGet("/api/v1/aplikazioak-linean", () => Results.Ok(AplikazioMonitoreZerbitzua.LortuEgoeraLaburpena()));
+app.MapGet("/api/v1/api-logak", (int? limit) => Results.Ok(AplikazioMonitoreZerbitzua.LortuApiLogak(limit ?? 150)));
 
 app.MapControllers();
 

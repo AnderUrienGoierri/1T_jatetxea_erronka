@@ -70,12 +70,36 @@ public class KonektatutakoAppInfo
 }
 
 /// <summary>
+/// REST APIari egindako HTTP dei bakoitzaren log erregistroa.
+/// </summary>
+public class ApiEskaeraLogEntry
+{
+    public long Id { get; set; }
+    public string Data { get; set; } = string.Empty;
+    public string Ordua { get; set; } = string.Empty;
+    public string Metodoa { get; set; } = string.Empty;
+    public string Bidea { get; set; } = string.Empty;
+    public int EgoeraKodea { get; set; }
+    public long IraupenaMs { get; set; }
+    public string AppId { get; set; } = string.Empty;
+    public string AppIzena { get; set; } = string.Empty;
+    public string Rola { get; set; } = string.Empty;
+    public string Ip { get; set; } = string.Empty;
+    public string Erabiltzailea { get; set; } = "-";
+    public string Lekua { get; set; } = "-";
+}
+
+/// <summary>
 /// REST APIari eskaerak egiten dizkioten bezeroak (Admin, Jangela, Barra, Sukaldea, Biltokia)
 /// denbora errealean identifikatu, rol bidez sailkatu, konektatutako erabiltzaileak zenbatu eta monitorizatzen dituen zerbitzu zentrala.
 /// </summary>
 public static class AplikazioMonitoreZerbitzua
 {
     private static readonly ConcurrentDictionary<string, KonektatutakoAppInfo> Apps = new();
+    private static readonly ConcurrentQueue<ApiEskaeraLogEntry> EskaeraLogak = new();
+    private static long _logSekuentzia = 0;
+    private static long _erroreakGuztira = 0;
+    private const int MaxLogKopurua = 250;
 
     private static readonly string[] RolakOrdena = 
     { 
@@ -220,9 +244,15 @@ public static class AplikazioMonitoreZerbitzua
     }
 
     /// <summary>
-    /// Eskaera berria erregistratzen du eta kontsolan denbora errealeko mezua inprimatzen du.
+    /// Eskaera berria erregistratzen du eta kontsolan zein log zerrendan denbora errealeko mezua gordetzen du.
     /// </summary>
-    public static void ErregistratuEskaera(string appId, string ipHelbidea, string eskaeraBidea, string? erabiltzailea = null)
+    public static void ErregistratuEskaera(
+        string appId,
+        string ipHelbidea,
+        string eskaeraBidea,
+        string? erabiltzailea = null,
+        int egoeraKodea = 200,
+        long iraupenaMs = 0)
     {
         if (string.IsNullOrWhiteSpace(appId)) return;
 
@@ -251,9 +281,60 @@ public static class AplikazioMonitoreZerbitzua
             }
         }
 
-        string ordua = Jatetxea.Api.Helpers.OrduHelper.NowFormatted;
-        string erabLog = !string.IsNullOrWhiteSpace(erabiltzailea) ? $" [Erabiltzailea: {erabiltzailea.Trim()}]" : "";
-        Console.WriteLine($"[{ordua}] [APP: {app.Izena}]{erabLog} -> {eskaeraBidea} (IP: {ipHelbidea})");
+        var parts = eskaeraBidea.Split(' ', 2, StringSplitOptions.RemoveEmptyEntries);
+        string metodoa = parts.Length > 0 ? parts[0] : "HTTP";
+        string bidea = parts.Length > 1 ? parts[1] : eskaeraBidea;
+        var orain = Jatetxea.Api.Helpers.OrduHelper.EuskalHerriaNow;
+        string dataStr = orain.ToString("yyyy-MM-dd");
+        string ordua = orain.ToString("HH:mm:ss.fff");
+        long seq = Interlocked.Increment(ref _logSekuentzia);
+        if (egoeraKodea >= 400)
+        {
+            Interlocked.Increment(ref _erroreakGuztira);
+        }
+
+        string? detektatutakoErab = !string.IsNullOrWhiteSpace(erabiltzailea)
+            ? erabiltzailea.Trim()
+            : app.LortuErabiltzaileAktiboak(300).FirstOrDefault();
+
+        string lekua = DetektatuLekua();
+
+        EskaeraLogak.Enqueue(new ApiEskaeraLogEntry
+        {
+            Id = seq,
+            Data = dataStr,
+            Ordua = ordua,
+            Metodoa = metodoa,
+            Bidea = bidea,
+            EgoeraKodea = egoeraKodea,
+            IraupenaMs = iraupenaMs,
+            AppId = app.Id,
+            AppIzena = app.Izena,
+            Rola = app.Rola,
+            Ip = ipHelbidea,
+            Erabiltzailea = string.IsNullOrWhiteSpace(detektatutakoErab) ? "-" : detektatutakoErab,
+            Lekua = lekua
+        });
+
+        while (EskaeraLogak.Count > MaxLogKopurua && EskaeraLogak.TryDequeue(out _)) { }
+
+        string erabLog = !string.IsNullOrWhiteSpace(detektatutakoErab) ? $" [Erabiltzailea: {detektatutakoErab}]" : "";
+        Console.WriteLine($"[{dataStr} {ordua}] [{egoeraKodea}] [APP: {app.Izena}]{erabLog} -> {eskaeraBidea} ({iraupenaMs}ms, {lekua}, IP: {ipHelbidea})");
+    }
+
+    private static string DetektatuLekua()
+    {
+        string? env = Environment.GetEnvironmentVariable("API_LEKUA");
+        if (!string.IsNullOrWhiteSpace(env)) return env.Trim();
+
+        string machine = Environment.MachineName ?? "";
+        if (machine.Contains("dmz", StringComparison.OrdinalIgnoreCase) ||
+            machine.Contains("1taldea", StringComparison.OrdinalIgnoreCase) ||
+            machine.Contains("rack", StringComparison.OrdinalIgnoreCase))
+        {
+            return "Rack Fisikoa";
+        }
+        return "VM / Lokala";
     }
 
     /// <summary>
@@ -334,6 +415,43 @@ public static class AplikazioMonitoreZerbitzua
             data = Jatetxea.Api.Helpers.OrduHelper.EuskalHerriaNow.ToString("yyyy-MM-dd HH:mm:ss"),
             rolak = RolakOrdena,
             aplikazioak = zerrenda
+        };
+    }
+
+    /// <summary>
+    /// Azken HTTP eskaeren log zerrenda itzultzen du (berrienetik zaharrenera).
+    /// </summary>
+    public static object LortuApiLogak(int limit = 150)
+    {
+        int mugatua = Math.Clamp(limit, 1, MaxLogKopurua);
+        var logak = EskaeraLogak
+            .Reverse()
+            .Take(mugatua)
+            .Select(l => new
+            {
+                id = l.Id,
+                data = l.Data,
+                ordua = l.Ordua,
+                metodoa = l.Metodoa,
+                bidea = l.Bidea,
+                egoeraKodea = l.EgoeraKodea,
+                iraupenaMs = l.IraupenaMs,
+                appId = l.AppId,
+                appIzena = l.AppIzena,
+                rola = l.Rola,
+                ip = l.Ip,
+                erabiltzailea = l.Erabiltzailea,
+                lekua = l.Lekua
+            })
+            .ToList();
+
+        return new
+        {
+            guztira = Interlocked.Read(ref _logSekuentzia),
+            erroreak = Interlocked.Read(ref _erroreakGuztira),
+            datuBaseaKonektatuta = DatuBaseaMonitorZerbitzua.IsKonektatuta,
+            data = Jatetxea.Api.Helpers.OrduHelper.EuskalHerriaNow.ToString("yyyy-MM-dd HH:mm:ss"),
+            logak
         };
     }
 }
