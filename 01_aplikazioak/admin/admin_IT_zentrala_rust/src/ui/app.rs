@@ -53,8 +53,9 @@ pub struct AdminZentralaApp {
     port_search: String,
     api_log_filter: ApiLogFilter,
     api_log_search: String,
-    api_log_date: String,
+    api_log_date_from: String,
     api_log_time_from: String,
+    api_log_date_to: String,
     api_log_time_to: String,
     api_pdf_status: Option<(bool, String)>,
     audit_note: String,
@@ -76,8 +77,9 @@ impl AdminZentralaApp {
             port_search: String::new(),
             api_log_filter: ApiLogFilter::All,
             api_log_search: String::new(),
-            api_log_date: chrono::Local::now().format("%Y-%m-%d").to_string(),
+            api_log_date_from: chrono::Local::now().format("%Y-%m-%d").to_string(),
             api_log_time_from: "00:00".into(),
+            api_log_date_to: chrono::Local::now().format("%Y-%m-%d").to_string(),
             api_log_time_to: "23:59".into(),
             api_pdf_status: None,
             audit_note: String::new(),
@@ -1445,18 +1447,36 @@ impl AdminZentralaApp {
 
         // 4. API Deien Log Taula (denbora errealean)
         let q = self.api_log_search.trim().to_lowercase();
-        let date_q = self.api_log_date.trim().to_string();
+        let date_from = self.api_log_date_from.trim().replace('/', "-");
+        let date_to = self.api_log_date_to.trim().replace('/', "-");
         let time_from = self.api_log_time_from.trim().to_string();
         let time_to = self.api_log_time_to.trim().to_string();
 
         let filtered_logs: Vec<_> = mon
             .logs
             .iter()
-            .filter(|l| date_q.is_empty() || l.date == date_q)
             .filter(|l| {
                 let hhmm: String = l.time.chars().take(5).collect();
-                let after_start = time_from.is_empty() || hhmm.as_str() >= time_from.as_str();
-                let before_end = time_to.is_empty() || hhmm.as_str() <= time_to.as_str();
+                let entry_dt = format!("{} {}", l.date, hhmm);
+
+                let after_start = if !date_from.is_empty() {
+                    let tf = if time_from.is_empty() { "00:00" } else { time_from.as_str() };
+                    entry_dt >= format!("{date_from} {tf}")
+                } else if !time_from.is_empty() {
+                    hhmm >= time_from
+                } else {
+                    true
+                };
+
+                let before_end = if !date_to.is_empty() {
+                    let tt = if time_to.is_empty() { "23:59" } else { time_to.as_str() };
+                    entry_dt <= format!("{date_to} {tt}")
+                } else if !time_to.is_empty() {
+                    hhmm <= time_to
+                } else {
+                    true
+                };
+
                 after_start && before_end
             })
             .filter(|l| match self.api_log_filter {
@@ -1477,7 +1497,7 @@ impl AdminZentralaApp {
             })
             .collect();
 
-        // Denbora tartea eta PDF esportazio barra
+        // Denbora tartea (Nondik -> Nora) eta PDF esportazio barra
         Frame::none()
             .fill(p.card_bg)
             .stroke(Stroke::new(1.0_f32, p.card_border))
@@ -1485,32 +1505,45 @@ impl AdminZentralaApp {
             .inner_margin(Margin::symmetric(12.0, 9.0))
             .show(ui, |ui| {
                 ui.horizontal_wrapped(|ui| {
-                    ui.label(RichText::new("Eguna:").strong().color(GOLD));
+                    ui.label(RichText::new("Nondik:").strong().color(GOLD));
                     ui.add(
-                        egui::TextEdit::singleline(&mut self.api_log_date)
+                        egui::TextEdit::singleline(&mut self.api_log_date_from)
                             .hint_text("YYYY-MM-DD")
-                            .desired_width(92.0),
+                            .desired_width(88.0),
                     );
-                    if ui.button("Gaur").clicked() {
-                        self.api_log_date = chrono::Local::now().format("%Y-%m-%d").to_string();
-                    }
-                    if ui.button("Guztiak").clicked() {
-                        self.api_log_date.clear();
-                    }
-
-                    ui.add_space(8.0);
-                    ui.label(RichText::new("Ordu tartea:").strong().color(GOLD));
                     ui.add(
                         egui::TextEdit::singleline(&mut self.api_log_time_from)
                             .hint_text("00:00")
-                            .desired_width(50.0),
+                            .desired_width(48.0),
                     );
-                    ui.label(RichText::new("→").color(p.text_muted));
+
+                    ui.label(RichText::new("->").strong().color(p.text_muted));
+
+                    ui.label(RichText::new("Nora:").strong().color(GOLD));
+                    ui.add(
+                        egui::TextEdit::singleline(&mut self.api_log_date_to)
+                            .hint_text("YYYY-MM-DD")
+                            .desired_width(88.0),
+                    );
                     ui.add(
                         egui::TextEdit::singleline(&mut self.api_log_time_to)
                             .hint_text("23:59")
-                            .desired_width(50.0),
+                            .desired_width(48.0),
                     );
+
+                    if ui.button("Gaur").clicked() {
+                        let today = chrono::Local::now().format("%Y-%m-%d").to_string();
+                        self.api_log_date_from = today.clone();
+                        self.api_log_date_to = today;
+                        self.api_log_time_from = "00:00".into();
+                        self.api_log_time_to = "23:59".into();
+                    }
+                    if ui.button("Guztiak").clicked() {
+                        self.api_log_date_from.clear();
+                        self.api_log_date_to.clear();
+                        self.api_log_time_from = "00:00".into();
+                        self.api_log_time_to = "23:59".into();
+                    }
 
                     ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                         if ui
@@ -1524,8 +1557,9 @@ impl AdminZentralaApp {
                             match export_logs_to_pdf(
                                 &filtered_logs,
                                 &mon.health,
-                                &self.api_log_date,
+                                &date_from,
                                 &self.api_log_time_from,
+                                &date_to,
                                 &self.api_log_time_to,
                             ) {
                                 Ok(path) => {
