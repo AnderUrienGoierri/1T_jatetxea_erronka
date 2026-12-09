@@ -1,4 +1,4 @@
-use crate::services::api_logs::refresh_api_monitor;
+use crate::services::api_logs::{export_logs_to_pdf, refresh_api_monitor};
 use crate::services::docker::{
     docker_compose_all, docker_container_action, fetch_docker_logs, refresh_docker_status,
 };
@@ -53,6 +53,10 @@ pub struct AdminZentralaApp {
     port_search: String,
     api_log_filter: ApiLogFilter,
     api_log_search: String,
+    api_log_date: String,
+    api_log_time_from: String,
+    api_log_time_to: String,
+    api_pdf_status: Option<(bool, String)>,
     audit_note: String,
     topology_view: TopologyViewState,
 }
@@ -72,6 +76,10 @@ impl AdminZentralaApp {
             port_search: String::new(),
             api_log_filter: ApiLogFilter::All,
             api_log_search: String::new(),
+            api_log_date: chrono::Local::now().format("%Y-%m-%d").to_string(),
+            api_log_time_from: "00:00".into(),
+            api_log_time_to: "23:59".into(),
+            api_pdf_status: None,
             audit_note: String::new(),
             topology_view: TopologyViewState::default(),
         }
@@ -1433,9 +1441,20 @@ impl AdminZentralaApp {
 
         // 4. API Deien Log Taula (denbora errealean)
         let q = self.api_log_search.trim().to_lowercase();
+        let date_q = self.api_log_date.trim().to_string();
+        let time_from = self.api_log_time_from.trim().to_string();
+        let time_to = self.api_log_time_to.trim().to_string();
+
         let filtered_logs: Vec<_> = mon
             .logs
             .iter()
+            .filter(|l| date_q.is_empty() || l.date == date_q)
+            .filter(|l| {
+                let hhmm: String = l.time.chars().take(5).collect();
+                let after_start = time_from.is_empty() || hhmm.as_str() >= time_from.as_str();
+                let before_end = time_to.is_empty() || hhmm.as_str() <= time_to.as_str();
+                after_start && before_end
+            })
             .filter(|l| match self.api_log_filter {
                 ApiLogFilter::All => true,
                 ApiLogFilter::Ok2xx => l.status_code >= 200 && l.status_code < 300,
@@ -1453,6 +1472,84 @@ impl AdminZentralaApp {
                     || l.method.to_lowercase().contains(&q)
             })
             .collect();
+
+        // Denbora tartea eta PDF esportazio barra
+        Frame::none()
+            .fill(p.card_bg)
+            .stroke(Stroke::new(1.0_f32, p.card_border))
+            .rounding(Rounding::same(10.0))
+            .inner_margin(Margin::symmetric(12.0, 9.0))
+            .show(ui, |ui| {
+                ui.horizontal_wrapped(|ui| {
+                    ui.label(RichText::new("Eguna:").strong().color(GOLD));
+                    ui.add(
+                        egui::TextEdit::singleline(&mut self.api_log_date)
+                            .hint_text("YYYY-MM-DD")
+                            .desired_width(92.0),
+                    );
+                    if ui.button("Gaur").clicked() {
+                        self.api_log_date = chrono::Local::now().format("%Y-%m-%d").to_string();
+                    }
+                    if ui.button("Guztiak").clicked() {
+                        self.api_log_date.clear();
+                    }
+
+                    ui.add_space(8.0);
+                    ui.label(RichText::new("Ordu tartea:").strong().color(GOLD));
+                    ui.add(
+                        egui::TextEdit::singleline(&mut self.api_log_time_from)
+                            .hint_text("00:00")
+                            .desired_width(50.0),
+                    );
+                    ui.label(RichText::new("→").color(p.text_muted));
+                    ui.add(
+                        egui::TextEdit::singleline(&mut self.api_log_time_to)
+                            .hint_text("23:59")
+                            .desired_width(50.0),
+                    );
+
+                    ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                        if ui
+                            .add(
+                                egui::Button::new(RichText::new("Esportatu PDF").color(Color32::WHITE))
+                                    .fill(EMERALD)
+                                    .rounding(Rounding::same(8.0)),
+                            )
+                            .clicked()
+                        {
+                            match export_logs_to_pdf(
+                                &filtered_logs,
+                                &mon.health,
+                                &self.api_log_date,
+                                &self.api_log_time_from,
+                                &self.api_log_time_to,
+                            ) {
+                                Ok(path) => {
+                                    let pstr = path.display().to_string();
+                                    let _ = std::process::Command::new("cmd")
+                                        .args(["/c", "start", "", &pstr])
+                                        .spawn();
+                                    self.api_pdf_status = Some((true, format!("PDF gordeta: {pstr}")));
+                                }
+                                Err(e) => {
+                                    self.api_pdf_status = Some((false, e));
+                                }
+                            }
+                        }
+                    });
+                });
+
+                if let Some((ok, msg)) = &self.api_pdf_status {
+                    ui.add_space(4.0);
+                    ui.label(
+                        RichText::new(msg)
+                            .size(11.0)
+                            .color(if *ok { EMERALD } else { ROSE }),
+                    );
+                }
+            });
+
+        ui.add_space(10.0);
 
         Frame::none()
             .fill(p.card_bg)
@@ -1491,7 +1588,7 @@ impl AdminZentralaApp {
                                 .striped(true)
                                 .spacing([14.0, 7.0])
                                 .show(ui, |ui| {
-                                    for h in ["Data", "Ordua", "Metodoa", "Egoera", "Denbora", "Endpoint Bidea", "Aplikazioa", "Erabiltzailea", "Lekua", "IP Helbidea"] {
+                                    for h in ["Data", "Ordua", "Lekua", "Metodoa", "Egoera", "Denbora", "Aplikazioa", "Erabiltzailea", "Endpoint Bidea", "IP Helbidea"] {
                                         ui.label(RichText::new(h).strong().color(GOLD));
                                     }
                                     ui.end_row();
@@ -1499,6 +1596,13 @@ impl AdminZentralaApp {
                                     for entry in filtered_logs {
                                         ui.label(RichText::new(&entry.date).monospace().size(11.5).color(p.text_muted));
                                         ui.label(RichText::new(&entry.time).monospace().size(11.5).color(p.text_muted));
+
+                                        let loc_col = if entry.location.contains("Rack") {
+                                            GOLD
+                                        } else {
+                                            p.text_primary
+                                        };
+                                        ui.label(RichText::new(&entry.location).strong().size(11.5).color(loc_col));
 
                                         let m_col = match entry.method.as_str() {
                                             "GET" => EMERALD,
@@ -1519,16 +1623,9 @@ impl AdminZentralaApp {
                                         ui.label(RichText::new(entry.status_code.to_string()).monospace().strong().size(11.5).color(s_col));
 
                                         ui.label(RichText::new(format!("{} ms", entry.duration_ms)).monospace().size(11.5).color(p.text_muted));
-                                        ui.label(RichText::new(&entry.path).monospace().size(11.5).color(p.text_primary));
                                         ui.label(RichText::new(&entry.app_name).size(11.5).color(p.text_primary));
                                         ui.label(RichText::new(&entry.user).size(11.5).color(if entry.user == "-" { p.text_muted } else { EMERALD }));
-
-                                        let loc_col = if entry.location.contains("Rack") {
-                                            GOLD
-                                        } else {
-                                            p.text_primary
-                                        };
-                                        ui.label(RichText::new(&entry.location).size(11.5).color(loc_col));
+                                        ui.label(RichText::new(&entry.path).monospace().size(11.5).color(p.text_primary));
                                         ui.label(RichText::new(&entry.ip).monospace().size(11.5).color(p.text_muted));
                                         ui.end_row();
                                     }
