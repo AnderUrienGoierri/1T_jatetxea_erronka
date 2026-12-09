@@ -102,6 +102,63 @@ pub struct LabNode {
     pub latency_ms: Option<u64>,
 }
 
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+pub struct ApiHealthSnapshot {
+    pub reachable: bool,
+    pub api_status: String,
+    pub database: String,
+    pub engine: String,
+    pub server: String,
+    pub location: String,
+    pub latency_ms: Option<u64>,
+    pub endpoint_url: String,
+    pub checked_at: String,
+    pub error_detail: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ApiAppSummary {
+    pub id: String,
+    pub name: String,
+    pub role: String,
+    pub ip: String,
+    pub status: String,
+    pub last_request: String,
+    pub last_time: String,
+    pub total_requests: u64,
+    pub users_text: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ApiLogEntry {
+    pub id: u64,
+    pub date: String,
+    pub time: String,
+    pub method: String,
+    pub path: String,
+    pub status_code: u16,
+    pub duration_ms: u64,
+    pub app_id: String,
+    pub app_name: String,
+    pub role: String,
+    pub ip: String,
+    pub user: String,
+    pub location: String,
+}
+
+#[derive(Debug, Clone, Default)]
+pub struct ApiMonitorState {
+    pub health: ApiHealthSnapshot,
+    pub apps: Vec<ApiAppSummary>,
+    pub logs: Vec<ApiLogEntry>,
+    pub total_requests: u64,
+    pub error_requests: u64,
+    pub selected_target: String,
+    pub source_mode: String,
+    pub last_updated: String,
+    pub paused: bool,
+}
+
 #[derive(Debug, Clone)]
 pub struct AppState {
     pub admins: Vec<AdminProfile>,
@@ -124,6 +181,7 @@ pub struct AppState {
     pub lab_last_scan: String,
     pub lab_ping_output: String,
     pub tailscale_ip: Option<String>,
+    pub api_monitor: ApiMonitorState,
 }
 
 impl AppState {
@@ -172,6 +230,21 @@ impl AppState {
             lab_last_scan: "--:--:--".into(),
             lab_ping_output: String::new(),
             tailscale_ip: None,
+            api_monitor: ApiMonitorState {
+                selected_target: "Auto".into(),
+                source_mode: "Egiaztatzen...".into(),
+                last_updated: "--:--:--".into(),
+                health: ApiHealthSnapshot {
+                    api_status: "Egiaztatzen...".into(),
+                    database: "-".into(),
+                    engine: "-".into(),
+                    server: "-".into(),
+                    endpoint_url: "-".into(),
+                    checked_at: "--:--:--".into(),
+                    ..Default::default()
+                },
+                ..Default::default()
+            },
         };
 
         state.push_audit(

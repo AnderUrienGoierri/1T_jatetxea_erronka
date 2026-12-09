@@ -6,6 +6,7 @@ mod ui;
 mod web;
 
 use crate::services::{
+    api_logs::start_api_monitor_loop,
     docker::start_docker_monitor_loop,
     health::start_health_monitor_loop,
     lab::start_lab_monitor_loop,
@@ -35,6 +36,7 @@ fn main() -> eframe::Result<()> {
         start_docker_monitor_loop(shared_state.clone());
         start_vbox_monitor_loop(shared_state.clone());
         start_lab_monitor_loop(shared_state.clone());
+        start_api_monitor_loop(shared_state.clone());
     }
 
     let native_options = eframe::NativeOptions {
