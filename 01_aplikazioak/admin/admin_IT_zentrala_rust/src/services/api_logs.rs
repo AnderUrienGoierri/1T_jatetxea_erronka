@@ -533,8 +533,9 @@ fn trunc_pad(s: &str, max_len: usize) -> String {
 pub fn export_logs_to_pdf(
     logs: &[&ApiLogEntry],
     health: &ApiHealthSnapshot,
-    date_filter: &str,
+    date_from: &str,
     time_from: &str,
+    date_to: &str,
     time_to: &str,
 ) -> Result<PathBuf, String> {
     let mut dir = std::env::current_dir().unwrap_or_else(|_| PathBuf::from("."));
@@ -552,21 +553,10 @@ pub fn export_logs_to_pdf(
 
     // Build page content streams (A4 Landscape: 842 x 595 pt)
     let mut page_streams: Vec<String> = Vec::new();
-    let date_lbl = if date_filter.trim().is_empty() {
-        "Guztiak"
-    } else {
-        date_filter.trim()
-    };
-    let from_lbl = if time_from.trim().is_empty() {
-        "00:00"
-    } else {
-        time_from.trim()
-    };
-    let to_lbl = if time_to.trim().is_empty() {
-        "23:59"
-    } else {
-        time_to.trim()
-    };
+    let df_lbl = if date_from.trim().is_empty() { "*" } else { date_from.trim() };
+    let dt_lbl = if date_to.trim().is_empty() { "*" } else { date_to.trim() };
+    let from_lbl = if time_from.trim().is_empty() { "00:00" } else { time_from.trim() };
+    let to_lbl = if time_to.trim().is_empty() { "23:59" } else { time_to.trim() };
 
     for page_idx in 0..total_pages {
         let start = page_idx * rows_per_page;
@@ -582,9 +572,10 @@ pub fn export_logs_to_pdf(
         s.push_str(&format!(
             "({}) Tj\n",
             pdf_escape(&format!(
-                "Denbora tartea: {} ({} - {})  |  API: {} ({})  |  Erregistroak: {}  |  Orria {}/{}",
-                date_lbl,
+                "Tartea: {} {} -> {} {}  |  API: {} ({})  |  Erregistroak: {}  |  Orria {}/{}",
+                df_lbl,
                 from_lbl,
+                dt_lbl,
                 to_lbl,
                 health.api_status,
                 health.endpoint_url,
