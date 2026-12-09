@@ -1402,38 +1402,42 @@ impl AdminZentralaApp {
                         });
                     });
                     ui.add_space(8.0);
-                    ui.horizontal_wrapped(|ui| {
-                        for app in &mon.apps {
-                            let (badge_col, dot) = match app.status.as_str() {
-                                "AKTIBO" => (EMERALD, "●"),
-                                "ISILIK" => (AMBER, "●"),
-                                _ => (p.text_muted, "○"),
-                            };
-                            Frame::none()
-                                .fill(p.pill_bg)
-                                .stroke(Stroke::new(1.0_f32, if app.status == "AKTIBO" { EMERALD } else { p.card_border }))
-                                .rounding(Rounding::same(8.0))
-                                .inner_margin(Margin::symmetric(10.0, 6.0))
-                                .show(ui, |ui| {
-                                    ui.vertical(|ui| {
-                                        ui.horizontal(|ui| {
-                                            ui.label(RichText::new(dot).color(badge_col).size(11.0));
-                                            ui.label(RichText::new(&app.name).strong().size(11.5).color(p.text_primary));
-                                            ui.label(RichText::new(format!("[{}]", app.role)).size(10.5).color(GOLD));
+                    ScrollArea::horizontal()
+                        .id_salt("api_apps_horizontal_scroll")
+                        .show(ui, |ui| {
+                            ui.horizontal(|ui| {
+                                for app in &mon.apps {
+                                    let (badge_col, dot) = match app.status.as_str() {
+                                        "AKTIBO" => (EMERALD, "●"),
+                                        "ISILIK" => (AMBER, "●"),
+                                        _ => (p.text_muted, "○"),
+                                    };
+                                    Frame::none()
+                                        .fill(p.pill_bg)
+                                        .stroke(Stroke::new(1.0_f32, if app.status == "AKTIBO" { EMERALD } else { p.card_border }))
+                                        .rounding(Rounding::same(8.0))
+                                        .inner_margin(Margin::symmetric(10.0, 6.0))
+                                        .show(ui, |ui| {
+                                            ui.vertical(|ui| {
+                                                ui.horizontal(|ui| {
+                                                    ui.label(RichText::new(dot).color(badge_col).size(11.0));
+                                                    ui.label(RichText::new(&app.name).strong().size(11.5).color(p.text_primary));
+                                                    ui.label(RichText::new(format!("[{}]", app.role)).size(10.5).color(GOLD));
+                                                });
+                                                let detail = if app.total_requests > 0 {
+                                                    format!("{} · {} dei · {}", app.last_request, app.total_requests, app.last_time)
+                                                } else {
+                                                    "Oraindik deirik gabe".into()
+                                                };
+                                                ui.label(RichText::new(detail).size(10.5).color(p.text_muted));
+                                                if !app.users_text.is_empty() {
+                                                    ui.label(RichText::new(&app.users_text).size(10.5).color(EMERALD));
+                                                }
+                                            });
                                         });
-                                        let detail = if app.total_requests > 0 {
-                                            format!("{} · {} dei · {}", app.last_request, app.total_requests, app.last_time)
-                                        } else {
-                                            "Oraindik deirik gabe".into()
-                                        };
-                                        ui.label(RichText::new(detail).size(10.5).color(p.text_muted));
-                                        if !app.users_text.is_empty() {
-                                            ui.label(RichText::new(&app.users_text).size(10.5).color(EMERALD));
-                                        }
-                                    });
-                                });
-                        }
-                    });
+                                }
+                            });
+                        });
                 });
 
             ui.add_space(12.0);
