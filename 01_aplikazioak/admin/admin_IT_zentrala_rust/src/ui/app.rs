@@ -1,3 +1,4 @@
+use crate::services::api_logs::refresh_api_monitor;
 use crate::services::docker::{
     docker_compose_all, docker_container_action, fetch_docker_logs, refresh_docker_status,
 };
@@ -20,8 +21,17 @@ enum NavTab {
     Docker,
     VirtualBox,
     Ports,
+    ApiLogs,
     Audit,
     WebServer,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum ApiLogFilter {
+    All,
+    Ok2xx,
+    Errors,
+    Writes,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -37,9 +47,12 @@ pub struct AdminZentralaApp {
     state: SharedState,
     rt: Handle,
     dark_mode: bool,
+    sidebar_visible: bool,
     active_tab: NavTab,
     port_filter: PortFilter,
     port_search: String,
+    api_log_filter: ApiLogFilter,
+    api_log_search: String,
     audit_note: String,
     topology_view: TopologyViewState,
 }
@@ -53,9 +66,12 @@ impl AdminZentralaApp {
             state,
             rt,
             dark_mode,
+            sidebar_visible: true,
             active_tab: NavTab::Dashboard,
             port_filter: PortFilter::All,
             port_search: String::new(),
+            api_log_filter: ApiLogFilter::All,
+            api_log_search: String::new(),
             audit_note: String::new(),
             topology_view: TopologyViewState::default(),
         }
@@ -106,6 +122,9 @@ impl AdminZentralaApp {
     }
 
     fn draw_sidebar(&mut self, ctx: &Context, p: Palette) {
+        if !self.sidebar_visible {
+            return;
+        }
         egui::SidePanel::left("sidebar")
             .resizable(false)
             .exact_width(235.0)
@@ -116,7 +135,7 @@ impl AdminZentralaApp {
                     .stroke(Stroke::new(1.0_f32, p.card_border)),
             )
             .show(ctx, |ui| {
-                // Brand Header
+                // Brand Header + Hide sidebar button
                 ui.horizontal(|ui| {
                     self.draw_brand_badge(ui);
                     ui.add_space(6.0);
@@ -132,6 +151,19 @@ impl AdminZentralaApp {
                                 .size(11.0)
                                 .color(GOLD),
                         );
+                    });
+                    ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                        if ui
+                            .add(
+                                egui::Button::new(RichText::new("«").size(14.0).color(p.text_muted))
+                                    .fill(Color32::TRANSPARENT)
+                                    .rounding(Rounding::same(6.0)),
+                            )
+                            .on_hover_text("Ezkutatu nabigazio zutabea")
+                            .clicked()
+                        {
+                            self.sidebar_visible = false;
+                        }
                     });
                 });
 
@@ -149,6 +181,7 @@ impl AdminZentralaApp {
                 self.nav_button(ui, p, NavTab::Docker, "Docker Edukiontziak");
                 self.nav_button(ui, p, NavTab::VirtualBox, "VirtualBox Makinak (4)");
                 self.nav_button(ui, p, NavTab::Ports, "Atakak eta Osasuna");
+                self.nav_button(ui, p, NavTab::ApiLogs, "API Log-ak");
                 self.nav_button(ui, p, NavTab::Audit, "Auditoretza Log-a");
                 self.nav_button(ui, p, NavTab::WebServer, "Web Zerbitzaria (:5000)");
 
@@ -250,12 +283,38 @@ impl AdminZentralaApp {
             )
             .show(ctx, |ui| {
                 ui.horizontal_centered(|ui| {
+                    let toggle_label = if self.sidebar_visible { "«" } else { "☰ Menua" };
+                    let toggle_tip = if self.sidebar_visible {
+                        "Ezkutatu nabigazio zutabea"
+                    } else {
+                        "Erakutsi nabigazio zutabea"
+                    };
+                    if ui
+                        .add(
+                            egui::Button::new(
+                                RichText::new(toggle_label)
+                                    .size(13.0)
+                                    .strong()
+                                    .color(p.text_primary),
+                            )
+                            .fill(p.pill_bg)
+                            .stroke(Stroke::new(1.0_f32, p.card_border))
+                            .rounding(Rounding::same(8.0)),
+                        )
+                        .on_hover_text(toggle_tip)
+                        .clicked()
+                    {
+                        self.sidebar_visible = !self.sidebar_visible;
+                    }
+                    ui.add_space(8.0);
+
                     let title = match self.active_tab {
                         NavTab::Dashboard => "Aginte-panela",
                         NavTab::Topology => "Laborategi Fisikoa & Cisco Topologia Interaktiboa",
                         NavTab::Docker => "Docker Edukiontziak eta Compose",
                         NavTab::VirtualBox => "VirtualBox Makina Birtualak",
                         NavTab::Ports => "TCP Ataken Osasun Matrizea",
+                        NavTab::ApiLogs => "REST API Egoera eta Denbora Errealeko Log-ak",
                         NavTab::Audit => "Auditoretza Erregistroa",
                         NavTab::WebServer => "Barneko HTTP Zerbitzaria (:5000)",
                     };
@@ -1135,6 +1194,350 @@ impl AdminZentralaApp {
             });
     }
 
+    fn draw_api_logs_tab(&mut self, ui: &mut egui::Ui, p: Palette) {
+        let mon = self
+            .state
+            .read()
+            .map(|g| g.api_monitor.clone())
+            .unwrap_or_default();
+
+        let active_apps = mon.apps.iter().filter(|a| a.status == "AKTIBO").count();
+        let total_apps = mon.apps.len();
+
+        // 1. Goiko 4 KPI txartelak (API Egoera, Datu-basea, Aplikazio Aktiboak, Deiak)
+        ui.columns(4, |cols| {
+            let (api_color, api_title) = if !mon.health.reachable {
+                (ROSE, "OFFLINE".to_string())
+            } else if mon.health.api_status.eq_ignore_ascii_case("Healthy") {
+                (EMERALD, "Healthy".to_string())
+            } else {
+                (AMBER, mon.health.api_status.clone())
+            };
+            let latency_txt = mon
+                .health
+                .latency_ms
+                .map(|ms| format!("{} · {ms} ms · {}", mon.health.location, mon.health.endpoint_url))
+                .unwrap_or_else(|| mon.health.endpoint_url.clone());
+
+            self.kpi_card(&mut cols[0], p, "REST API Egoera", &api_title, api_color, None);
+            cols[0].label(RichText::new(latency_txt).size(10.5).color(p.text_muted));
+
+            let db_ok = mon.health.database.eq_ignore_ascii_case("Connected");
+            let db_color = if !mon.health.reachable {
+                p.text_muted
+            } else if db_ok {
+                EMERALD
+            } else {
+                ROSE
+            };
+            let db_sub = format!("{} · {}", mon.health.engine, mon.health.server);
+            self.kpi_card(&mut cols[1], p, "MySQL Datu-basea", &mon.health.database, db_color, None);
+            cols[1].label(RichText::new(db_sub).size(10.5).color(p.text_muted));
+
+            let apps_frac = if total_apps > 0 {
+                Some(active_apps as f32 / total_apps as f32)
+            } else {
+                None
+            };
+            self.kpi_card(
+                &mut cols[2],
+                p,
+                "Aplikazio Aktiboak",
+                &format!("{active_apps} / {total_apps}"),
+                if active_apps > 0 { EMERALD } else { GOLD },
+                apps_frac,
+            );
+            cols[2].label(RichText::new("Jatetxeko bezero konektatuak").size(10.5).color(p.text_muted));
+
+            self.kpi_card(
+                &mut cols[3],
+                p,
+                "API Deiak (Saioa)",
+                &format!("{} dei", mon.total_requests),
+                if mon.error_requests > 0 { AMBER } else { GOLD },
+                None,
+            );
+            cols[3].label(
+                RichText::new(format!("{} errore · {}", mon.error_requests, mon.source_mode))
+                    .size(10.5)
+                    .color(p.text_muted),
+            );
+        });
+
+        if let Some(err) = &mon.health.error_detail {
+            ui.add_space(8.0);
+            Frame::none()
+                .fill(p.card_bg)
+                .stroke(Stroke::new(1.0_f32, ROSE))
+                .rounding(Rounding::same(8.0))
+                .inner_margin(Margin::symmetric(12.0, 8.0))
+                .show(ui, |ui| {
+                    ui.label(RichText::new(format!("API oharra: {err}")).color(ROSE).size(12.0));
+                });
+        }
+
+        ui.add_space(12.0);
+
+        // 2. Kontrol-barra: Helburua, Iragazkiak, Bilaketa, Pausatu/Freskatu
+        Frame::none()
+            .fill(p.card_bg)
+            .stroke(Stroke::new(1.0_f32, p.card_border))
+            .rounding(Rounding::same(10.0))
+            .inner_margin(Margin::same(12.0))
+            .show(ui, |ui| {
+                ui.horizontal_wrapped(|ui| {
+                    ui.label(RichText::new("API Helburua:").strong().color(GOLD));
+                    let mut new_target = mon.selected_target.clone();
+                    egui::ComboBox::from_id_salt("api_target_combo")
+                        .selected_text(&new_target)
+                        .show_ui(ui, |ui| {
+                            for opt in ["Auto", "192.168.20.5:5050", "127.0.0.1:5050", "127.0.0.1:5051"] {
+                                ui.selectable_value(&mut new_target, opt.to_string(), opt);
+                            }
+                        });
+                    if new_target != mon.selected_target {
+                        if let Ok(mut guard) = self.state.write() {
+                            guard.api_monitor.selected_target = new_target;
+                            guard.api_monitor.logs.clear();
+                        }
+                        let st = self.state.clone();
+                        self.rt.spawn(async move {
+                            refresh_api_monitor(st).await;
+                        });
+                    }
+
+                    ui.add_space(10.0);
+                    ui.add(
+                        egui::TextEdit::singleline(&mut self.api_log_search)
+                            .hint_text("Bilatu bidea, aplikazioa, erabiltzailea...")
+                            .desired_width(230.0),
+                    );
+
+                    for (filter, label) in [
+                        (ApiLogFilter::All, "Guztiak"),
+                        (ApiLogFilter::Ok2xx, "2xx OK"),
+                        (ApiLogFilter::Errors, "4xx/5xx Erroreak"),
+                        (ApiLogFilter::Writes, "POST/PUT/DEL"),
+                    ] {
+                        let active = self.api_log_filter == filter;
+                        if ui
+                            .add(
+                                egui::Button::new(
+                                    RichText::new(label).color(if active { Color32::WHITE } else { p.text_primary }),
+                                )
+                                .fill(if active { BURGUNDY } else { p.pill_bg })
+                                .rounding(Rounding::same(14.0)),
+                            )
+                            .clicked()
+                        {
+                            self.api_log_filter = filter;
+                        }
+                    }
+
+                    ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                        if ui
+                            .add(
+                                egui::Button::new(RichText::new("Freskatu").color(Color32::WHITE))
+                                    .fill(BURGUNDY)
+                                    .rounding(Rounding::same(8.0)),
+                            )
+                            .clicked()
+                        {
+                            let st = self.state.clone();
+                            self.rt.spawn(async move {
+                                refresh_api_monitor(st).await;
+                            });
+                        }
+
+                        let pause_lbl = if mon.paused { "Jarraitu" } else { "Pausatu" };
+                        let pause_col = if mon.paused { EMERALD } else { AMBER };
+                        if ui
+                            .add(
+                                egui::Button::new(RichText::new(pause_lbl).color(pause_col))
+                                    .fill(p.pill_bg)
+                                    .stroke(Stroke::new(1.0_f32, pause_col))
+                                    .rounding(Rounding::same(8.0)),
+                            )
+                            .clicked()
+                        {
+                            if let Ok(mut guard) = self.state.write() {
+                                guard.api_monitor.paused = !guard.api_monitor.paused;
+                            }
+                        }
+                    });
+                });
+            });
+
+        ui.add_space(12.0);
+
+        // 3. Jatetxeko aplikazio konektatuak (denbora errealeko egoera)
+        if !mon.apps.is_empty() {
+            Frame::none()
+                .fill(p.card_bg)
+                .stroke(Stroke::new(1.0_f32, p.card_border))
+                .rounding(Rounding::same(10.0))
+                .inner_margin(Margin::same(12.0))
+                .show(ui, |ui| {
+                    ui.horizontal(|ui| {
+                        ui.label(
+                            RichText::new("Jatetxeko Aplikazioen Egoera")
+                                .size(13.5)
+                                .strong()
+                                .color(p.text_primary),
+                        );
+                        ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                            ui.label(
+                                RichText::new(format!("Eguneratua: {}", mon.last_updated))
+                                    .size(11.0)
+                                    .color(p.text_muted),
+                            );
+                        });
+                    });
+                    ui.add_space(8.0);
+                    ui.horizontal_wrapped(|ui| {
+                        for app in &mon.apps {
+                            let (badge_col, dot) = match app.status.as_str() {
+                                "AKTIBO" => (EMERALD, "●"),
+                                "ISILIK" => (AMBER, "●"),
+                                _ => (p.text_muted, "○"),
+                            };
+                            Frame::none()
+                                .fill(p.pill_bg)
+                                .stroke(Stroke::new(1.0_f32, if app.status == "AKTIBO" { EMERALD } else { p.card_border }))
+                                .rounding(Rounding::same(8.0))
+                                .inner_margin(Margin::symmetric(10.0, 6.0))
+                                .show(ui, |ui| {
+                                    ui.vertical(|ui| {
+                                        ui.horizontal(|ui| {
+                                            ui.label(RichText::new(dot).color(badge_col).size(11.0));
+                                            ui.label(RichText::new(&app.name).strong().size(11.5).color(p.text_primary));
+                                            ui.label(RichText::new(format!("[{}]", app.role)).size(10.5).color(GOLD));
+                                        });
+                                        let detail = if app.total_requests > 0 {
+                                            format!("{} · {} dei · {}", app.last_request, app.total_requests, app.last_time)
+                                        } else {
+                                            "Oraindik deirik gabe".into()
+                                        };
+                                        ui.label(RichText::new(detail).size(10.5).color(p.text_muted));
+                                        if !app.users_text.is_empty() {
+                                            ui.label(RichText::new(&app.users_text).size(10.5).color(EMERALD));
+                                        }
+                                    });
+                                });
+                        }
+                    });
+                });
+
+            ui.add_space(12.0);
+        }
+
+        // 4. API Deien Log Taula (denbora errealean)
+        let q = self.api_log_search.trim().to_lowercase();
+        let filtered_logs: Vec<_> = mon
+            .logs
+            .iter()
+            .filter(|l| match self.api_log_filter {
+                ApiLogFilter::All => true,
+                ApiLogFilter::Ok2xx => l.status_code >= 200 && l.status_code < 300,
+                ApiLogFilter::Errors => l.status_code >= 400,
+                ApiLogFilter::Writes => matches!(l.method.as_str(), "POST" | "PUT" | "PATCH" | "DELETE"),
+            })
+            .filter(|l| {
+                q.is_empty()
+                    || l.date.to_lowercase().contains(&q)
+                    || l.path.to_lowercase().contains(&q)
+                    || l.app_name.to_lowercase().contains(&q)
+                    || l.user.to_lowercase().contains(&q)
+                    || l.location.to_lowercase().contains(&q)
+                    || l.ip.to_lowercase().contains(&q)
+                    || l.method.to_lowercase().contains(&q)
+            })
+            .collect();
+
+        Frame::none()
+            .fill(p.card_bg)
+            .stroke(Stroke::new(1.0_f32, p.card_border))
+            .rounding(Rounding::same(10.0))
+            .inner_margin(Margin::same(12.0))
+            .show(ui, |ui| {
+                ui.horizontal(|ui| {
+                    ui.label(
+                        RichText::new(format!("API Deien Log-a ({} erregistro)", filtered_logs.len()))
+                            .size(14.0)
+                            .strong()
+                            .color(p.text_primary),
+                    );
+                    if mon.paused {
+                        ui.label(RichText::new("PAUSATUTA").size(11.0).strong().color(AMBER));
+                    }
+                });
+                ui.add_space(8.0);
+
+                if filtered_logs.is_empty() {
+                    ui.label(
+                        RichText::new(
+                            "Oraindik ez dago iragazki honekin bat datorren API deirik. Erabili jatetxeko aplikazioak (TPV, KDS, Admin, Web...) deiak denbora errealean ikusteko.",
+                        )
+                        .color(p.text_muted),
+                    );
+                } else {
+                    ScrollArea::both()
+                        .id_salt("api_logs_table_scroll")
+                        .max_height(460.0)
+                        .auto_shrink([false, false])
+                        .show(ui, |ui| {
+                            egui::Grid::new("api_logs_table")
+                                .num_columns(10)
+                                .striped(true)
+                                .spacing([14.0, 7.0])
+                                .show(ui, |ui| {
+                                    for h in ["Data", "Ordua", "Metodoa", "Egoera", "Denbora", "Endpoint Bidea", "Aplikazioa", "Erabiltzailea", "Lekua", "IP Helbidea"] {
+                                        ui.label(RichText::new(h).strong().color(GOLD));
+                                    }
+                                    ui.end_row();
+
+                                    for entry in filtered_logs {
+                                        ui.label(RichText::new(&entry.date).monospace().size(11.5).color(p.text_muted));
+                                        ui.label(RichText::new(&entry.time).monospace().size(11.5).color(p.text_muted));
+
+                                        let m_col = match entry.method.as_str() {
+                                            "GET" => EMERALD,
+                                            "POST" => GOLD,
+                                            "PUT" | "PATCH" => AMBER,
+                                            "DELETE" => ROSE,
+                                            _ => p.text_primary,
+                                        };
+                                        ui.label(RichText::new(&entry.method).monospace().strong().size(11.5).color(m_col));
+
+                                        let s_col = if entry.status_code >= 500 {
+                                            ROSE
+                                        } else if entry.status_code >= 400 {
+                                            AMBER
+                                        } else {
+                                            EMERALD
+                                        };
+                                        ui.label(RichText::new(entry.status_code.to_string()).monospace().strong().size(11.5).color(s_col));
+
+                                        ui.label(RichText::new(format!("{} ms", entry.duration_ms)).monospace().size(11.5).color(p.text_muted));
+                                        ui.label(RichText::new(&entry.path).monospace().size(11.5).color(p.text_primary));
+                                        ui.label(RichText::new(&entry.app_name).size(11.5).color(p.text_primary));
+                                        ui.label(RichText::new(&entry.user).size(11.5).color(if entry.user == "-" { p.text_muted } else { EMERALD }));
+
+                                        let loc_col = if entry.location.contains("Rack") {
+                                            GOLD
+                                        } else {
+                                            p.text_primary
+                                        };
+                                        ui.label(RichText::new(&entry.location).size(11.5).color(loc_col));
+                                        ui.label(RichText::new(&entry.ip).monospace().size(11.5).color(p.text_muted));
+                                        ui.end_row();
+                                    }
+                                });
+                    });
+                }
+            });
+    }
+
     fn draw_audit_tab(&mut self, ui: &mut egui::Ui, p: Palette) {
         ui.horizontal(|ui| {
             ui.add(
@@ -1309,6 +1712,7 @@ impl eframe::App for AdminZentralaApp {
                     NavTab::Docker => self.draw_docker_tab(ui, p),
                     NavTab::VirtualBox => self.draw_vbox_tab(ui, p),
                     NavTab::Ports => self.draw_ports_tab(ui, ctx, p),
+                    NavTab::ApiLogs => self.draw_api_logs_tab(ui, p),
                     NavTab::Audit => self.draw_audit_tab(ui, p),
                     NavTab::WebServer => self.draw_web_server_tab(ui, ctx, p),
                 });
