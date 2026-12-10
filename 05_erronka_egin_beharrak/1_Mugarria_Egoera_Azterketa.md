@@ -19,7 +19,7 @@ Orokorrean, **1. Mugarriko 10 puntu guztiak beteta eta dokumentazio/ebidentzia n
 | **5**  | Diseinu sistema sortuta egon behar da                        | IG - Ander          | ✅ **Beteta** | _Warm Hospitality v2.0_ diseinu-sistema dokumentatuta dago (`Theme.cs`, Figma, Estilo Gida), baina aplikazioen artean sakabanatuta. |
 | **6**  | Erronkaren azpiegitura (2 SW Trunk, PatchPanel, Kableatua)   | SI - Estebe         | ✅ **Beteta** | 2104 gelan muntatuta eta 2026-12-01ean eguneratutako dokumentazioarekin.                                                            |
 | **7**  | Win 2025/2026 zerbitzaria + FW Internet + Escritorio virtual | SI - Estebe         | ✅ **Beteta** | `WIN-U1CN1H8S33S` (`192.168.10.5`) aktibo, RDP (`3389`) eta Internet probatuta (2026-12-01).                                       |
-| **8**  | Ubuntu zerbitzaria + FW Internet + SSH                       | SI - Estebe         | ✅ **Beteta** | `1taldea-dmz` (`192.168.20.10`) aktibo, SSH (`22`) eta Internet probatuta (2026-12-01).                                             |
+| **8**  | Ubuntu zerbitzaria + FW Internet + SSH                       | SI - Estebe         | ✅ **Beteta** | `1taldea-dmz` (`192.168.20.5`) aktibo, SSH (`22`) eta Internet probatuta (2026-12-09).                                             |
 | **9**  | Firewall muntatuta (OPNsense)                                | Z - Estebe          | ✅ **Beteta** | OPNsense 25.7 (`re0`/`re1`/`re2`) muntatuta eta LAN/DMZ/WAN sareak konfiguratuta (2026-12-01).                                      |
 | **10** | Mugikorreko TPV aplikazioa diseinatu                         | MP - Joseba         | ✅ **Beteta** | Diseinua ez ezik, app osoa, Figma plantillak eta pantaila-argazkiak eginda daude.                                                   |
 
@@ -106,8 +106,8 @@ Orokorrean, **1. Mugarriko 10 puntu guztiak beteta eta dokumentazio/ebidentzia n
 
 - **Entregatu beharrekoa:** 2104 gelan instalakuntza eginda.
 - **Egungo egoera:**
-  - `1taldea-dmz` (Ubuntu Server 26.04.1 LTS, `192.168.20.10/24`, VLAN 20 DMZ) muntatuta dago, sistema eguneratuta (`0` pakete zain), ClamAV aktibo eta Docker bidez Web (`:80`) + REST API (`:5050`) martxan.
-  - Mahai gaineko ekipoetatik **SSH (`22/TCP`, `ssh taldea1@192.168.20.10`)** bidezko sarbidea eta Internet konexioa 2026-12-01ean egiaztatuta daude.
+  - `1taldea-dmz` (Ubuntu Server 26.04.1 LTS, `192.168.20.5/24`, VLAN 20 DMZ) muntatuta dago, sistema eguneratuta (`0` pakete zain), ClamAV aktibo eta Docker bidez Web (`:80`) + REST API (`:5050`) martxan.
+  - Mahai gaineko ekipoetatik **SSH (`22/TCP`, `ssh taldea1@192.168.20.5`)** bidezko sarbidea eta Internet konexioa 2026-12-09an egiaztatuta daude.
 
 ---
 
