@@ -1139,10 +1139,15 @@ impl AdminZentralaApp {
 
         ui.add_space(12.0);
 
-        let ports = self
+        let (ports, has_physical_conn, any_vm_running) = self
             .state
             .read()
-            .map(|g| g.ports.clone())
+            .map(|g| {
+                let phys =
+                    g.via_tailscale || g.tailscale_ip.is_some() || !g.local_lab_ips.is_empty();
+                let vm = g.vbox_vms.iter().any(|v| v.running);
+                (g.ports.clone(), phys, vm)
+            })
             .unwrap_or_default();
         let query = self.port_search.to_lowercase();
 
@@ -1153,45 +1158,111 @@ impl AdminZentralaApp {
             .inner_margin(Margin::same(12.0))
             .show(ui, |ui| {
                 egui::Grid::new("ports_table")
-                    .num_columns(6)
+                    .num_columns(8)
                     .striped(true)
-                    .spacing([18.0, 10.0])
+                    .spacing([16.0, 10.0])
                     .show(ui, |ui| {
-                        for h in ["Zerbitzua", "Helbidea", "Geruza", "VLAN", "Egoera", "Ekintza"] {
+                        for h in [
+                            "Zerbitzua",
+                            "Sistema",
+                            "Lekua",
+                            "Helbidea",
+                            "Geruza",
+                            "VLAN",
+                            "Egoera",
+                            "Ekintza",
+                        ] {
                             ui.label(RichText::new(h).strong().size(12.0).color(GOLD));
                         }
                         ui.end_row();
 
                         for port in ports {
+                            let display_ep = match self.port_filter {
+                                PortFilter::Docker if port.layer != "Docker" => port
+                                    .candidates
+                                    .iter()
+                                    .find(|c| c.layer == "Docker")
+                                    .cloned(),
+                                PortFilter::VirtualBox if port.layer != "VirtualBox" => port
+                                    .candidates
+                                    .iter()
+                                    .find(|c| c.layer == "VirtualBox")
+                                    .cloned(),
+                                _ => None,
+                            };
+
+                            let (disp_host, disp_port, disp_layer, disp_loc, disp_url) =
+                                if let Some(ref ep) = display_ep {
+                                    (
+                                        ep.host.as_str(),
+                                        ep.port,
+                                        ep.layer.as_str(),
+                                        ep.location.as_str(),
+                                        &ep.web_url,
+                                    )
+                                } else {
+                                    (
+                                        port.host.as_str(),
+                                        port.port,
+                                        port.layer.as_str(),
+                                        port.location.as_str(),
+                                        &port.web_url,
+                                    )
+                                };
+
                             let filter_ok = match self.port_filter {
                                 PortFilter::All => true,
                                 PortFilter::Online => port.online,
                                 PortFilter::Offline => !port.online,
-                                PortFilter::Docker => port.layer == "Docker",
-                                PortFilter::VirtualBox => port.layer == "VirtualBox",
+                                PortFilter::Docker => {
+                                    port.layer == "Docker"
+                                        || port.candidates.iter().any(|c| c.layer == "Docker")
+                                }
+                                PortFilter::VirtualBox => {
+                                    port.layer == "VirtualBox"
+                                        || port.candidates.iter().any(|c| c.layer == "VirtualBox")
+                                }
                             };
+                            let (sistema_txt, sistema_col) = if disp_layer.starts_with("Ostalaria") {
+                                ("Ostalaria", p.text_muted)
+                            } else if disp_layer == "Docker" || disp_layer == "VirtualBox" {
+                                ("Birtuala", Color32::from_rgb(168, 85, 247))
+                            } else if has_physical_conn {
+                                ("Fisikoa", Color32::from_rgb(56, 189, 248))
+                            } else if any_vm_running {
+                                ("Birtuala", Color32::from_rgb(168, 85, 247))
+                            } else {
+                                ("—", p.text_muted)
+                            };
+
                             let search_ok = query.is_empty()
                                 || port.name.to_lowercase().contains(&query)
-                                || port.port.to_string().contains(&query)
+                                || sistema_txt.to_lowercase().contains(&query)
+                                || disp_host.to_lowercase().contains(&query)
+                                || disp_loc.to_lowercase().contains(&query)
+                                || disp_port.to_string().contains(&query)
                                 || port.vlan.to_lowercase().contains(&query);
 
                             if !filter_ok || !search_ok {
                                 continue;
                             }
 
-                            let color = if port.online { EMERALD } else { ROSE };
-                            let status = if port.online {
+                            let is_online = if display_ep.is_some() { false } else { port.online };
+                            let color = if is_online { EMERALD } else { ROSE };
+                            let status = if is_online {
                                 format!("ONLINE ({} ms)", port.latency_ms.unwrap_or(0))
                             } else {
                                 "OFFLINE".into()
                             };
 
                             ui.label(RichText::new(&port.name).strong().color(p.text_primary));
-                            ui.label(RichText::new(format!("{}:{}", port.host, port.port)).monospace());
-                            ui.label(&port.layer);
+                            ui.label(RichText::new(sistema_txt).strong().color(sistema_col));
+                            ui.label(RichText::new(disp_loc).color(p.text_muted));
+                            ui.label(RichText::new(format!("{disp_host}:{disp_port}")).monospace());
+                            ui.label(disp_layer);
                             ui.label(RichText::new(&port.vlan).color(GOLD));
                             ui.label(RichText::new(status).strong().color(color));
-                            if let Some(ref url) = port.web_url {
+                            if let Some(ref url) = disp_url {
                                 if ui.button("Ireki").clicked() {
                                     ctx.open_url(egui::OpenUrl::new_tab(url));
                                 }

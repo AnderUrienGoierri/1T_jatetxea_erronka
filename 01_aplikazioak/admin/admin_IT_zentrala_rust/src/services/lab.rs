@@ -1,6 +1,8 @@
 use crate::state::{LabNode, SharedState};
 use chrono::Local;
+use std::net::IpAddr;
 use std::time::{Duration, Instant};
+use sysinfo::Networks;
 use tokio::net::TcpStream;
 use tokio::process::Command;
 use tokio::time::timeout;
@@ -96,7 +98,7 @@ pub fn default_lab_nodes() -> Vec<LabNode> {
         },
         LabNode {
             id: "admin_laptop".into(),
-            name: "Admin Portatila (Tailscale VPN)".into(),
+            name: "Admin Portatila (Lokala)".into(),
             ip: "127.0.0.1".into(),
             subtitle: "Ostalaria · IT Kontrol Zentrala :5000".into(),
             zone: 2,
@@ -222,20 +224,118 @@ async fn detect_tailscale_ip() -> Option<String> {
     None
 }
 
+#[derive(Default)]
+struct LocalLabNetInfo {
+    ips: Vec<String>,
+    has_lan: bool,
+    has_dmz: bool,
+    has_wan: bool,
+    has_mgmt: bool,
+}
+
+fn detect_local_lab_network() -> LocalLabNetInfo {
+    let mut info = LocalLabNetInfo::default();
+    let networks = Networks::new_with_refreshed_list();
+    for (_iface, data) in networks.iter() {
+        for ip_net in data.ip_networks() {
+            let IpAddr::V4(v4) = ip_net.addr else {
+                continue;
+            };
+            let oct = v4.octets();
+            if oct[0] == 127 || (oct[0] == 169 && oct[1] == 254) {
+                continue;
+            }
+            let ip_str = v4.to_string();
+            let matched = if oct[0] == 192 && oct[1] == 168 && oct[2] == 10 {
+                info.has_lan = true;
+                true
+            } else if oct[0] == 192 && oct[1] == 168 && oct[2] == 20 {
+                info.has_dmz = true;
+                true
+            } else if oct[0] == 192 && oct[1] == 168 && oct[2] == 115 {
+                info.has_wan = true;
+                true
+            } else if oct[0] == 192 && oct[1] == 168 && oct[2] == 1 {
+                info.has_mgmt = true;
+                true
+            } else {
+                false
+            };
+
+            if matched && !info.ips.contains(&ip_str) {
+                info.ips.push(ip_str);
+            }
+        }
+    }
+    info.ips.sort();
+    info
+}
+
 pub async fn refresh_lab_topology(state: SharedState) {
-    let nodes = state
+    let (nodes, running_vms) = state
         .read()
-        .map(|g| g.lab_nodes.clone())
-        .unwrap_or_else(|_| default_lab_nodes());
+        .map(|g| {
+            let vms: Vec<String> = g
+                .vbox_vms
+                .iter()
+                .filter(|v| v.running)
+                .map(|v| v.name.clone())
+                .collect();
+            (g.lab_nodes.clone(), vms)
+        })
+        .unwrap_or_else(|_| (default_lab_nodes(), Vec::new()));
 
     let ts_handle = tokio::spawn(detect_tailscale_ip());
-
-    let mut handles = Vec::with_capacity(nodes.len());
-    for node in nodes {
-        handles.push(tokio::spawn(probe_lab_node(node)));
-    }
+    let local_net = detect_local_lab_network();
 
     let ts_ip = ts_handle.await.ok().flatten();
+    let has_cable_lab =
+        local_net.has_lan || local_net.has_dmz || local_net.has_wan || local_net.has_mgmt;
+    let via_tailscale = ts_ip.is_some() && !local_net.has_lan && !local_net.has_dmz;
+    let any_lab_vm_running = running_vms.iter().any(|name| {
+        matches!(
+            name.as_str(),
+            "Erronka-OPNsense"
+                | "Erronka-WinServer2025"
+                | "Erronka-Ubuntu"
+                | "Erronka-Windows11-Pro"
+        )
+    });
+    let school_net_reachable = has_cable_lab || ts_ip.is_some();
+
+    let mut handles = Vec::with_capacity(nodes.len());
+    for mut node in nodes {
+        let vm_running = match node.id.as_str() {
+            "opnsense" => running_vms.iter().any(|v| v == "Erronka-OPNsense"),
+            "win_server" => running_vms.iter().any(|v| v == "Erronka-WinServer2025"),
+            "ubuntu_dmz" => running_vms.iter().any(|v| v == "Erronka-Ubuntu"),
+            "win11_vm" => running_vms.iter().any(|v| v == "Erronka-Windows11-Pro"),
+            _ => false,
+        };
+
+        handles.push(tokio::spawn(async move {
+            if node.id == "admin_laptop" {
+                node.online = true;
+                node.latency_ms = Some(0);
+                return node;
+            }
+            if node.id == "internet" {
+                return probe_lab_node(node).await;
+            }
+            // Kanpoko sare batean (ez kable, ez Tailscale): VM-ak piztuta badaude bakarrik markatu online
+            if !school_net_reachable {
+                if vm_running {
+                    node.online = true;
+                    node.latency_ms = Some(1);
+                } else {
+                    node.online = false;
+                    node.latency_ms = None;
+                }
+                return node;
+            }
+            probe_lab_node(node).await
+        }));
+    }
 
     let mut updated = Vec::with_capacity(handles.len());
     for h in handles {
@@ -244,44 +344,81 @@ pub async fn refresh_lab_topology(state: SharedState) {
         }
     }
 
-    // Eguneratu Admin Portatilaren IPa Tailscale VPN aktibo badago
-    if let Some(ref ip) = ts_ip {
-        if let Some(adm) = updated.iter_mut().find(|n| n.id == "admin_laptop") {
-            adm.ip = ip.clone();
-            adm.subtitle = format!("Tailscale Mesh VPN · Eskolara konektatuta");
-            adm.online = true;
-            adm.latency_ms = Some(0);
+    // Eguneratu Admin Portatila: kable bidezko sarea lehenetsi, eta Tailscale aktibo badago bakarrik erakutsi
+    if let Some(adm) = updated.iter_mut().find(|n| n.id == "admin_laptop") {
+        if via_tailscale {
+            let ip = ts_ip.as_deref().unwrap_or("100.x");
+            adm.name = "Admin Portatila (Tailscale VPN)".into();
+            adm.ip = ip.to_string();
+            adm.subtitle = "Tailscale Mesh VPN · Eskolara konektatuta".into();
+            adm.vlan_tags = vec!["VLAN 10".into()];
+        } else if !local_net.ips.is_empty() {
+            adm.name = "Admin Portatila (Kable bidez)".into();
+            adm.ip = local_net.ips.join(" · ");
+            let mut vlans = Vec::new();
+            let mut tags = Vec::new();
+            if local_net.has_lan {
+                vlans.push("VLAN 10");
+                tags.push("VLAN 10".into());
+            }
+            if local_net.has_dmz {
+                vlans.push("VLAN 20");
+                tags.push("VLAN 20".into());
+            }
+            if local_net.has_wan {
+                vlans.push("VLAN 30");
+                tags.push("VLAN 30".into());
+            }
+            if local_net.has_mgmt {
+                vlans.push("Mgmt");
+            }
+            if tags.is_empty() {
+                tags.push("VLAN 10".into());
+            }
+            adm.subtitle = format!("Ethernet Kablea · {}", vlans.join(" + "));
+            adm.vlan_tags = tags;
+        } else {
+            adm.name = "Admin Portatila (Lokala)".into();
+            adm.ip = "127.0.0.1".into();
+            adm.subtitle = "Ostalaria · IT Kontrol Zentrala :5000".into();
+            adm.vlan_tags = vec!["VLAN 10".into()];
         }
+        adm.online = true;
+        adm.latency_ms = Some(0);
     }
 
     // L2 Switch-ak eta Cisco AP (L2 Bridge):
-    // Rack-eko ekipoak online badaude, Mahaiko Switch-a eta Cisco AP L2 Bridge-a aktibo daude.
-    let rack_active = updated
-        .iter()
-        .any(|n| matches!(n.id.as_str(), "opnsense" | "win_server" | "ubuntu_dmz") && n.online);
+    // Eskolako sare fisikora konektatuta bagaude (kablez edo Tailscalez) eta rack-a aktibo badago soilik.
     let opn_lat = updated
         .iter()
         .find(|n| n.id == "opnsense" && n.online)
         .and_then(|n| n.latency_ms);
-    if rack_active {
-        for n in &mut updated {
-            if matches!(n.id.as_str(), "rack_switch" | "desk_switch" | "cisco_ap") && !n.online {
-                n.online = true;
-                n.latency_ms = opn_lat;
+    if school_net_reachable {
+        let rack_active = updated
+            .iter()
+            .any(|n| matches!(n.id.as_str(), "opnsense" | "win_server" | "ubuntu_dmz") && n.online);
+        if rack_active {
+            for n in &mut updated {
+                if matches!(n.id.as_str(), "rack_switch" | "desk_switch" | "cisco_ap") && !n.online {
+                    n.online = true;
+                    n.latency_ms = opn_lat;
+                }
+            }
+        }
+
+        // Goierri Eskola Gateway (WAN 192.168.115.254): Tailscale-k 115.0/24 ez du bideratzen,
+        // baina OPNsense + Internet online badaude, pasabidea martxan dago.
+        let internet_on = updated.iter().any(|n| n.id == "internet" && n.online);
+        let opn_on = updated.iter().any(|n| n.id == "opnsense" && n.online);
+        if internet_on && opn_on {
+            if let Some(gw) = updated.iter_mut().find(|n| n.id == "goierri_gw" && !n.online) {
+                gw.online = true;
+                gw.latency_ms = opn_lat;
             }
         }
     }
 
-    // Goierri Eskola Gateway (WAN 192.168.115.254): Tailscale-k 115.0/24 ez du bideratzen,
-    // baina OPNsense + Internet online badaude, pasabidea martxan dago.
-    let internet_on = updated.iter().any(|n| n.id == "internet" && n.online);
-    let opn_on = updated.iter().any(|n| n.id == "opnsense" && n.online);
-    if internet_on && opn_on {
-        if let Some(gw) = updated.iter_mut().find(|n| n.id == "goierri_gw" && !n.online) {
-            gw.online = true;
-            gw.latency_ms = opn_lat;
-        }
-    }
+    let _ = any_lab_vm_running;
 
     // VirtualBox-en Erronka-Windows11-Pro martxan badago, ONLINE markatu
     let w11_running = state
@@ -301,6 +438,8 @@ pub async fn refresh_lab_topology(state: SharedState) {
         guard.lab_nodes = updated;
         guard.lab_last_scan = Local::now().format("%H:%M:%S").to_string();
         guard.tailscale_ip = ts_ip;
+        guard.local_lab_ips = local_net.ips;
+        guard.via_tailscale = via_tailscale;
     }
 }
 

@@ -62,7 +62,7 @@ pub fn draw_lab_topology_tab(
     rt: &Handle,
     view: &mut TopologyViewState,
 ) {
-    let (nodes, last_scan, ping_out, mysql_online, api_online, tailscale_ip, vbox_vms) = state
+    let (nodes, last_scan, ping_out, mysql_online, api_online, tailscale_ip, local_lab_ips, via_tailscale, vbox_vms) = state
         .read()
         .map(|g| {
             let mysql = g.ports.iter().any(|pt| pt.port == 3308 && pt.online)
@@ -76,6 +76,8 @@ pub fn draw_lab_topology_tab(
                 mysql,
                 api,
                 g.tailscale_ip.clone(),
+                g.local_lab_ips.clone(),
+                g.via_tailscale,
                 g.vbox_vms.clone(),
             )
         })
@@ -123,6 +125,20 @@ pub fn draw_lab_topology_tab(
                                     .color(EMERALD),
                             );
                         });
+                } else if !local_lab_ips.is_empty() {
+                    Frame::none()
+                        .fill(Color32::from_rgba_unmultiplied(56, 189, 248, 25))
+                        .stroke(Stroke::new(1.0_f32, CYAN))
+                        .rounding(Rounding::same(12.0))
+                        .inner_margin(Margin::symmetric(8.0, 2.0))
+                        .show(ui, |ui| {
+                            ui.label(
+                                RichText::new(format!("● KABLE BIDEZ ({})", local_lab_ips.join(" · ")))
+                                    .size(10.5)
+                                    .strong()
+                                    .color(CYAN),
+                            );
+                        });
                 }
             });
             ui.label(
@@ -153,6 +169,14 @@ pub fn draw_lab_topology_tab(
 
     ui.add_space(10.0);
 
+    let admin_link_label: String = if via_tailscale {
+        "Tailscale VPN".into()
+    } else if !local_lab_ips.is_empty() {
+        "Ethernet Kablea".into()
+    } else {
+        "LAN / Lokala".into()
+    };
+
     // 4 KPI Cards — (from, to, label, vlan_tag, color, y_offset)
     let links: &[(&str, &str, &str, &str, Color32, f32)] = &[
         ("internet", "goierri_gw", "ISP Core", "VLAN 30", EMERALD, 0.0),
@@ -164,7 +188,7 @@ pub fn draw_lab_topology_tab(
         ("rack_switch", "ubuntu_dmz", "DMZ · .20.5", "VLAN 20", AMBER, 0.0),
         ("win_server", "ubuntu_dmz", "API -> MySQL :3306", "VLAN 20", EMERALD, 0.0),
         ("rack_switch", "desk_switch", "802.1Q Trunk", "TRUNK", PURPLE, 0.0),
-        ("desk_switch", "admin_laptop", "LAN / Tailscale", "VLAN 10", CYAN, 0.0),
+        ("desk_switch", "admin_laptop", admin_link_label.as_str(), "VLAN 10", CYAN, 0.0),
         ("desk_switch", "win11_vm", "DHCP · .10.10", "VLAN 10", CYAN, 0.0),
         ("desk_switch", "cisco_ap", "Ethernet -> WiFi AP", "WIFI", CYAN, 0.0),
     ];
@@ -424,7 +448,13 @@ pub fn draw_lab_topology_tab(
                 let resp = ui.interact(*rect, ui.id().with(*id), Sense::click());
                 if resp.clicked() {
                     view.selected_node_id = node.id.clone();
-                    view.custom_ping_host = node.ip.clone();
+                    view.custom_ping_host = node
+                        .ip
+                        .split(" · ")
+                        .next()
+                        .unwrap_or(&node.ip)
+                        .trim()
+                        .to_string();
                     view.action_feedback = None;
                 }
 

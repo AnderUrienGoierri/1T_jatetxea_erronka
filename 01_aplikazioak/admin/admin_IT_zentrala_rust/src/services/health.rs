@@ -6,15 +6,19 @@ use tokio::time::timeout;
 
 const PROBE_TIMEOUT_MS: u64 = 800;
 
-pub async fn probe_port(mut target: PortStatus) -> PortStatus {
+pub async fn probe_port(mut target: PortStatus, school_net_reachable: bool) -> PortStatus {
     let mut found = false;
     for ep in &target.candidates {
+        if !school_net_reachable && ep.host.starts_with("192.168.") {
+            continue;
+        }
         let addr = format!("{}:{}", ep.host, ep.port);
         let started = Instant::now();
         if let Ok(Ok(_stream)) = timeout(Duration::from_millis(PROBE_TIMEOUT_MS), TcpStream::connect(&addr)).await {
             target.host = ep.host.clone();
             target.port = ep.port;
             target.layer = ep.layer.clone();
+            target.location = ep.location.clone();
             target.web_url = ep.web_url.clone();
             target.online = true;
             target.latency_ms = Some(started.elapsed().as_millis() as u64);
@@ -24,6 +28,13 @@ pub async fn probe_port(mut target: PortStatus) -> PortStatus {
     }
 
     if !found {
+        if let Some(first) = target.candidates.first() {
+            target.host = first.host.clone();
+            target.port = first.port;
+            target.layer = first.layer.clone();
+            target.location = first.location.clone();
+            target.web_url = first.web_url.clone();
+        }
         target.online = false;
         target.latency_ms = None;
     }
@@ -33,16 +44,21 @@ pub async fn probe_port(mut target: PortStatus) -> PortStatus {
 }
 
 pub async fn refresh_all_ports(state: SharedState) {
-    let snapshot: Vec<PortStatus> = {
+    let (snapshot, school_net_reachable) = {
         match state.read() {
-            Ok(guard) => guard.ports.clone(),
+            Ok(guard) => {
+                let reachable = guard.via_tailscale
+                    || guard.tailscale_ip.is_some()
+                    || !guard.local_lab_ips.is_empty();
+                (guard.ports.clone(), reachable)
+            }
             Err(_) => return,
         }
     };
 
     let mut handles = Vec::with_capacity(snapshot.len());
     for target in snapshot {
-        handles.push(tokio::spawn(probe_port(target)));
+        handles.push(tokio::spawn(probe_port(target, school_net_reachable)));
     }
 
     let mut updated = Vec::with_capacity(handles.len());

@@ -16,6 +16,7 @@ pub struct PortEndpoint {
     pub host: String,
     pub port: u16,
     pub layer: String,
+    pub location: String,
     pub web_url: Option<String>,
 }
 
@@ -26,6 +27,7 @@ pub struct PortStatus {
     pub host: String,
     pub port: u16,
     pub layer: String,
+    pub location: String,
     pub vlan: String,
     pub web_url: Option<String>,
     pub online: bool,
@@ -181,6 +183,8 @@ pub struct AppState {
     pub lab_last_scan: String,
     pub lab_ping_output: String,
     pub tailscale_ip: Option<String>,
+    pub local_lab_ips: Vec<String>,
+    pub via_tailscale: bool,
     pub api_monitor: ApiMonitorState,
 }
 
@@ -230,6 +234,8 @@ impl AppState {
             lab_last_scan: "--:--:--".into(),
             lab_ping_output: String::new(),
             tailscale_ip: None,
+            local_lab_ips: Vec::new(),
+            via_tailscale: false,
             api_monitor: ApiMonitorState {
                 selected_target: "Auto".into(),
                 source_mode: "Egiaztatzen...".into(),
@@ -291,11 +297,12 @@ pub fn new_shared_state() -> SharedState {
 }
 
 pub fn default_port_targets() -> Vec<PortStatus> {
-    fn ep(host: &str, port: u16, layer: &str, url: Option<&str>) -> PortEndpoint {
+    fn ep(host: &str, port: u16, layer: &str, location: &str, url: Option<&str>) -> PortEndpoint {
         PortEndpoint {
             host: host.into(),
             port,
             layer: layer.into(),
+            location: location.into(),
             web_url: url.map(String::from),
         }
     }
@@ -306,8 +313,8 @@ pub fn default_port_targets() -> Vec<PortStatus> {
             "Admin IT Zentrala",
             "VLAN 10",
             vec![
-                ep("127.0.0.1", 5000, "Ostalaria (.NET)", Some("http://localhost:5000")),
-                ep("127.0.0.1", 5001, "Ostalaria (Rust)", Some("http://localhost:5001")),
+                ep("127.0.0.1", 5001, "Ostalaria (Rust)", "Admin Portatila", Some("http://localhost:5001")),
+                ep("127.0.0.1", 5000, "Ostalaria (.NET)", "Admin Portatila", Some("http://localhost:5000")),
             ],
         ),
         (
@@ -315,8 +322,8 @@ pub fn default_port_targets() -> Vec<PortStatus> {
             "Backend REST API (.NET 10)",
             "VLAN 20",
             vec![
-                ep("127.0.0.1", 5050, "Docker", Some("http://localhost:5050/swagger")),
-                ep("192.168.20.5", 5050, "Eskola (DMZ)", Some("http://192.168.20.5:5050/swagger")),
+                ep("192.168.20.5", 5050, "Eskola (DMZ)", "Ubuntu DMZ", Some("http://192.168.20.5:5050/swagger")),
+                ep("127.0.0.1", 5050, "Docker", "Docker (Lokala)", Some("http://localhost:5050/swagger")),
             ],
         ),
         (
@@ -324,8 +331,8 @@ pub fn default_port_targets() -> Vec<PortStatus> {
             "MySQL 8 (jatetxea_db)",
             "VLAN 10",
             vec![
-                ep("127.0.0.1", 3308, "Docker", None),
-                ep("192.168.10.5", 3306, "Eskola (WinSrv)", None),
+                ep("192.168.10.5", 3306, "Eskola (WinSrv)", "Windows Server 2025", None),
+                ep("127.0.0.1", 3308, "Docker", "Docker (Lokala)", None),
             ],
         ),
         (
@@ -333,8 +340,8 @@ pub fn default_port_targets() -> Vec<PortStatus> {
             "Web Publikoa (PHP / Apache)",
             "VLAN 20",
             vec![
-                ep("127.0.0.1", 8085, "Docker", Some("http://localhost:8085")),
-                ep("192.168.20.5", 80, "Eskola (DMZ)", Some("http://192.168.20.5/")),
+                ep("192.168.20.5", 80, "Eskola (DMZ)", "Ubuntu DMZ", Some("http://192.168.20.5/")),
+                ep("127.0.0.1", 8085, "Docker", "Docker (Lokala)", Some("http://localhost:8085")),
             ],
         ),
         (
@@ -342,23 +349,23 @@ pub fn default_port_targets() -> Vec<PortStatus> {
             "TCP Txat Zerbitzaria",
             "VLAN 20",
             vec![
-                ep("127.0.0.1", 3001, "Docker", None),
-                ep("192.168.20.5", 5555, "Eskola (DMZ)", None),
+                ep("192.168.20.5", 5555, "Eskola (DMZ)", "Ubuntu DMZ", None),
+                ep("127.0.0.1", 3001, "Docker", "Docker (Lokala)", None),
             ],
         ),
         (
             "kds_tv",
             "Sukaldea KDS TV Web",
             "VLAN 10",
-            vec![ep("127.0.0.1", 8086, "Docker", Some("http://localhost:8086"))],
+            vec![ep("127.0.0.1", 8086, "Docker", "Docker (Lokala)", Some("http://localhost:8086"))],
         ),
         (
             "odoo_erp",
             "Odoo 17 HR ERP",
             "VLAN 20",
             vec![
-                ep("127.0.0.1", 8070, "Docker", Some("http://localhost:8070")),
-                ep("192.168.20.5", 8069, "Eskola (DMZ)", Some("http://192.168.20.5:8069/")),
+                ep("192.168.20.5", 8069, "Eskola (DMZ)", "Ubuntu DMZ", Some("http://192.168.20.5:8069/")),
+                ep("127.0.0.1", 8070, "Docker", "Docker (Lokala)", Some("http://localhost:8070")),
             ],
         ),
         (
@@ -366,8 +373,8 @@ pub fn default_port_targets() -> Vec<PortStatus> {
             "phpMyAdmin (MySQL UI)",
             "VLAN 20",
             vec![
-                ep("127.0.0.1", 8081, "Docker", Some("http://localhost:8081")),
-                ep("192.168.20.5", 8081, "Eskola (DMZ)", Some("http://192.168.20.5:8081/")),
+                ep("192.168.20.5", 8081, "Eskola (DMZ)", "Ubuntu DMZ", Some("http://192.168.20.5:8081/")),
+                ep("127.0.0.1", 8081, "Docker", "Docker (Lokala)", Some("http://localhost:8081")),
             ],
         ),
         (
@@ -375,8 +382,8 @@ pub fn default_port_targets() -> Vec<PortStatus> {
             "Adminer (PostgreSQL UI)",
             "VLAN 20",
             vec![
-                ep("127.0.0.1", 8082, "Docker", Some("http://localhost:8082")),
-                ep("192.168.20.5", 8082, "Eskola (DMZ)", Some("http://192.168.20.5:8082/")),
+                ep("192.168.20.5", 8082, "Eskola (DMZ)", "Ubuntu DMZ", Some("http://192.168.20.5:8082/")),
+                ep("127.0.0.1", 8082, "Docker", "Docker (Lokala)", Some("http://localhost:8082")),
             ],
         ),
         (
@@ -384,8 +391,8 @@ pub fn default_port_targets() -> Vec<PortStatus> {
             "OPNsense WebGUI",
             "VLAN 10",
             vec![
-                ep("127.0.0.1", 8443, "VirtualBox", Some("https://127.0.0.1:8443")),
-                ep("192.168.10.1", 443, "Eskola (FW)", Some("https://192.168.10.1")),
+                ep("192.168.10.1", 443, "Eskola (FW)", "OPNsense Firewall", Some("https://192.168.10.1")),
+                ep("127.0.0.1", 8443, "VirtualBox", "VirtualBox (NAT)", Some("https://127.0.0.1:8443")),
             ],
         ),
         (
@@ -393,8 +400,8 @@ pub fn default_port_targets() -> Vec<PortStatus> {
             "Windows Server 2025 RDP",
             "VLAN 10",
             vec![
-                ep("127.0.0.1", 3391, "VirtualBox", None),
-                ep("192.168.10.5", 3389, "Eskola (WinSrv)", None),
+                ep("192.168.10.5", 3389, "Eskola (WinSrv)", "Windows Server 2025", None),
+                ep("127.0.0.1", 3391, "VirtualBox", "VirtualBox (NAT)", None),
             ],
         ),
         (
@@ -402,9 +409,9 @@ pub fn default_port_targets() -> Vec<PortStatus> {
             "Windows 11 Pro VM (SSH/RDP)",
             "VLAN 10",
             vec![
-                ep("127.0.0.1", 2222, "VirtualBox", None),
-                ep("127.0.0.1", 3392, "VirtualBox", None),
-                ep("192.168.10.10", 3389, "LAN (DHCP)", None),
+                ep("192.168.10.10", 3389, "LAN (DHCP)", "Windows 11 Pro VM", None),
+                ep("127.0.0.1", 2222, "VirtualBox", "VirtualBox (NAT)", None),
+                ep("127.0.0.1", 3392, "VirtualBox", "VirtualBox (NAT)", None),
             ],
         ),
     ];
@@ -419,6 +426,7 @@ pub fn default_port_targets() -> Vec<PortStatus> {
                 host: first.host,
                 port: first.port,
                 layer: first.layer,
+                location: first.location,
                 vlan: vlan.into(),
                 web_url: first.web_url,
                 online: false,
