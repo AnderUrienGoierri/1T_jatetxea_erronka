@@ -122,10 +122,10 @@ Xehetasun osoak [ActiveDirectory_Windows11Pro_konfigurazioa.md](./ActiveDirector
 | Checklistaren puntua | Egoera | Oharrak |
 |---|---|---|
 | Langile mota bakoitzarentzako VLAN bereizia | **Egiaztatua (LAN/DMZ/WAN fisikoan + VMn 802.1Q)** | VM lokalean lau 802.1Q VLAN sortu eta probatu dira; 2104 gelako azpiegitura fisikoan LAN (`VLAN 10`), DMZ (`VLAN 20`) eta WAN (`VLAN 30`) bereizita daude ([sistema fisikoaren azterketa](./Checklist_zibersegurtasuna_sistema_fisikoa_azterketa.md)). |
-| Mahai gaineko switch bakoitzetik zerbitzarietarako eta Interneterako konexioa | **Egiaztatua (Gelan)** | Mahai gaineko switch-eko LAN (`192.168.10.32`) eta DMZ (`192.168.20.27`) ataketatik zerbitzarietara (`192.168.10.5`, `192.168.20.10`) eta Internetera (`8.8.8.8`) konexioa egiaztatuta. |
+| Mahai gaineko switch bakoitzetik zerbitzarietarako eta Interneterako konexioa | **Egiaztatua (Gelan)** | Mahai gaineko switch-eko LAN (`192.168.10.30`) eta DMZ (`192.168.20.21`) ataketatik zerbitzarietara (`192.168.10.5`, `192.168.20.5`) eta Internetera (`8.8.8.8`) konexioa egiaztatuta (2026-12-09). |
 | OPNsense PC-zerbitzarian muntatuta, LAN/WAN oinarrizko konfigurazioarekin | **Egiaztatua (Gelan)** | Gelako `OPNsense 25.7` (`re0` LAN `192.168.10.1`, `re1` OPT1 `192.168.20.1`, `re2` WAN `192.168.115.159`) martxan eta bideratzen. |
-| Windows Server 2025 gelan, Internet eta Escritorio virtual sarbidearekin | **Egiaztatua (Gelan)** | `WIN-U1CN1H8S33S` (`192.168.10.5`) aktibo, AD (`jatetxea.local`), DHCP, DNS, MySQL eta RDP (`3389`) sarbidearekin. |
-| Ubuntu zerbitzaria gelan, Internet eta SSH sarbidearekin | **Egiaztatua (Gelan)** | `1taldea-dmz` (`192.168.20.10`) aktibo, SSH (`22`) sarbidearekin, Web/API martxan eta Interneterako irteerarekin. |
+| Windows Server 2025 gelan, Internet eta Escritorio virtual sarbidearekin | **Egiaztatua (Gelan)** | `WIN-U1CN1H8S33S` (`192.168.10.5`) aktibo, AD (`jatetxea.local`), DHCP, DNS, MySQL, Internet (`192.168.10.1` bidez) eta RDP (`3389`) sarbidearekin. |
+| Ubuntu zerbitzaria gelan, Internet eta SSH sarbidearekin | **Egiaztatua (Gelan)** | `1taldea-dmz` (`192.168.20.5`) aktibo, SSH (`22`) sarbidearekin, Web (`:80`)/API (`:5050`) martxan eta Interneterako irteerarekin (`192.168.20.1` bidez). |
 
 ### 2. Zerbitzarien azpiegitura — MiniPCa eta VirtualBox
 
