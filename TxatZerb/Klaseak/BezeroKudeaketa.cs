@@ -141,7 +141,16 @@ namespace _2MG3_1Erronka_TxatZerbitzaria.Klaseak
             {
                 bezeroa.ErabiltzaileIzena = izena;
 
-                Console.WriteLine("Saioa hasita: " + izena);
+                bezeroa.Rola = balioak.TryGetValue(
+                    "rola", out string rolaEskatua)
+                    ? rolaEskatua.Trim()
+                    : "";
+
+                Console.WriteLine(
+                    "Saioa hasita: " + izena
+                    + (bezeroa.Rola.Length > 0
+                        ? " (rola: " + bezeroa.Rola + ")"
+                        : ""));
 
                 edukia["ondo"] = "bai";
                 edukia["erabiltzailea"] = izena;
@@ -156,6 +165,25 @@ namespace _2MG3_1Erronka_TxatZerbitzaria.Klaseak
 
             if (ondoZabaldu)
             {
+                // Bezeroari bere txatpribatuen zerrenda bidaltzen (jarduera
+                // berritik zaharrera), bezeroak azken saiotako txatak
+                // bere berriro ireki ditzan.
+                var txatZerrenda = kudeatzailea.TxatPribatuakAzkenean(izena);
+
+                if (txatZerrenda.Count > 0)
+                {
+                    var zerrendaBalioak = new Dictionary<string, string>
+                    {
+                        { "mota", "TXAT_ZERRENDA" },
+                        { "zerrenda", string.Join(";", txatZerrenda) }
+                    };
+
+                    byte[] zerrendaDatuak = Encoding.UTF8.GetBytes(
+                        Protokoloa.KodetuBalioak(zerrendaBalioak));
+
+                    bezeroa.Bidali(new Mezua(Protokoloa.CONTROL, zerrendaDatuak));
+                }
+
                 kudeatzailea.ZerrendaBidali();
             }
         }
@@ -289,18 +317,25 @@ namespace _2MG3_1Erronka_TxatZerbitzaria.Klaseak
                     "formatua", out string f) ? f : "";
                 string iraupena = balioak.TryGetValue(
                     "iraupena", out string i) ? i : "";
+                string izena = balioak.TryGetValue(
+                    "izena", out string iz) ? iz : "";
 
                 Console.WriteLine(
                     igorlea + " -> " + txatId + ": " + mota
                     + " (" + mezua.Edukia.Length + " bytes)");
 
+                // Historia-lerroan fitxategiaren izena gorde (testu eremuan)
                 kudeatzailea.HistoriaGorde(
-                    txatId, mota, igorlea, "", "", iraupena);
+                    txatId, mota, igorlea, izena, "", iraupena);
             }
 
             if (BezeroKudeatzailea.TALDEA.Equals(
-                    txatId, StringComparison.OrdinalIgnoreCase))
+                    txatId, StringComparison.OrdinalIgnoreCase)
+                    || txatId.StartsWith("GRUPO_",
+                        StringComparison.OrdinalIgnoreCase))
             {
+                // TALDEA eta GRUPO_<ROL>: taldeko mezuak, denek ikusi
+                // ditzaten (baimen-murrizketarik gabe).
                 kudeatzailea.BidaliDenei(bidaltzeko, bezeroa);
             }
             else if (txatId.StartsWith(BezeroKudeatzailea.PZ))

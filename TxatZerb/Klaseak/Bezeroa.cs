@@ -11,6 +11,7 @@ namespace _2MG3_1Erronka_TxatZerbitzaria.Klaseak
         public NetworkStream Stream { get; }
 
         public volatile string ErabiltzaileIzena = "";
+        public volatile string Rola = "";     // SAIOA mezuan bidaltzen du bezeroak (API-ko Rola zutabea)
 
         private readonly object blokeoa = new object();
 

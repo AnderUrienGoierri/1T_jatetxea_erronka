@@ -77,6 +77,35 @@ namespace _2MG3_1Erronka_TxatZerbitzaria.Klaseak
             BidaliHautatuei(mezua, igorlea, null);
         }
 
+        /// <summary>
+        /// Langile jakinak parte hartzen duen txatpribatuen zerrenda,
+        /// jarduera hobearen arabera ordenatuta (berriena lehenengo).
+        /// Historia sarrera-ordenean gordetzen denez, azken sarreraren
+        /// indizeak erabiltzen luzatze-data bezala.
+        /// </summary>
+        public List<string> TxatPribatuakAzkenean(string izena)
+        {
+            var zerrenda = new List<(string txatId, int indizea)>();
+
+            lock (historia)
+            {
+                foreach (var pare in historia)
+                {
+                    if (pare.Key.StartsWith(PZ,
+                            StringComparison.OrdinalIgnoreCase)
+                            && PzHelburuak(pare.Key).Contains(izena))
+                    {
+                        zerrenda.Add((pare.Key, pare.Value.Count));
+                    }
+                }
+            }
+
+            return zerrenda
+                .OrderByDescending(x => x.indizea)
+                .Select(x => x.txatId)
+                .ToList();
+        }
+
         public void ZerrendaBidali()
         {
             var balioak = new Dictionary<string, string>
