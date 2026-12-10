@@ -11,7 +11,7 @@ Dokumentu honek **1T Jatetxea Erronkako** laborategi fisikoan mahai gaineko **Ci
 | **Eredua**                               | Cisco SG200-50 (_50-Port Gigabit Smart Switch_)                                                    |
 | **Ostalari-izena (`sysName`)**           | `switch0249ea`                                                                                     |
 | **MAC Helbidea**                         | `bc-f1-f2-02-49-ea`                                                                                |
-| **Kudeaketa IPa (VLAN 1)**               | `http://192.168.1.254` (`TCP 80 / 443`)                                                            |
+| **Kudeaketa IPa (VLAN 1)**               | `http://192.168.1.253` (`TCP 80 / 443`)                                                            |
 | **Kudeaketa Interfazea**                 | WebGUI soilik (ez du SSH/Telnet CLIrik)                                                            |
 | **Erabiltzailea**                        | `cisco`                                                                                            |
 | **Pasahitza**                            | `Pvlbtnse1`                                                                                        |
