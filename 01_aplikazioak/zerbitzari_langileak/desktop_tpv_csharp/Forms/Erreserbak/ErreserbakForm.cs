@@ -60,7 +60,7 @@ public partial class ErreserbakForm : BaseTpvForm
         pnlSelectedDayHeader.BackColor = Theme.MarbleWhite;
         Theme.StyleButton(btnAtzera, Theme.StoneMist, Theme.EspressoInk, Theme.WarmTaupe, radius: 10, fontSize: 9.5f);
         Theme.StyleButton(btnFreskatu, Theme.StoneMist, Theme.EspressoInk, Theme.WarmTaupe, radius: 10, fontSize: 9.5f);
-        Theme.StyleButton(btnBerriaTop, Theme.ChiantiPrimary, Theme.MarbleWhite, null, radius: 10, fontSize: 9.5f);
+        Theme.StyleButton(btnBerriaTop, Theme.StoneMist, Theme.EspressoInk, Theme.WarmTaupe, radius: 10, fontSize: 9.5f);
         Theme.StyleButton(btnEgunekoErreserba, Theme.ChiantiPrimary, Theme.MarbleWhite, null, radius: 10, fontSize: 9.5f);
         pnlHeader.AutoSize = true;
         pnlHeader.AutoSizeMode = AutoSizeMode.GrowAndShrink;

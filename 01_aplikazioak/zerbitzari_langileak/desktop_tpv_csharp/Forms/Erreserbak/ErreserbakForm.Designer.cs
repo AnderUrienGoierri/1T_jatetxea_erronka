@@ -162,12 +162,12 @@ partial class ErreserbakForm
         // 
         // btnBerriaTop
         // 
-        btnBerriaTop.BackColor = Color.FromArgb(22, 163, 74);
+        btnBerriaTop.BackColor = Color.FromArgb(241, 245, 249);
         btnBerriaTop.Cursor = Cursors.Hand;
-        btnBerriaTop.FlatAppearance.BorderSize = 0;
+        btnBerriaTop.FlatAppearance.BorderColor = Color.FromArgb(203, 213, 225);
         btnBerriaTop.FlatStyle = FlatStyle.Flat;
-        btnBerriaTop.Font = new Font("Segoe UI", 10F, FontStyle.Bold);
-        btnBerriaTop.ForeColor = Color.White;
+        btnBerriaTop.Font = new Font("Segoe UI", 9.5F, FontStyle.Bold);
+        btnBerriaTop.ForeColor = Color.FromArgb(51, 65, 85);
         btnBerriaTop.Margin = new Padding(0, 4, 0, 4);
         btnBerriaTop.Name = "btnBerriaTop";
         btnBerriaTop.Size = new Size(186, 40);
