@@ -24,6 +24,7 @@ public partial class LoginForm : BaseTpvForm
     private string _pin = string.Empty;
     private bool _apiKonektatuta = false;
     private bool _kargatzenAriDa = false;
+    private bool _loginEgiaztatzenAriDa = false;
 
     // UI osagai dinamikoak konexio egoerarako
     private readonly TableLayoutPanel _pnlOfflineNotice;
@@ -264,26 +265,12 @@ public partial class LoginForm : BaseTpvForm
         lblStatus.BackColor = Theme.MarbleWhite;
         Theme.StyleButton(_btnTopFreskatu, Theme.StoneMist, Theme.EspressoInk, Theme.WarmTaupe, radius: 10, fontSize: 9f);
         Theme.StyleButton(_btnOfflineRetry, Theme.DangerBg, Theme.Danger, Theme.DangerBorder, radius: 10, fontSize: 9.5f);
-        Theme.StyleButton(btnLogin, Theme.ChiantiPrimary, Theme.MarbleWhite, null, radius: 12, fontSize: 11.5f);
 
         // PIN borobilak margotu
         SetupPinDotsPaint();
 
         // Teklatuko botoiak lotu
         LotuTeklatuBotoiak();
-
-        // Botoi nagusia: konektatuta badago Login egin, deskonektatuta badago berriz konektatu
-        btnLogin.Click += async (s, e) =>
-        {
-            if (!_apiKonektatuta)
-            {
-                await SaiatuKonektatzenAsync(eskuz: true);
-            }
-            else
-            {
-                await LoginExekutatuAsync();
-            }
-        };
 
         lblStatus.Cursor = Cursors.Hand;
         lblStatus.Click += async (s, e) =>
@@ -317,19 +304,19 @@ public partial class LoginForm : BaseTpvForm
             }
             else if (e.KeyCode >= Keys.D0 && e.KeyCode <= Keys.D9)
             {
-                KeypadBotoiaKlikatua((e.KeyCode - Keys.D0).ToString());
+                await KeypadBotoiaKlikatuaAsync((e.KeyCode - Keys.D0).ToString());
             }
             else if (e.KeyCode >= Keys.NumPad0 && e.KeyCode <= Keys.NumPad9)
             {
-                KeypadBotoiaKlikatua((e.KeyCode - Keys.NumPad0).ToString());
+                await KeypadBotoiaKlikatuaAsync((e.KeyCode - Keys.NumPad0).ToString());
             }
             else if (e.KeyCode == Keys.Back)
             {
-                KeypadBotoiaKlikatua("←");
+                await KeypadBotoiaKlikatuaAsync("←");
             }
             else if (e.KeyCode == Keys.Escape)
             {
-                KeypadBotoiaKlikatua("Clear");
+                await KeypadBotoiaKlikatuaAsync("Clear");
             }
         };
 
@@ -403,18 +390,18 @@ public partial class LoginForm : BaseTpvForm
 
     private void LotuTeklatuBotoiak()
     {
-        btnKey1.Click += (s, e) => KeypadBotoiaKlikatua("1");
-        btnKey2.Click += (s, e) => KeypadBotoiaKlikatua("2");
-        btnKey3.Click += (s, e) => KeypadBotoiaKlikatua("3");
-        btnKey4.Click += (s, e) => KeypadBotoiaKlikatua("4");
-        btnKey5.Click += (s, e) => KeypadBotoiaKlikatua("5");
-        btnKey6.Click += (s, e) => KeypadBotoiaKlikatua("6");
-        btnKey7.Click += (s, e) => KeypadBotoiaKlikatua("7");
-        btnKey8.Click += (s, e) => KeypadBotoiaKlikatua("8");
-        btnKey9.Click += (s, e) => KeypadBotoiaKlikatua("9");
-        btnKey0.Click += (s, e) => KeypadBotoiaKlikatua("0");
-        btnKeyClear.Click += (s, e) => KeypadBotoiaKlikatua("Clear");
-        btnKeyBack.Click += (s, e) => KeypadBotoiaKlikatua("←");
+        btnKey1.Click += async (s, e) => await KeypadBotoiaKlikatuaAsync("1");
+        btnKey2.Click += async (s, e) => await KeypadBotoiaKlikatuaAsync("2");
+        btnKey3.Click += async (s, e) => await KeypadBotoiaKlikatuaAsync("3");
+        btnKey4.Click += async (s, e) => await KeypadBotoiaKlikatuaAsync("4");
+        btnKey5.Click += async (s, e) => await KeypadBotoiaKlikatuaAsync("5");
+        btnKey6.Click += async (s, e) => await KeypadBotoiaKlikatuaAsync("6");
+        btnKey7.Click += async (s, e) => await KeypadBotoiaKlikatuaAsync("7");
+        btnKey8.Click += async (s, e) => await KeypadBotoiaKlikatuaAsync("8");
+        btnKey9.Click += async (s, e) => await KeypadBotoiaKlikatuaAsync("9");
+        btnKey0.Click += async (s, e) => await KeypadBotoiaKlikatuaAsync("0");
+        btnKeyClear.Click += async (s, e) => await KeypadBotoiaKlikatuaAsync("Clear");
+        btnKeyBack.Click += async (s, e) => await KeypadBotoiaKlikatuaAsync("←");
     }
 
     private void OnAvatarsMouseWheel(object? sender, MouseEventArgs e)
@@ -650,6 +637,8 @@ public partial class LoginForm : BaseTpvForm
 
     private void HautatuLangilea(LangileaDto langilea)
     {
+        if (_loginEgiaztatzenAriDa) return;
+
         _aukeratutakoLangilea = langilea;
         _pin = string.Empty;
         FreskatuPinDots();
@@ -682,9 +671,6 @@ public partial class LoginForm : BaseTpvForm
 
         if (eskuz)
         {
-            btnLogin.Enabled = false;
-            btnLogin.Text = "KONEXIOA EGIAZTATZEN...";
-            btnLogin.BackColor = Color.FromArgb(148, 163, 184);
             _btnOfflineRetry.Enabled = false;
             _btnOfflineRetry.Text = "Egiaztatzen...";
             _btnTopFreskatu.Enabled = false;
@@ -722,10 +708,6 @@ public partial class LoginForm : BaseTpvForm
                 lblPinTitle.Text = "API KONEXIOA BEHARREZKOA DA";
                 lblPinTitle.ForeColor = Color.FromArgb(220, 38, 38);
 
-                btnLogin.Enabled = true;
-                btnLogin.Text = "BERRIZ SAIATU (Konektatu)";
-                btnLogin.BackColor = Color.FromArgb(37, 99, 235);
-
                 _lblApiStatusText.Text = "API: Deskonektatuta";
                 _lblApiStatusText.ForeColor = Color.FromArgb(220, 38, 38);
                 _lblApiStatusDot.Invalidate();
@@ -751,10 +733,6 @@ public partial class LoginForm : BaseTpvForm
 
                 lblPinTitle.Text = "DATU-BASEAREKIN EZIN IZAN DA KONEXIOA LORTU";
                 lblPinTitle.ForeColor = Color.FromArgb(234, 88, 12);
-
-                btnLogin.Enabled = true;
-                btnLogin.Text = "BERRIZ SAIATU (Konektatu)";
-                btnLogin.BackColor = Color.FromArgb(37, 99, 235);
 
                 _lblApiStatusText.Text = "API Konektatuta | DB Deskonektatuta";
                 _lblApiStatusText.ForeColor = Color.FromArgb(234, 88, 12);
@@ -785,10 +763,6 @@ public partial class LoginForm : BaseTpvForm
                 lblPinTitle.Text = "EZ DAGO ZERBITZARIRIK";
                 lblPinTitle.ForeColor = Color.FromArgb(194, 65, 12);
 
-                btnLogin.Enabled = true;
-                btnLogin.Text = "BERRIZ SAIATU (Freskatu)";
-                btnLogin.BackColor = Color.FromArgb(37, 99, 235);
-
                 _lblApiStatusText.Text = "Daturik gabe";
                 _lblApiStatusText.ForeColor = Color.FromArgb(194, 65, 12);
                 _lblApiStatusDot.Invalidate();
@@ -805,10 +779,6 @@ public partial class LoginForm : BaseTpvForm
             lblStatus.Text = "";
             lblPinTitle.Text = "SARTU PIN ZENBAKIA";
             lblPinTitle.ForeColor = Color.FromArgb(30, 41, 59);
-
-            btnLogin.Enabled = true;
-            btnLogin.Text = "HASI SAIOA";
-            btnLogin.BackColor = Color.FromArgb(136, 19, 55);
 
             _lblApiStatusText.Text = "API: Konektatuta";
             _lblApiStatusText.ForeColor = Color.FromArgb(22, 163, 74);
@@ -839,11 +809,13 @@ public partial class LoginForm : BaseTpvForm
         await SaiatuKonektatzenAsync(eskuz: true);
     }
 
-    private void KeypadBotoiaKlikatua(string txt)
+    private async Task KeypadBotoiaKlikatuaAsync(string txt)
     {
+        if (_loginEgiaztatzenAriDa) return;
+
         if (!_apiKonektatuta || _baimendutakoLangileak.Count == 0 || _aukeratutakoLangilea == null)
         {
-            lblStatus.Text = "APIa deskonektatuta dago. Sakatu 'BERRIZ SAIATU' edo itxaron automatikoki konektatzeko.";
+            lblStatus.Text = "APIa deskonektatuta dago. Sakatu 'Berriz konektatu' edo itxaron automatikoki konektatzeko.";
             lblStatus.ForeColor = Color.FromArgb(220, 38, 38);
             return;
         }
@@ -866,6 +838,11 @@ public partial class LoginForm : BaseTpvForm
         }
 
         FreskatuPinDots();
+
+        if (_pin.Length == 4)
+        {
+            await LoginExekutatuAsync();
+        }
     }
 
     private void FreskatuPinDots()
@@ -878,6 +855,8 @@ public partial class LoginForm : BaseTpvForm
 
     private async Task LoginExekutatuAsync()
     {
+        if (_loginEgiaztatzenAriDa) return;
+
         if (!_apiKonektatuta)
         {
             await SaiatuKonektatzenAsync(eskuz: true);
@@ -891,61 +870,67 @@ public partial class LoginForm : BaseTpvForm
             return;
         }
 
-        if (string.IsNullOrWhiteSpace(_pin))
+        if (_pin.Length < 4)
         {
             lblStatus.Text = "Sartu 4 digituko PIN zenbakia.";
             lblStatus.ForeColor = Color.FromArgb(220, 38, 38);
             return;
         }
 
-        btnLogin.Enabled = false;
-        btnLogin.Text = "EGIAZTATZEN...";
+        _loginEgiaztatzenAriDa = true;
+        lblStatus.Text = "PINa egiaztatzen...";
+        lblStatus.ForeColor = Theme.WarmSlate;
 
-        var (arrakasta, mezua, langilea) = await _api.LoginAsync(_aukeratutakoLangilea.Erabiltzailea, _pin);
-
-        btnLogin.Enabled = true;
-        btnLogin.Text = "HASI SAIOA";
-
-        if (arrakasta && langilea != null)
+        try
         {
-            var sesioLangilea = _aukeratutakoLangilea ?? langilea;
-            _api.EzarriUnekoLangilea(sesioLangilea.Izena, sesioLangilea.Erabiltzailea, sesioLangilea.Rola);
-            _pin = string.Empty;
-            FreskatuPinDots();
+            var (arrakasta, mezua, langilea) = await _api.LoginAsync(_aukeratutakoLangilea.Erabiltzailea, _pin);
 
-            _autoKonexioTimer.Stop();
-
-            var formNagusia = new FormNagusia(sesioLangilea, _api);
-            Theme.PlaceOnActiveScreen(formNagusia, this);
-            formNagusia.FormClosed += async (s, e) =>
+            if (arrakasta && langilea != null)
             {
-                _api.EzarriUnekoLangilea(null, null, null);
-                Theme.PlaceOnActiveScreen(this);
-                Show();
+                var sesioLangilea = _aukeratutakoLangilea ?? langilea;
+                _api.EzarriUnekoLangilea(sesioLangilea.Izena, sesioLangilea.Erabiltzailea, sesioLangilea.Rola);
                 _pin = string.Empty;
                 FreskatuPinDots();
-                await SaiatuKonektatzenAsync(eskuz: false);
-                if (!_apiKonektatuta)
-                {
-                    _autoKonexioTimer.Start();
-                }
-            };
+                lblStatus.Text = "";
 
-            Hide();
-            formNagusia.Show();
+                _autoKonexioTimer.Stop();
+
+                var formNagusia = new FormNagusia(sesioLangilea, _api);
+                Theme.PlaceOnActiveScreen(formNagusia, this);
+                formNagusia.FormClosed += async (s, e) =>
+                {
+                    _api.EzarriUnekoLangilea(null, null, null);
+                    Theme.PlaceOnActiveScreen(this);
+                    Show();
+                    _pin = string.Empty;
+                    FreskatuPinDots();
+                    await SaiatuKonektatzenAsync(eskuz: false);
+                    if (!_apiKonektatuta)
+                    {
+                        _autoKonexioTimer.Start();
+                    }
+                };
+
+                Hide();
+                formNagusia.Show();
+            }
+            else
+            {
+                lblStatus.Text = mezua;
+                lblStatus.ForeColor = Color.FromArgb(220, 38, 38);
+                _pin = string.Empty;
+                FreskatuPinDots();
+            }
         }
-        else
+        finally
         {
-            lblStatus.Text = mezua;
-            lblStatus.ForeColor = Color.FromArgb(220, 38, 38);
-            _pin = string.Empty;
-            FreskatuPinDots();
+            _loginEgiaztatzenAriDa = false;
         }
     }
 
-    private void btnKeyClear_Click(object? sender, EventArgs e)
+    private async void btnKeyClear_Click(object? sender, EventArgs e)
     {
-        KeypadBotoiaKlikatua("X Clear");
+        await KeypadBotoiaKlikatuaAsync("X Clear");
     }
 
     private void LoginForm_Load(object? sender, EventArgs e)

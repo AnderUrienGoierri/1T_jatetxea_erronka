@@ -47,7 +47,6 @@ partial class LoginForm
         btnKey0 = new Button();
         btnKeyBack = new Button();
         lblStatus = new Label();
-        btnLogin = new Button();
         pnlTopBar.SuspendLayout();
         tblTopBar.SuspendLayout();
         pnlBrandGroup.SuspendLayout();
@@ -155,7 +154,7 @@ partial class LoginForm
         pnlCard.Margin = new Padding(0);
         pnlCard.Name = "pnlCard";
         pnlCard.Padding = new Padding(24, 16, 24, 16);
-        pnlCard.Size = new Size(540, 620);
+        pnlCard.Size = new Size(540, 562);
         pnlCard.TabIndex = 0;
         // 
         // tblCard
@@ -168,17 +167,15 @@ partial class LoginForm
         tblCard.Controls.Add(pnlPinDots, 0, 3);
         tblCard.Controls.Add(pnlKeypad, 0, 4);
         tblCard.Controls.Add(lblStatus, 0, 5);
-        tblCard.Controls.Add(btnLogin, 0, 6);
         tblCard.Dock = DockStyle.Fill;
         tblCard.Name = "tblCard";
-        tblCard.RowCount = 7;
+        tblCard.RowCount = 6;
         tblCard.RowStyles.Add(new RowStyle(SizeType.Absolute, 118F));
         tblCard.RowStyles.Add(new RowStyle(SizeType.Absolute, 12F));
         tblCard.RowStyles.Add(new RowStyle(SizeType.Absolute, 34F));
         tblCard.RowStyles.Add(new RowStyle(SizeType.Absolute, 36F));
         tblCard.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
         tblCard.RowStyles.Add(new RowStyle(SizeType.Absolute, 42F));
-        tblCard.RowStyles.Add(new RowStyle(SizeType.Absolute, 58F));
         tblCard.TabIndex = 0;
         // 
         // pnlAvatarHost
@@ -476,22 +473,6 @@ partial class LoginForm
         lblStatus.Text = "API zerbitzaria deskonektatuta dago!\nEgiaztatu martxan dagoela (http://localhost:5050)";
         lblStatus.TextAlign = ContentAlignment.MiddleCenter;
         // 
-        // btnLogin
-        // 
-        btnLogin.BackColor = Color.FromArgb(148, 163, 184);
-        btnLogin.Cursor = Cursors.Hand;
-        btnLogin.Dock = DockStyle.Fill;
-        btnLogin.Enabled = false;
-        btnLogin.FlatAppearance.BorderSize = 0;
-        btnLogin.FlatStyle = FlatStyle.Flat;
-        btnLogin.Font = new Font("Segoe UI", 14F, FontStyle.Bold);
-        btnLogin.ForeColor = Color.White;
-        btnLogin.Margin = new Padding(12, 4, 12, 0);
-        btnLogin.Name = "btnLogin";
-        btnLogin.TabIndex = 6;
-        btnLogin.Text = "API-A DESKONEKTATUTA";
-        btnLogin.UseVisualStyleBackColor = false;
-        // 
         // LoginForm
         // 
         AutoScaleDimensions = new SizeF(96F, 96F);
@@ -556,5 +537,4 @@ partial class LoginForm
     private Button btnKey0;
     private Button btnKeyBack;
     private Label lblStatus;
-    private Button btnLogin;
 }
