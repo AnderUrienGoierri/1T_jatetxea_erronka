@@ -454,6 +454,7 @@ public partial class MahaiakForm : BaseTpvForm
         _aukeratutakoEremua = gunea;
         FreskatuFitxenItxura();
         lblSectionTitle.Text = gunea.ToUpperInvariant();
+        EguneratuLaburpena();
         BistaratuMahaiak(behartuBerreraiki: true);
     }
 
@@ -539,11 +540,18 @@ public partial class MahaiakForm : BaseTpvForm
 
     private void EguneratuLaburpena()
     {
-        int guztira = _mahaiak.Count;
-        int libre = _mahaiak.Count(m => m.Egoera.Equals("Libre", StringComparison.OrdinalIgnoreCase));
-        int okupatuta = _mahaiak.Count(m => m.Egoera.Equals("Okupatuta", StringComparison.OrdinalIgnoreCase));
-        int sukaldean = _mahaiak.Count(m => m.Egoera.Equals("Eskaera bidean", StringComparison.OrdinalIgnoreCase) || m.Egoera.Equals("Sukaldean", StringComparison.OrdinalIgnoreCase));
-        int garbitzen = _mahaiak.Count(m => m.Egoera.Equals("Garbitzen", StringComparison.OrdinalIgnoreCase));
+        var ikusgai = _mahaiak.Where(m => KokapenaBatDator(m.Kokapena, _aukeratutakoEremua)).ToList();
+
+        int guztira = ikusgai.Count;
+        int libre = ikusgai.Count(m => (m.Egoera ?? "").Trim().Equals("Libre", StringComparison.OrdinalIgnoreCase));
+        int okupatuta = ikusgai.Count(m => (m.Egoera ?? "").Trim().Equals("Okupatuta", StringComparison.OrdinalIgnoreCase));
+        int sukaldean = ikusgai.Count(m =>
+        {
+            var egoera = (m.Egoera ?? "").Trim();
+            return egoera.Equals("Eskaera bidean", StringComparison.OrdinalIgnoreCase) ||
+                   egoera.Equals("Sukaldean", StringComparison.OrdinalIgnoreCase);
+        });
+        int garbitzen = ikusgai.Count(m => (m.Egoera ?? "").Trim().Equals("Garbitzen", StringComparison.OrdinalIgnoreCase));
 
         string laburpena = sukaldean > 0
             ? $"Guztira: {guztira} · Libre: {libre} · Okupatuta: {okupatuta} · Sukaldean: {sukaldean} · Garbitzen: {garbitzen}"
@@ -560,10 +568,11 @@ public partial class MahaiakForm : BaseTpvForm
         if (string.IsNullOrWhiteSpace(tabIzena) || tabIzena.Equals("Guztiak", StringComparison.OrdinalIgnoreCase))
             return true;
 
+        var kokapena = mahaiaKokapena ?? string.Empty;
         if (tabIzena.Contains("Jangela") || tabIzena.Contains("Jantoki"))
-            return mahaiaKokapena.Contains("Jangela") || mahaiaKokapena.Contains("Jantoki");
+            return kokapena.Contains("Jangela") || kokapena.Contains("Jantoki");
 
-        return mahaiaKokapena.Equals(tabIzena, StringComparison.OrdinalIgnoreCase);
+        return kokapena.Equals(tabIzena, StringComparison.OrdinalIgnoreCase);
     }
 
     private void BistaratuMahaiak(bool behartuBerreraiki = false)
