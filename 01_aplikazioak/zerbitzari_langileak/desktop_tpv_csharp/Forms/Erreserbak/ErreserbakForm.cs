@@ -58,12 +58,17 @@ public partial class ErreserbakForm : BaseTpvForm
         pnlLeftCalendar.BackColor = Theme.MarbleWhite;
         _pnlRightDetails.BackColor = Theme.WarmLinen;
         pnlSelectedDayHeader.BackColor = Theme.MarbleWhite;
+        Theme.StyleButton(btnAtzera, Theme.StoneMist, Theme.EspressoInk, Theme.WarmTaupe, radius: 10, fontSize: 9.5f);
         Theme.StyleButton(btnFreskatu, Theme.StoneMist, Theme.EspressoInk, Theme.WarmTaupe, radius: 10, fontSize: 9.5f);
         Theme.StyleButton(btnBerriaTop, Theme.ChiantiPrimary, Theme.MarbleWhite, null, radius: 10, fontSize: 9.5f);
         Theme.StyleButton(btnEgunekoErreserba, Theme.ChiantiPrimary, Theme.MarbleWhite, null, radius: 10, fontSize: 9.5f);
         pnlHeader.AutoSize = true;
         pnlHeader.AutoSizeMode = AutoSizeMode.GrowAndShrink;
         pnlHeader.MinimumSize = new Size(0, 88);
+        btnAtzera.AutoSize = true;
+        btnAtzera.AutoSizeMode = AutoSizeMode.GrowAndShrink;
+        btnAtzera.MinimumSize = new Size(100, 40);
+        btnAtzera.Padding = new Padding(14, 6, 14, 6);
         btnFreskatu.AutoSize = true;
         btnFreskatu.AutoSizeMode = AutoSizeMode.GrowAndShrink;
         btnFreskatu.MinimumSize = new Size(100, 40);
@@ -82,6 +87,13 @@ public partial class ErreserbakForm : BaseTpvForm
             lblSub.Text = $"Kudeatzailea: {_langilea.Izena} ({_langilea.Rola}) · Telefonoz eta Pertsonan jasotako erreserbak";
         }
 
+        btnAtzera.Click += (s, e) =>
+        {
+            if (ItzuliMahaietara != null)
+                ItzuliMahaietara();
+            else
+                Close();
+        };
         btnFreskatu.Click += async (s, e) => await KargatuErreserbakGuztiakAsync(behartu: true);
         btnBerriaTop.Click += (s, e) => IrekiErreserbaBerria(_hautatutakoData);
 

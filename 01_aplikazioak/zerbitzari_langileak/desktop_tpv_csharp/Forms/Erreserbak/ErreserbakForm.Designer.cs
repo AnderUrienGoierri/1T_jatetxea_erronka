@@ -17,6 +17,7 @@ partial class ErreserbakForm
     {
         pnlHeader = new Panel();
         tblHeader = new TableLayoutPanel();
+        btnAtzera = new Button();
         tblHeaderTitles = new TableLayoutPanel();
         lblTit = new Label();
         lblSub = new Label();
@@ -72,16 +73,34 @@ partial class ErreserbakForm
         // 
         // tblHeader
         // 
-        tblHeader.ColumnCount = 2;
+        tblHeader.ColumnCount = 3;
+        tblHeader.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
         tblHeader.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
         tblHeader.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
-        tblHeader.Controls.Add(tblHeaderTitles, 0, 0);
-        tblHeader.Controls.Add(pnlHeaderButtons, 1, 0);
+        tblHeader.Controls.Add(btnAtzera, 0, 0);
+        tblHeader.Controls.Add(tblHeaderTitles, 1, 0);
+        tblHeader.Controls.Add(pnlHeaderButtons, 2, 0);
         tblHeader.Dock = DockStyle.Fill;
         tblHeader.Name = "tblHeader";
         tblHeader.RowCount = 1;
         tblHeader.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
         tblHeader.TabIndex = 0;
+        // 
+        // btnAtzera
+        // 
+        btnAtzera.Anchor = AnchorStyles.Left;
+        btnAtzera.BackColor = Color.FromArgb(241, 245, 249);
+        btnAtzera.Cursor = Cursors.Hand;
+        btnAtzera.FlatAppearance.BorderColor = Color.FromArgb(203, 213, 225);
+        btnAtzera.FlatStyle = FlatStyle.Flat;
+        btnAtzera.Font = new Font("Segoe UI", 9.5F, FontStyle.Bold);
+        btnAtzera.ForeColor = Color.FromArgb(51, 65, 85);
+        btnAtzera.Margin = new Padding(0, 4, 16, 4);
+        btnAtzera.Name = "btnAtzera";
+        btnAtzera.Size = new Size(124, 40);
+        btnAtzera.TabIndex = 0;
+        btnAtzera.Text = "< Mahaiak";
+        btnAtzera.UseVisualStyleBackColor = false;
         // 
         // tblHeaderTitles
         // 
@@ -449,6 +468,7 @@ partial class ErreserbakForm
 
     private Panel pnlHeader;
     private TableLayoutPanel tblHeader;
+    private Button btnAtzera;
     private TableLayoutPanel tblHeaderTitles;
     private Label lblTit;
     private Label lblSub;
