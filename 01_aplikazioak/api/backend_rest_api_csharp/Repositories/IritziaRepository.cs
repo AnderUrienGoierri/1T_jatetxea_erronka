@@ -49,10 +49,34 @@ public class IritziaRepository : OinarrizkoRepository<Iritzia>
         };
     }
 
-    public async Task<IritziaDTO?> SortuAsync(IritziaSortuDto dto)
+    public async Task<(IritziaDTO? Emaitza, int StatusCode, string? Errorea)> SortuAsync(IritziaSortuDto dto)
     {
+        string tiketNorm = (dto.TiketZenbakia ?? string.Empty).Trim().ToUpperInvariant();
+        if (string.IsNullOrWhiteSpace(tiketNorm))
+            return (null, 400, "Tiket-kodea derrigorrezkoa da iritzia argitaratzeko (adib. TK-20261214-0001).");
+
         using var session = IrekiSaioa();
         using var tx = session.BeginTransaction(IsolationLevel.ReadCommitted);
+
+        // 1. Egiaztatu tiket-kodea benetan ordaindutako ordainketa bati dagokiola
+        var ordainketa = await session.Query<Ordainketa>()
+            .FirstOrDefaultAsync(o => o.TiketZenbakia == tiketNorm && o.Egoera == "Arrakastatsua");
+
+        if (ordainketa == null)
+        {
+            await RollbackSeguruaAsync(tx);
+            return (null, 400, $"'{tiketNorm}' tiket-kodea ez da baliozkoa edo ez dagokio ordaindutako eskaera bati.");
+        }
+
+        // 2. Egiaztatu tiket horrekin dagoeneko ez dela iritzirik argitaratu
+        bool badagoIritzia = await session.Query<Iritzia>()
+            .AnyAsync(i => i.TiketZenbakia == tiketNorm && !i.Ezabatua);
+
+        if (badagoIritzia)
+        {
+            await RollbackSeguruaAsync(tx);
+            return (null, 409, $"'{tiketNorm}' tiket-kodearekin dagoeneko argitaratu da iritzi bat.");
+        }
 
         Bezeroa? bezeroa = null;
         if (dto.BezeroaId.HasValue && dto.BezeroaId.Value > 0)
@@ -81,12 +105,13 @@ public class IritziaRepository : OinarrizkoRepository<Iritzia>
         if (bezeroa == null)
         {
             await RollbackSeguruaAsync(tx);
-            return null;
+            return (null, 400, "Bezeroa ezinbestekoa da (bezeroaId edo bezeroEmaila bidali behar da).");
         }
 
         var iritzia = new Iritzia
         {
             Bezeroa = bezeroa,
+            TiketZenbakia = tiketNorm,
             Balorazioa = dto.Balorazioa,
             Testua = dto.Testua,
             Aktibo = true,
@@ -97,16 +122,18 @@ public class IritziaRepository : OinarrizkoRepository<Iritzia>
         await session.SaveAsync(iritzia);
         await tx.CommitAsync();
 
-        return new IritziaDTO
+        var emaitza = new IritziaDTO
         {
             Id = iritzia.Id,
             BezeroaId = bezeroa.Id,
             BezeroIzena = bezeroa.Izena,
             BezeroEmaila = bezeroa.Emaila,
+            TiketZenbakia = iritzia.TiketZenbakia,
             Balorazioa = iritzia.Balorazioa,
             Testua = iritzia.Testua,
             SortzeData = iritzia.SortzeData.ToString("yyyy-MM-dd HH:mm:ss")
         };
+        return (emaitza, 201, null);
     }
 
     public async Task<bool> EzabatuAsync(int id, bool hard)

@@ -8,6 +8,8 @@ public class IritziaDTO
     public int BezeroaId { get; set; }
     public string BezeroIzena { get; set; } = string.Empty;
     public string BezeroEmaila { get; set; } = string.Empty;
+    public string? TiketZenbakia { get; set; }
+    public bool Egiaztatua => !string.IsNullOrWhiteSpace(TiketZenbakia);
     public int Balorazioa { get; set; }
     public string? Testua { get; set; }
     public string SortzeData { get; set; } = string.Empty;
@@ -20,6 +22,10 @@ public class IritziaSortuDto
     public string? BezeroAbizena { get; set; }
     public string? BezeroTelefonoa { get; set; }
     public string? BezeroEmaila { get; set; }
+
+    [Required(ErrorMessage = "Tiket-kodea derrigorrezkoa da iritzia egiaztatzeko.")]
+    [StringLength(50)]
+    public string TiketZenbakia { get; set; } = string.Empty;
 
     [Required]
     [Range(0, 5)]

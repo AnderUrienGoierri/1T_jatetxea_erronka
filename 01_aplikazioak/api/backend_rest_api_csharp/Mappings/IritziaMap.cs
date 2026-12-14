@@ -16,6 +16,7 @@ public class IritziaMap : ClassMap<Iritzia>
             .Not.Nullable()
             .LazyLoad();
 
+        Map(x => x.TiketZenbakia).Column("tiket_zenbakia").Length(50).Nullable().Unique();
         Map(x => x.Balorazioa).Column("balorazioa").Not.Nullable();
         Map(x => x.Testua).Column("testua").CustomSqlType("text").Nullable();
         Map(x => x.Aktibo).Column("aktibo").Not.Nullable();

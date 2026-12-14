@@ -184,7 +184,6 @@ public class OrdainketakController : BaseApiKontroladorea
                     Mota = "Salmenta",
                     Azpimota = "Sinplifikatua",
                     Kontzeptua = $"Jatetxe zerbitzua - Mahaia {mahaiZenbakia} (Eskaera #{dto.EskaeraId})",
-                    BezeroIzena = "Bezero Arrunta",
                     OinarriZergagarria = subtotal,
                     BezEhunekoa = 10.00m,
                     BezZenbatekoa = bez,
@@ -428,16 +427,41 @@ public class OrdainketakController : BaseApiKontroladorea
                 string metodoLaburpena = string.Join(" + ", sortutakoOrdainketak.Select(o => o.Mota).Distinct());
                 if (metodoLaburpena.Length > 50) metodoLaburpena = metodoLaburpena[..50];
 
+                Bezeroa? fakturaBezeroa = null;
+                if (!string.IsNullOrWhiteSpace(dto.BezeroNif) ||
+                    (!string.IsNullOrWhiteSpace(dto.BezeroIzena) && !dto.BezeroIzena.Trim().Equals("Bezero Arrunta", StringComparison.OrdinalIgnoreCase)))
+                {
+                    string? nifNorm = string.IsNullOrWhiteSpace(dto.BezeroNif) ? null : dto.BezeroNif.Trim().ToUpperInvariant();
+                    string izenaNorm = string.IsNullOrWhiteSpace(dto.BezeroIzena) ? "Bezeroa" : dto.BezeroIzena.Trim();
+
+                    if (nifNorm != null)
+                        fakturaBezeroa = await session.Query<Bezeroa>().FirstOrDefaultAsync(b => b.Nif == nifNorm && !b.Ezabatua);
+
+                    if (fakturaBezeroa == null)
+                    {
+                        fakturaBezeroa = new Bezeroa
+                        {
+                            Izena = izenaNorm.Length > 80 ? izenaNorm[..80] : izenaNorm,
+                            Abizena = "-",
+                            Nif = nifNorm,
+                            Helbidea = string.IsNullOrWhiteSpace(dto.BezeroHelbidea) ? null : dto.BezeroHelbidea.Trim(),
+                            Telefonoa = "-",
+                            Emaila = $"bezeroa_{Guid.NewGuid():N}@faktura.local",
+                            Ezabatua = false,
+                            SortzeData = orain
+                        };
+                        await session.SaveAsync(fakturaBezeroa);
+                    }
+                }
+
                 var faktura = new Faktura
                 {
                     Eskaera = eskaera,
+                    Bezeroa = fakturaBezeroa,
                     FakturaZenbakia = fakturaZenbakia,
                     Mota = "Salmenta",
                     Azpimota = string.IsNullOrWhiteSpace(dto.BezeroNif) ? "Sinplifikatua" : "Osoa",
                     Kontzeptua = $"#{dto.EskaeraId} eskaera (Mahaia {mahaiZenbakia}) — Ordainketa zatitua ({dto.Zatiak.Count} zati)",
-                    BezeroNif = dto.BezeroNif,
-                    BezeroIzena = dto.BezeroIzena,
-                    BezeroHelbidea = dto.BezeroHelbidea,
                     OinarriZergagarria = oinarriaOsoa,
                     BezEhunekoa = 10.00m,
                     BezZenbatekoa = bezOsoa,
@@ -454,13 +478,14 @@ public class OrdainketakController : BaseApiKontroladorea
                 {
                     Id = faktura.Id,
                     EskaeraId = eskaera.Id,
+                    BezeroaId = fakturaBezeroa?.Id,
                     FakturaZenbakia = faktura.FakturaZenbakia,
                     Mota = faktura.Mota,
                     Azpimota = faktura.Azpimota,
                     Kontzeptua = faktura.Kontzeptua,
-                    BezeroNif = faktura.BezeroNif,
-                    BezeroIzena = faktura.BezeroIzena,
-                    BezeroHelbidea = faktura.BezeroHelbidea,
+                    BezeroNif = fakturaBezeroa?.Nif,
+                    BezeroIzena = fakturaBezeroa?.Izena,
+                    BezeroHelbidea = fakturaBezeroa?.Helbidea,
                     OinarriZergagarria = faktura.OinarriZergagarria,
                     BezEhunekoa = faktura.BezEhunekoa,
                     BezZenbatekoa = faktura.BezZenbatekoa,

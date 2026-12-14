@@ -38,11 +38,15 @@ public class IritziakController : BaseApiKontroladorea
         if (dto.Balorazioa < 0 || dto.Balorazioa > 5)
             return BadRequestError("Balorazioak 0 eta 5 izar artean egon behar du.");
 
-        var emaitza = await _repo.SortuAsync(dto);
+        var (emaitza, statusCode, errorea) = await _repo.SortuAsync(dto);
         if (emaitza == null)
-            return BadRequestError("Bezeroa ezinbestekoa da (bezeroaId edo bezeroEmaila bidali behar da).");
+        {
+            return statusCode == 409
+                ? ConflictError(errorea ?? "Tiket-kode hori dagoeneko erabilita dago.")
+                : BadRequestError(errorea ?? "Ezin izan da iritzia balidatu.");
+        }
 
-        return CreatedResult(emaitza, 201, "Iritzia arrakastaz gorde da.");
+        return CreatedResult(emaitza, 201, "Iritzia egiaztatu eta arrakastaz gorde da.");
     }
 
     [HttpDelete("{id:int}")]
@@ -66,6 +70,7 @@ public class IritziakController : BaseApiKontroladorea
         BezeroaId = i.Bezeroa.Id,
         BezeroIzena = i.Bezeroa.Izena,
         BezeroEmaila = i.Bezeroa.Emaila,
+        TiketZenbakia = i.TiketZenbakia,
         Balorazioa = i.Balorazioa,
         Testua = i.Testua,
         SortzeData = i.SortzeData.ToString("yyyy-MM-dd HH:mm:ss")
