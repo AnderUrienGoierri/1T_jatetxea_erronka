@@ -2,7 +2,7 @@
   "info": {
     "_postman_id": "c8a2e783-f368-45e1-88c9-1a7f0e9d1234",
     "name": "1T Jatetxea REST API",
-    "description": "1T Jatetxea erronkako ASP.NET Core Web API zentralaren Postman bilduma osoa. Taula eta eragiketa guztien kontsulta eta probak biltzen ditu: Mahaiak, Lehengaiak, Platerak, Eskaerak (KDS), Erreserbak, Langileak, Bezeroak, Iritziak, Ordainketak eta Osasun egoera.",
+    "description": "1T Jatetxea erronkako ASP.NET Core Web API zentralaren Postman bilduma osoa. Taula eta eragiketa guztien kontsulta eta probak biltzen ditu: Sistema, Mahaiak, Lehengaiak, Platerak, Eskaerak (KDS), Erreserbak, Langileak (JWT), Bezeroak, Iritziak, Ordainketak, Hornitzaileak, Fakturak, Txostenak eta Barne Txata.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "item": [
@@ -91,6 +91,71 @@
               ]
             },
             "description": "Konektatuta dauden bezero eta aplikazioen egoera laburpena (Android, Web, KDS, etab.)."
+          },
+          "response": []
+        },
+        {
+          "name": "GET 04. API Logak",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "X-App-Id",
+                "value": "postman",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api-logak?limit=50",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api-logak"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "50"
+                }
+              ]
+            },
+            "description": "APIra egindako azken eskaeren erregistroa (monitore logak)."
+          },
+          "response": []
+        },
+        {
+          "name": "GET 05. Zerbitzuaren Egoera Orokorra (Service Status)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "X-App-Id",
+                "value": "postman",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/system/service-status",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "system",
+                "service-status"
+              ]
+            },
+            "description": "APIaren eta datu-basearen zerbitzu-egoera xehatua."
           },
           "response": []
         }
@@ -263,7 +328,46 @@
           "response": []
         },
         {
-          "name": "PUT 06. Mahaiaren Egoera Eguneratu",
+          "name": "PUT 06. Mahaia Eguneratu",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "X-App-Id",
+                "value": "postman",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/mahaiak/1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "mahaiak",
+                "1"
+              ]
+            },
+            "description": "Mahai baten zenbakia, edukiera eta kokapena eguneratu.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"zenbakia\": 1,\n  \"edukiera\": 4,\n  \"kokapena\": \"Jangela Nagusia\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "PUT 07. Mahaiaren Egoera Eguneratu",
           "request": {
             "method": "PUT",
             "header": [
@@ -303,7 +407,7 @@
           "response": []
         },
         {
-          "name": "DELETE 07. Mahaia Ezabatu (Soft Delete)",
+          "name": "DELETE 08. Mahaia Ezabatu (Soft Delete)",
           "request": {
             "method": "DELETE",
             "header": [
@@ -340,7 +444,7 @@
           "response": []
         },
         {
-          "name": "DELETE 08. Mahaia Behin Betiko Ezabatu (Hard Delete)",
+          "name": "DELETE 09. Mahaia Behin Betiko Ezabatu (Hard Delete)",
           "request": {
             "method": "DELETE",
             "header": [
@@ -377,7 +481,7 @@
           "response": []
         },
         {
-          "name": "PUT 09. Mahaia Berreskuratu (Restore)",
+          "name": "PUT 10. Mahaia Berreskuratu (Restore)",
           "request": {
             "method": "PUT",
             "header": [
@@ -575,7 +679,46 @@
           "response": []
         },
         {
-          "name": "POST 06. Albarana Sarrera (Stock Handitu)",
+          "name": "PUT 06. Lehengaia Eguneratu",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "X-App-Id",
+                "value": "postman",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/lehengaiak/1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "lehengaiak",
+                "1"
+              ]
+            },
+            "description": "Lehengai baten izena, unitatea, gutxieneko stocka eta kostu unitarioa eguneratu.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"izena\": \"Oliba Olio Birjina Estra\",\n  \"unitatea\": \"l\",\n  \"gutxienekoStocka\": 10.0,\n  \"kostuUnitarioa\": 8.75,\n  \"hornitzaileaId\": 1,\n  \"hornitzailea\": \"Goierri Olioak Koop.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "POST 07. Albarana Sarrera (Stock Handitu)",
           "request": {
             "method": "POST",
             "header": [
@@ -614,7 +757,7 @@
           "response": []
         },
         {
-          "name": "DELETE 07. Lehengaia Ezabatu (Soft Delete)",
+          "name": "DELETE 08. Lehengaia Ezabatu (Soft Delete)",
           "request": {
             "method": "DELETE",
             "header": [
@@ -650,7 +793,7 @@
           "response": []
         },
         {
-          "name": "DELETE 08. Lehengaia Behin Betiko Ezabatu (Hard Delete)",
+          "name": "DELETE 09. Lehengaia Behin Betiko Ezabatu (Hard Delete)",
           "request": {
             "method": "DELETE",
             "header": [
@@ -686,7 +829,7 @@
           "response": []
         },
         {
-          "name": "PUT 09. Lehengaia Berreskuratu (Restore)",
+          "name": "PUT 10. Lehengaia Berreskuratu (Restore)",
           "request": {
             "method": "PUT",
             "header": [
@@ -950,7 +1093,46 @@
           "response": []
         },
         {
-          "name": "DELETE 08. Platera Ezabatu (Soft Delete)",
+          "name": "PUT 08. Platera Eguneratu (Eskandallo barne)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "X-App-Id",
+                "value": "postman",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/platerak/1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "platerak",
+                "1"
+              ]
+            },
+            "description": "Plater baten datuak eta osagaiak (eskandalloa) eguneratu.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"izena\": \"Txuleta Eusko Label\",\n  \"deskribapena\": \"Kiloko txuleta txingarretan erreta patata frijituekin eta piperrekin\",\n  \"kategoria\": \"Bigarrena\",\n  \"prezioa\": 39.5,\n  \"alergenoak\": null,\n  \"osagaiak\": [\n    {\n      \"lehengaiaId\": 1,\n      \"kantitatea\": 1.0,\n      \"unitatea\": \"kg\"\n    },\n    {\n      \"lehengaiaId\": 2,\n      \"kantitatea\": 0.25,\n      \"unitatea\": \"kg\"\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "DELETE 09. Platera Ezabatu (Soft Delete)",
           "request": {
             "method": "DELETE",
             "header": [
@@ -986,7 +1168,7 @@
           "response": []
         },
         {
-          "name": "DELETE 09. Platera Behin Betiko Ezabatu (Hard Delete)",
+          "name": "DELETE 10. Platera Behin Betiko Ezabatu (Hard Delete)",
           "request": {
             "method": "DELETE",
             "header": [
@@ -1022,7 +1204,7 @@
           "response": []
         },
         {
-          "name": "PUT 10. Platera Berreskuratu (Restore)",
+          "name": "PUT 11. Platera Berreskuratu (Restore)",
           "request": {
             "method": "PUT",
             "header": [
@@ -1190,7 +1372,46 @@
           "response": []
         },
         {
-          "name": "POST 05. Eskaerari Plater Lerroa Gehitu",
+          "name": "POST 05. Komanda Osoa Sortu (Batch Transakzio Atomikoa)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "X-App-Id",
+                "value": "postman",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/eskaerak/komanda-osoa",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "eskaerak",
+                "komanda-osoa"
+              ]
+            },
+            "description": "Mahaian komanda ireki eta hainbat plater lerro transakzio atomiko bakarrean sortu.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"mahaiaId\": 1,\n  \"langileaId\": 1,\n  \"pertsonaKopurua\": 4,\n  \"bidaliSukaldera\": true,\n  \"lerroak\": [\n    {\n      \"plateraId\": 1,\n      \"kantitatea\": 2,\n      \"oharrak\": \"Lehenengoak batera\"\n    },\n    {\n      \"plateraId\": 2,\n      \"kantitatea\": 2,\n      \"oharrak\": \"Haragia gutxi eginda\"\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "POST 06. Eskaerari Plater Lerroa Gehitu",
           "request": {
             "method": "POST",
             "header": [
@@ -1230,7 +1451,7 @@
           "response": []
         },
         {
-          "name": "POST 06. Komanda Sukaldera Bidali (KDS)",
+          "name": "POST 07. Komanda Sukaldera Bidali (KDS)",
           "request": {
             "method": "POST",
             "header": [
@@ -1261,7 +1482,7 @@
           "response": []
         },
         {
-          "name": "PUT 07. Eskaera Orokorraren Egoera Eguneratu",
+          "name": "PUT 08. Eskaera Orokorraren Egoera Eguneratu",
           "request": {
             "method": "PUT",
             "header": [
@@ -1301,7 +1522,7 @@
           "response": []
         },
         {
-          "name": "PUT 08. Plater Lerro Zehatzaren Egoera Aldatu (KDS Ekintza)",
+          "name": "PUT 09. Plater Lerro Zehatzaren Egoera Aldatu (KDS Ekintza)",
           "request": {
             "method": "PUT",
             "header": [
@@ -1342,7 +1563,38 @@
           "response": []
         },
         {
-          "name": "DELETE 09. Eskaera Ezeztatu / Ezabatu",
+          "name": "DELETE 10. Eskaera Lerroa Ezabatu",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "X-App-Id",
+                "value": "postman",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/eskaerak/lerroak/1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "eskaerak",
+                "lerroak",
+                "1"
+              ]
+            },
+            "description": "Eskaera bateko plater lerro zehatz bat ezabatu."
+          },
+          "response": []
+        },
+        {
+          "name": "DELETE 11. Eskaera Ezeztatu / Ezabatu",
           "request": {
             "method": "DELETE",
             "header": [
@@ -1775,7 +2027,7 @@
                 "login"
               ]
             },
-            "description": "Komandera mugikorreko edo kudeaketako saio-hasiera PIN edo pasahitz bidez.",
+            "description": "Komandera mugikorreko edo kudeaketako saio-hasiera PIN edo pasahitz bidez. JWT tokena automatikoki gordetzen du {{jwtToken}} aldagaian.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"erabiltzailea\": \"maite_zerb\",\n  \"pasahitza\": \"1234\"\n}",
@@ -1786,10 +2038,66 @@
               }
             }
           },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "const token = (res && res.data && res.data.token) || (res && res.token);",
+                  "if (token) {",
+                  "    pm.environment.set('jwtToken', token);",
+                  "    console.log('JWT tokena gordeta {{jwtToken}} aldagaian.');",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET 05. Nire Profila (JWT Autentifikatua)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "X-App-Id",
+                "value": "postman",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/langileak/nire-profila",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "langileak",
+                "nire-profila"
+              ]
+            },
+            "description": "Autentifikatutako langilearen JWT tokenetik profila berreskuratu.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{jwtToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
           "response": []
         },
         {
-          "name": "POST 05. Langile Berria Sortu",
+          "name": "POST 06. Langile Berria Sortu",
           "request": {
             "method": "POST",
             "header": [
@@ -1816,13 +2124,112 @@
             "description": "Langile berri bat erregistratu sisteman.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"erabiltzailea\": \"ane_zerb\",\n  \"pasahitza\": \"1234\",\n  \"izena\": \"Ane Mendizabal\",\n  \"rola\": \"Zerbitzaria\"\n}",
+              "raw": "{\n  \"erabiltzailea\": \"ane_zerb\",\n  \"pasahitza\": \"1234\",\n  \"izena\": \"Ane\",\n  \"abizena\": \"Mendizabal\",\n  \"nanDni\": \"12345678Z\",\n  \"emaila\": \"ane.mendizabal@jatetxea.eus\",\n  \"rola\": \"Zerbitzaria\",\n  \"txataAktibo\": true\n}",
               "options": {
                 "raw": {
                   "language": "json"
                 }
               }
             }
+          },
+          "response": []
+        },
+        {
+          "name": "PUT 07. Langilea Eguneratu",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "X-App-Id",
+                "value": "postman",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/langileak/1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "langileak",
+                "1"
+              ]
+            },
+            "description": "Langile baten datuak, rola edo PINa eguneratu.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"erabiltzailea\": \"maite_zerb\",\n  \"izena\": \"Maite\",\n  \"abizena\": \"Etxebarria\",\n  \"nanDni\": \"11223344A\",\n  \"emaila\": \"maite@jatetxea.eus\",\n  \"rola\": \"Zerbitzaria\",\n  \"pasahitza\": null,\n  \"txataAktibo\": true,\n  \"aktibo\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "DELETE 08. Langilea Desgaitu",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "X-App-Id",
+                "value": "postman",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/langileak/1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "langileak",
+                "1"
+              ]
+            },
+            "description": "Langile bat desgaitu (aktibo=false, ezabatua=true)."
+          },
+          "response": []
+        },
+        {
+          "name": "POST 09. PINak BCrypt Hash-era Migratu",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "X-App-Id",
+                "value": "postman",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/langileak/migratu-hashak",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "langileak",
+                "migratu-hashak"
+              ]
+            },
+            "description": "Testu lauko pasahitz/PIN zaharrak BCrypt hash seguruetara migratu."
           },
           "response": []
         }
@@ -2208,7 +2615,46 @@
           "response": []
         },
         {
-          "name": "GET 02. Eskaeraren Ordainketa Xehetasunak Lortu",
+          "name": "POST 02. Ordainketa Zatikatu (Hainbat Metodo + Faktura)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "X-App-Id",
+                "value": "postman",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/ordainketak/zatikatu",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "ordainketak",
+                "zatikatu"
+              ]
+            },
+            "description": "Eskaera bakarra hainbat ordainketa-motatan zatitu eta salmenta-faktura automatikoki sortu transakzio bakarrean.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"eskaeraId\": 1,\n  \"langileaId\": 1,\n  \"sortuFaktura\": true,\n  \"bezeroNif\": \"12345678Z\",\n  \"bezeroIzena\": \"Ander Urien\",\n  \"bezeroHelbidea\": \"Kale Nagusia 12, Beasain\",\n  \"zatiak\": [\n    {\n      \"mota\": \"Eskudirua\",\n      \"zenbatekoa\": 20.0,\n      \"jasotakoa\": 20.0\n    },\n    {\n      \"mota\": \"Txartela\",\n      \"zenbatekoa\": 25.5,\n      \"txartelZenbakia\": \"4532XXXXXXXX1234\"\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "GET 03. Eskaeraren Ordainketa Xehetasunak Lortu",
           "request": {
             "method": "GET",
             "header": [
@@ -2239,7 +2685,7 @@
           "response": []
         },
         {
-          "name": "GET 03. Tiket Testua Inprimatzeko Lortu (ESC/POS)",
+          "name": "GET 04. Tiket Testua Inprimatzeko Lortu (ESC/POS)",
           "request": {
             "method": "GET",
             "header": [
@@ -2266,6 +2712,638 @@
               ]
             },
             "description": "Tiket fisikoa inprimagailura bidaltzeko testu-formatuan lortu."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "10. Hornitzaileak",
+      "item": [
+        {
+          "name": "GET 01. Hornitzaile Guztiak Lortu",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "X-App-Id",
+                "value": "postman",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/hornitzaileak",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "hornitzaileak"
+              ]
+            },
+            "description": "Jatetxeko hornitzaile aktibo guztien zerrenda."
+          },
+          "response": []
+        },
+        {
+          "name": "GET 02. Hornitzaile Bakarra ID bidez",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "X-App-Id",
+                "value": "postman",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/hornitzaileak/1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "hornitzaileak",
+                "1"
+              ]
+            },
+            "description": "ID zehatza duen hornitzailearen datuak."
+          },
+          "response": []
+        },
+        {
+          "name": "GET 03. Hornitzaile baten Lehengaiak",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "X-App-Id",
+                "value": "postman",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/hornitzaileak/1/lehengaiak",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "hornitzaileak",
+                "1",
+                "lehengaiak"
+              ]
+            },
+            "description": "Hornitzaile jakin batek hornitzen dituen lehengaien zerrenda."
+          },
+          "response": []
+        },
+        {
+          "name": "POST 04. Hornitzaile Berria Sortu",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "X-App-Id",
+                "value": "postman",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/hornitzaileak",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "hornitzaileak"
+              ]
+            },
+            "description": "Hornitzaile berri bat erregistratu datu-basean.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"izena\": \"Goierri Haragiak S.L.\",\n  \"cif\": \"B20123456\",\n  \"produktuMota\": \"Haragiak\",\n  \"bezEhunekoa\": 10.0,\n  \"telefonoa\": \"943880011\",\n  \"emaila\": \"eskaerak@goierriharagiak.eus\",\n  \"helbidea\": \"Industrialdea 4, Ordizia\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "11. Fakturak & Finantzak",
+      "item": [
+        {
+          "name": "GET 01. Faktura Guztiak Lortu",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "X-App-Id",
+                "value": "postman",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/fakturak",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "fakturak"
+              ]
+            },
+            "description": "Salmenta eta erosketa faktura guztien zerrenda."
+          },
+          "response": []
+        },
+        {
+          "name": "GET 02. Fakturak Mota eta Egoeraren Arabera Iragazi",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "X-App-Id",
+                "value": "postman",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/fakturak?mota=Salmenta&egoera=Ordaindua",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "fakturak"
+              ],
+              "query": [
+                {
+                  "key": "mota",
+                  "value": "Salmenta"
+                },
+                {
+                  "key": "egoera",
+                  "value": "Ordaindua"
+                }
+              ]
+            },
+            "description": "Fakturak mota (Salmenta/Erosketa) eta egoeraren (Ordaindua/Zain/Ezeztatua) arabera iragazi."
+          },
+          "response": []
+        },
+        {
+          "name": "GET 03. Finantza Laburpena (Diru-sarrerak, Gastuak, BEZa)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "X-App-Id",
+                "value": "postman",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/fakturak/laburpena",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "fakturak",
+                "laburpena"
+              ]
+            },
+            "description": "Salmentak, gastuak, mozkin garbia eta BEZ likidazioa kalkulatuta."
+          },
+          "response": []
+        },
+        {
+          "name": "GET 04. Faktura Bakarra ID bidez",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "X-App-Id",
+                "value": "postman",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/fakturak/1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "fakturak",
+                "1"
+              ]
+            },
+            "description": "ID zehatza duen fakturaren xehetasunak."
+          },
+          "response": []
+        },
+        {
+          "name": "POST 05. Faktura Berria Sortu",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "X-App-Id",
+                "value": "postman",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/fakturak",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "fakturak"
+              ]
+            },
+            "description": "Salmenta edo erosketa faktura berria erregistratu.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"mota\": \"Erosketa\",\n  \"azpimota\": \"Osoa\",\n  \"kontzeptua\": \"Hornitzailearen asteko eskaera\",\n  \"hornitzaileaId\": 1,\n  \"hornitzailea\": \"Goierri Haragiak S.L.\",\n  \"hornitzaileCif\": \"B20123456\",\n  \"oinarriZergagarria\": 200.0,\n  \"bezEhunekoa\": 10.0,\n  \"ordainketaMetodoa\": \"Transferentzia\",\n  \"egoera\": \"Ordaindua\",\n  \"oharrak\": \"Asteko hornikuntza\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "PUT 06. Fakturaren Egoera Eguneratu",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "X-App-Id",
+                "value": "postman",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/fakturak/1/egoera",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "fakturak",
+                "1",
+                "egoera"
+              ]
+            },
+            "description": "Fakturaren egoera aldatu (Ordaindua, Zain, Ezeztatua).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"egoera\": \"Ordaindua\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "DELETE 07. Faktura Ezabatu",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "X-App-Id",
+                "value": "postman",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/fakturak/1?hard=false",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "fakturak",
+                "1"
+              ],
+              "query": [
+                {
+                  "key": "hard",
+                  "value": "false"
+                }
+              ]
+            },
+            "description": "Faktura logikoki edo behin betiko ezabatu."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "12. Txostenak & Analitika",
+      "item": [
+        {
+          "name": "GET 01. Txosten Laburpena (Analitika Agregatua)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "X-App-Id",
+                "value": "postman",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/txostenak/laburpena?top=5",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "txostenak",
+                "laburpena"
+              ],
+              "query": [
+                {
+                  "key": "top",
+                  "value": "5"
+                }
+              ]
+            },
+            "description": "Top platerak, ordainketa motak, langileen salmentak eta biltegiko balioa."
+          },
+          "response": []
+        },
+        {
+          "name": "GET 02. Platerak Bilatu eta Paginatu",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "X-App-Id",
+                "value": "postman",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/txostenak/platerak-bilatu?search=&kategoria=&sortBy=izena&sortDir=asc&page=1&pageSize=10",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "txostenak",
+                "platerak-bilatu"
+              ],
+              "query": [
+                {
+                  "key": "search",
+                  "value": ""
+                },
+                {
+                  "key": "kategoria",
+                  "value": ""
+                },
+                {
+                  "key": "sortBy",
+                  "value": "izena"
+                },
+                {
+                  "key": "sortDir",
+                  "value": "asc"
+                },
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "pageSize",
+                  "value": "10"
+                }
+              ]
+            },
+            "description": "Plateren bilaketa dinamikoa, iragazketa, ordenazioa eta SQL paginazioa."
+          },
+          "response": []
+        },
+        {
+          "name": "GET 03. Auditoria Segurua (JWT: Admin/AdminIT/Kudeatzailea)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "X-App-Id",
+                "value": "postman",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/txostenak/auditoria-segurua",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "txostenak",
+                "auditoria-segurua"
+              ]
+            },
+            "description": "Rol bidez babestutako auditoria txostena (Admin, AdminIT edo Kudeatzailea JWT tokena behar du).",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{jwtToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "13. Barne Txata",
+      "item": [
+        {
+          "name": "GET 01. Langilearen Txat Egoera",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "X-App-Id",
+                "value": "postman",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/txata/egoera/1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "txata",
+                "egoera",
+                "1"
+              ]
+            },
+            "description": "Langile batek barne txata aktibatuta daukan egiaztatu."
+          },
+          "response": []
+        },
+        {
+          "name": "GET 02. Txat Mezuak Lortu",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "X-App-Id",
+                "value": "postman",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/txata/mezuak?gela=OROKORRA&limit=60",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "txata",
+                "mezuak"
+              ],
+              "query": [
+                {
+                  "key": "gela",
+                  "value": "OROKORRA"
+                },
+                {
+                  "key": "limit",
+                  "value": "60"
+                }
+              ]
+            },
+            "description": "Gela bateko (OROKORRA, ADMIN_KUDEATZAILEAK, ZERBITZARIAK, SUKALDARIAK, BILTEGIKOAK) azken mezuak."
+          },
+          "response": []
+        },
+        {
+          "name": "POST 03. Txat Mezua Bidali",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "X-App-Id",
+                "value": "postman",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/txata/mezuak",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "txata",
+                "mezuak"
+              ]
+            },
+            "description": "Barne txatean mezu berria gorde eta Socket.IO bidez zabaldu.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"langileaId\": 1,\n  \"gela\": \"OROKORRA\",\n  \"testua\": \"Kaixo taldea! Zerbitzua prest dago.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
           },
           "response": []
         }
