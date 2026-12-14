@@ -405,12 +405,12 @@ var osasunEgiaztapena = () =>
 };
 
 app.MapGet("/health", osasunEgiaztapena);
-app.MapGet("/osasuna", osasunEgiaztapena);
-app.MapGet("/api/v1/health", osasunEgiaztapena);
-app.MapGet("/api/v1/osasuna", osasunEgiaztapena);
+app.MapGet("/osasuna", osasunEgiaztapena).ExcludeFromDescription();
+app.MapGet("/api/v1/health", osasunEgiaztapena).ExcludeFromDescription();
+app.MapGet("/api/v1/osasuna", osasunEgiaztapena).ExcludeFromDescription();
 
 // /api/v1 erroa informaziora bideratu
-app.MapGet("/api/v1", () => Results.Redirect("/"));
+app.MapGet("/api/v1", () => Results.Redirect("/")).ExcludeFromDescription();
 
 // Denbora errealean konektatutako aplikazioen zerrenda eta API eskaeren log-ak
 app.MapGet("/api/v1/aplikazioak-linean", () => Results.Ok(AplikazioMonitoreZerbitzua.LortuEgoeraLaburpena()));
