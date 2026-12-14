@@ -6,7 +6,7 @@ Dokumentu honek Figma proiektua sortzeko eta JavaFX pantailekin bat etortzeko oi
 
 1. `Cover & Info`: T1 Jatetxea Kudeaketa, desktop back-office.
 2. `Design Tokens`: koloreak, tipografia, tarteak eta osagaiak.
-3. `Pantailak - Desktop`: `login`, `dashboard`, `langileak`, `menua`, `osagaiak` eta `mahaiak`.
+3. `Pantailak - Desktop`: `login`, `dashboard`, `langileak`, `menua`, `osagaiak`, `mahaiak`, `fakturak` eta `txata`.
 4. `States`: karga, hutsik, errorea/API deskonektatuta, zerbitzua irekita eta baieztapen-modala.
 
 ## Frame bakoitzaren neurriak eta konposizioa
@@ -18,6 +18,8 @@ Dokumentu honek Figma proiektua sortzeko eta JavaFX pantailekin bat etortzeko oi
 - Menua: plateren zerrenda; azpian plater-datuak eta errezetako osagaien hautaketa.
 - Osagaiak: inbentario-taula; azpian osagai berria eta stock-sarrera.
 - Mahaiak: mahaien zerrenda eta eskuinaldean altako/egoera-formularioa; idazketa blokeatuta zerbitzua aktibo edo ezezaguna denean.
+- Fakturak: ordaindutako tiketen/fakturen taula, iragazkiak eta xehetasun-ikuspegia.
+- Txata: TCP barne-txat bezeroa (`TxatZerb :5555`), gelak eta langileen arteko mezuak denbora errealean.
 
 ## Design tokens
 
