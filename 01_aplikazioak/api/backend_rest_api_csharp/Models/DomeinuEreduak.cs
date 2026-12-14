@@ -102,6 +102,8 @@ public class Bezeroa
     public virtual int Id { get; set; }
     public virtual string Izena { get; set; } = string.Empty;
     public virtual string Abizena { get; set; } = string.Empty;
+    public virtual string? Nif { get; set; }
+    public virtual string? Helbidea { get; set; }
     public virtual string Telefonoa { get; set; } = string.Empty;
     public virtual string Emaila { get; set; } = string.Empty;
     public virtual bool Ezabatua { get; set; }
@@ -110,6 +112,7 @@ public class Bezeroa
 
     public virtual IList<Erreserba> Erreserbak { get; set; } = new List<Erreserba>();
     public virtual IList<Iritzia> Iritziak { get; set; } = new List<Iritzia>();
+    public virtual IList<Faktura> Fakturak { get; set; } = new List<Faktura>();
 }
 
 public class Langilea
@@ -203,6 +206,7 @@ public class Iritzia
 {
     public virtual int Id { get; set; }
     public virtual Bezeroa Bezeroa { get; set; } = null!;
+    public virtual string? TiketZenbakia { get; set; }
     public virtual int Balorazioa { get; set; }
     public virtual string? Testua { get; set; }
     public virtual bool Aktibo { get; set; } = true;
@@ -235,15 +239,13 @@ public class Faktura
     public virtual int Id { get; set; }
     public virtual Eskaera? Eskaera { get; set; }
     public virtual Hornitzailea? HornitzaileaEntitatea { get; set; }
+    public virtual Bezeroa? Bezeroa { get; set; }
     public virtual string FakturaZenbakia { get; set; } = string.Empty;
     public virtual string Mota { get; set; } = "Salmenta";
     public virtual string Azpimota { get; set; } = "Sinplifikatua";
     public virtual string Kontzeptua { get; set; } = string.Empty;
     public virtual string? Hornitzailea { get; set; }
     public virtual string? HornitzaileCif { get; set; }
-    public virtual string? BezeroNif { get; set; }
-    public virtual string? BezeroIzena { get; set; }
-    public virtual string? BezeroHelbidea { get; set; }
     public virtual decimal OinarriZergagarria { get; set; }
     public virtual decimal BezEhunekoa { get; set; } = 10.00m;
     public virtual decimal BezZenbatekoa { get; set; }

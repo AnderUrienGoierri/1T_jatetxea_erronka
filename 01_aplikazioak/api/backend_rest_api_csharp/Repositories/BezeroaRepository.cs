@@ -37,6 +37,8 @@ public class BezeroaRepository : OinarrizkoRepository<Bezeroa>
 
         bezeroa.Izena = dto.Izena.Trim();
         bezeroa.Abizena = dto.Abizena.Trim();
+        bezeroa.Nif = string.IsNullOrWhiteSpace(dto.Nif) ? null : dto.Nif.Trim();
+        bezeroa.Helbidea = string.IsNullOrWhiteSpace(dto.Helbidea) ? null : dto.Helbidea.Trim();
         bezeroa.Telefonoa = dto.Telefonoa.Trim();
         bezeroa.Emaila = dto.Emaila.Trim().ToLower();
 

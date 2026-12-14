@@ -19,9 +19,18 @@ public class FakturaRepository : OinarrizkoRepository<Faktura>
         if (!string.IsNullOrWhiteSpace(egoera)) query = query.Where(f => f.Egoera == egoera);
 
         return await query
+            .Fetch(f => f.Bezeroa)
             .OrderByDescending(f => f.Data)
             .ThenByDescending(f => f.Id)
             .ToListAsync();
+    }
+
+    public new async Task<Faktura?> LortuIdBidezAsync(int id)
+    {
+        using var session = IrekiSaioa();
+        return await session.Query<Faktura>()
+            .Fetch(f => f.Bezeroa)
+            .FirstOrDefaultAsync(f => f.Id == id);
     }
 
     public async Task<List<Faktura>> LortuAktiboakAsync()
@@ -32,13 +41,56 @@ public class FakturaRepository : OinarrizkoRepository<Faktura>
             .ToListAsync();
     }
 
-    public async Task<Faktura> SortuFakturaAsync(Faktura faktura, int? eskaeraId)
+    public async Task<Faktura> SortuFakturaAsync(
+        Faktura faktura,
+        int? eskaeraId,
+        int? hornitzaileaId = null,
+        int? bezeroaId = null,
+        string? bezeroNif = null,
+        string? bezeroIzena = null,
+        string? bezeroHelbidea = null)
     {
         using var session = IrekiSaioa();
         using var tx = session.BeginTransaction(IsolationLevel.ReadCommitted);
 
         if (eskaeraId.HasValue)
             faktura.Eskaera = await session.GetAsync<Eskaera>(eskaeraId.Value);
+
+        if (hornitzaileaId.HasValue)
+            faktura.HornitzaileaEntitatea = await session.GetAsync<Hornitzailea>(hornitzaileaId.Value);
+
+        Bezeroa? bezeroa = null;
+        if (bezeroaId.HasValue && bezeroaId.Value > 0)
+        {
+            bezeroa = await session.GetAsync<Bezeroa>(bezeroaId.Value);
+        }
+        else if (!string.IsNullOrWhiteSpace(bezeroNif) ||
+                 (!string.IsNullOrWhiteSpace(bezeroIzena) && !bezeroIzena.Trim().Equals("Bezero Arrunta", StringComparison.OrdinalIgnoreCase)))
+        {
+            string? nifNorm = string.IsNullOrWhiteSpace(bezeroNif) ? null : bezeroNif.Trim().ToUpperInvariant();
+            string izenaNorm = string.IsNullOrWhiteSpace(bezeroIzena) ? "Bezeroa" : bezeroIzena.Trim();
+
+            if (nifNorm != null)
+                bezeroa = await session.Query<Bezeroa>().FirstOrDefaultAsync(b => b.Nif == nifNorm && !b.Ezabatua);
+
+            if (bezeroa == null)
+            {
+                bezeroa = new Bezeroa
+                {
+                    Izena = izenaNorm.Length > 80 ? izenaNorm[..80] : izenaNorm,
+                    Abizena = "-",
+                    Nif = nifNorm,
+                    Helbidea = string.IsNullOrWhiteSpace(bezeroHelbidea) ? null : bezeroHelbidea.Trim(),
+                    Telefonoa = "-",
+                    Emaila = $"bezeroa_{Guid.NewGuid():N}@faktura.local",
+                    Ezabatua = false,
+                    SortzeData = DateTime.Now
+                };
+                await session.SaveAsync(bezeroa);
+            }
+        }
+
+        faktura.Bezeroa = bezeroa;
 
         await session.SaveAsync(faktura);
         await tx.CommitAsync();

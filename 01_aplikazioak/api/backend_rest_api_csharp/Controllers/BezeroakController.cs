@@ -47,6 +47,8 @@ public class BezeroakController : BaseApiKontroladorea
             {
                 Izena = dto.Izena.Trim(),
                 Abizena = dto.Abizena.Trim(),
+                Nif = string.IsNullOrWhiteSpace(dto.Nif) ? null : dto.Nif.Trim(),
+                Helbidea = string.IsNullOrWhiteSpace(dto.Helbidea) ? null : dto.Helbidea.Trim(),
                 Telefonoa = dto.Telefonoa.Trim(),
                 Emaila = dto.Emaila.Trim().ToLower(),
                 Ezabatua = false,
@@ -106,6 +108,8 @@ public class BezeroakController : BaseApiKontroladorea
         Id = b.Id,
         Izena = b.Izena,
         Abizena = b.Abizena,
+        Nif = b.Nif,
+        Helbidea = b.Helbidea,
         Telefonoa = b.Telefonoa,
         Emaila = b.Emaila,
         Ezabatua = b.Ezabatua

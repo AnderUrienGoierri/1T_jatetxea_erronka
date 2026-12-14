@@ -85,9 +85,6 @@ public class FakturakController : BaseApiKontroladorea
                 Kontzeptua = dto.Kontzeptua.Trim(),
                 Hornitzailea = dto.Hornitzailea,
                 HornitzaileCif = dto.HornitzaileCif,
-                BezeroNif = dto.BezeroNif,
-                BezeroIzena = dto.BezeroIzena,
-                BezeroHelbidea = dto.BezeroHelbidea,
                 OinarriZergagarria = oinarria,
                 BezEhunekoa = bezEhunekoa,
                 BezZenbatekoa = bezZenbatekoa,
@@ -100,7 +97,14 @@ public class FakturakController : BaseApiKontroladorea
                 SortzeData = DateTime.Now
             };
 
-            await _repo.SortuFakturaAsync(faktura, dto.EskaeraId);
+            await _repo.SortuFakturaAsync(
+                faktura,
+                dto.EskaeraId,
+                dto.HornitzaileaId,
+                dto.BezeroaId,
+                dto.BezeroNif,
+                dto.BezeroIzena,
+                dto.BezeroHelbidea);
             return CreatedResult(MapFakturaDto(faktura), 201, "Faktura arrakastaz sortu da.");
         }
         catch (Exception ex) when (LortuMySqlSalbuespena(ex)?.Number == 1062)
@@ -133,15 +137,21 @@ public class FakturakController : BaseApiKontroladorea
     {
         Id = f.Id,
         EskaeraId = f.Eskaera?.Id,
+        HornitzaileaId = f.HornitzaileaEntitatea?.Id,
+        BezeroaId = f.Bezeroa?.Id,
         FakturaZenbakia = f.FakturaZenbakia,
         Mota = f.Mota,
         Azpimota = f.Azpimota,
         Kontzeptua = f.Kontzeptua,
         Hornitzailea = f.Hornitzailea,
         HornitzaileCif = f.HornitzaileCif,
-        BezeroNif = f.BezeroNif,
-        BezeroIzena = f.BezeroIzena,
-        BezeroHelbidea = f.BezeroHelbidea,
+        BezeroNif = f.Bezeroa?.Nif,
+        BezeroIzena = f.Bezeroa == null
+            ? null
+            : (string.IsNullOrWhiteSpace(f.Bezeroa.Abizena) || f.Bezeroa.Abizena == "-"
+                ? f.Bezeroa.Izena
+                : $"{f.Bezeroa.Izena} {f.Bezeroa.Abizena}"),
+        BezeroHelbidea = f.Bezeroa?.Helbidea,
         OinarriZergagarria = f.OinarriZergagarria,
         BezEhunekoa = f.BezEhunekoa,
         BezZenbatekoa = f.BezZenbatekoa,

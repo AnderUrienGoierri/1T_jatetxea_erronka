@@ -13,6 +13,8 @@ public class BezeroaMap : ClassMap<Bezeroa>
 
         Map(x => x.Izena).Column("izena").Length(80).Not.Nullable();
         Map(x => x.Abizena).Column("abizena").Length(100).Not.Nullable();
+        Map(x => x.Nif).Column("nif").Length(20).Nullable();
+        Map(x => x.Helbidea).Column("helbidea").Length(200).Nullable();
         Map(x => x.Telefonoa).Column("telefonoa").Length(20).Not.Nullable();
         Map(x => x.Emaila).Column("emaila").Length(120).Not.Nullable().Unique();
         Map(x => x.Ezabatua).Column("ezabatua").Not.Nullable();
@@ -25,6 +27,11 @@ public class BezeroaMap : ClassMap<Bezeroa>
             .LazyLoad();
 
         HasMany(x => x.Iritziak)
+            .KeyColumn("bezeroa_id")
+            .Inverse()
+            .LazyLoad();
+
+        HasMany(x => x.Fakturak)
             .KeyColumn("bezeroa_id")
             .Inverse()
             .LazyLoad();
