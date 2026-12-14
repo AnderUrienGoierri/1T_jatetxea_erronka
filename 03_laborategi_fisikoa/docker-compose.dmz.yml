@@ -11,6 +11,7 @@ services:
     environment:
       - ASPNETCORE_URLS=http://0.0.0.0:5000
       - ASPNETCORE_ENVIRONMENT=Production
+      - API_LEKUA=Rack Fisikoa (Eskola)
       - API_LOGS_PATH=/data/logs
       - DB_CONNECTION_STRING=Server=192.168.10.5;Port=3306;Database=jatetxea_db;Uid=jatetxea_user;Pwd=Jatetxea2026!;AllowUserVariables=True;
       - ConnectionStrings__Jatetxea=Server=192.168.10.5;Port=3306;Database=jatetxea_db;Uid=jatetxea_user;Pwd=Jatetxea2026!;AllowUserVariables=True;
