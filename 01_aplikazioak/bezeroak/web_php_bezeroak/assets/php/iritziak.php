@@ -78,7 +78,12 @@ $flash_iritzi_error = $flash_iritzi_error ?? null;
                                     ?>
                                     <div class="iritzi-txartela">
                                         <div class="iritzi-goiburua">
-                                            <strong class="iritzi-egilea"><?php echo $bezeroa; ?></strong>
+                                            <strong class="iritzi-egilea">
+                                                <?php echo $bezeroa; ?>
+                                                <?php if (!empty($i['tiketZenbakia']) || !empty($i['egiaztatua'])): ?>
+                                                    <span style="font-size:0.75em;color:#2D9D5B;margin-left:6px;">✓ Egiaztatua</span>
+                                                <?php endif; ?>
+                                            </strong>
                                             <span class="iritzi-data"><?php echo $dataIritzi; ?></span>
                                         </div>
                                         <div class="iritzi-izarrak">
@@ -118,6 +123,10 @@ $flash_iritzi_error = $flash_iritzi_error ?? null;
                         <form id="iritzi-form" method="POST" action="index.php#iritziak">
                             <input type="hidden" name="action" value="iritzia">
 
+                            <div class="form-group">
+                                <label for="iritzi-tiketa">Tiket-kodea (*):</label>
+                                <input type="text" name="iritzi_tiketa" id="iritzi-tiketa" class="form-control" placeholder="Adib. TK-20261214-0001 (ordainagirian agertzen dena)" required>
+                            </div>
                             <div class="form-row">
                                 <div class="form-group">
                                     <label for="iritzi-emaila">E-posta helbidea (*):</label>

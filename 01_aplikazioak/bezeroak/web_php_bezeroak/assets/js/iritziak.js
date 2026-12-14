@@ -107,6 +107,8 @@ async function bidaliIritzia(e) {
   const alertKaxa = document.getElementById("iritzi-alerta");
   ezkutatuAlerta(alertKaxa);
 
+  const tiketaEl = document.getElementById("iritzi-tiketa");
+  const tiketa = tiketaEl ? tiketaEl.value.trim().toUpperCase() : "";
   const emaila = document.getElementById("iritzi-emaila").value.trim();
   const izena = document.getElementById("iritzi-izena").value.trim();
   const balorazioa = parseInt(
@@ -115,10 +117,10 @@ async function bidaliIritzia(e) {
   );
   const testua = document.getElementById("iritzi-testua").value.trim();
 
-  if (!emaila || isNaN(balorazioa)) {
+  if (!tiketa || !emaila || isNaN(balorazioa)) {
     erakutsiAlerta(
       alertKaxa,
-      "Emaila eta balorazioa derrigorrezkoak dira.",
+      "Tiket-kodea, emaila eta balorazioa derrigorrezkoak dira.",
       "errorea",
     );
     return;
@@ -132,6 +134,7 @@ async function bidaliIritzia(e) {
         "X-App-Id": "web_php",
       },
       body: JSON.stringify({
+        tiketZenbakia: tiketa,
         bezeroEmaila: emaila,
         bezeroIzena: izena || "Bezeroa",
         balorazioa: balorazioa,

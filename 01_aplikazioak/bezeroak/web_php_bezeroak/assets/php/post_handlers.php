@@ -55,17 +55,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         exit;
     }
 
-    // 2. BEZEROAREN IRITZI BERRIA GORDE
+    // 2. BEZEROAREN IRITZI BERRIA GORDE (TIKET-KODE BIDEZ EGIAZTATUA)
     if ($action === 'iritzia') {
+        $tiketa = strtoupper(trim($_POST['iritzi_tiketa'] ?? ''));
         $emaila = trim($_POST['iritzi_emaila'] ?? '');
         $izena = trim($_POST['iritzi_izena'] ?? '');
         $balorazioa = isset($_POST['iritzi_balorazioa']) ? (int)$_POST['iritzi_balorazioa'] : -1;
         $testua = trim($_POST['iritzi_testua'] ?? '');
 
-        if (empty($emaila) || $balorazioa < 0 || $balorazioa > 5) {
-            $_SESSION['flash_iritzi_error'] = "Mesedez, adierazi e-posta eta balorazio balioduna (0 eta 5 izar artean).";
+        if (empty($tiketa) || empty($emaila) || $balorazioa < 0 || $balorazioa > 5) {
+            $_SESSION['flash_iritzi_error'] = "Mesedez, adierazi tiket-kodea, e-posta eta balorazio balioduna (0 eta 5 izar artean).";
         } else {
             $postData = [
+                'tiketZenbakia' => $tiketa,
                 'bezeroEmaila' => $emaila,
                 'bezeroIzena' => !empty($izena) ? $izena : 'Bezeroa',
                 'balorazioa' => $balorazioa,
