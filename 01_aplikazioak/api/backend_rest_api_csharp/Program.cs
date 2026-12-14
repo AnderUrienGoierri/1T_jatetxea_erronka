@@ -173,7 +173,7 @@ app.Use(async (context, next) =>
 
     // Monitorearen polling bera ez erregistratu aplikazio arrunt gisa
     if (!path.Equals("/api/v1/aplikazioak-linean", StringComparison.OrdinalIgnoreCase) &&
-        !path.Equals("/api/v1/api-logak", StringComparison.OrdinalIgnoreCase) &&
+        !path.StartsWith("/api/v1/api-logak", StringComparison.OrdinalIgnoreCase) &&
         !path.Equals("/favicon.ico", StringComparison.OrdinalIgnoreCase))
     {
         string appId = AplikazioMonitoreZerbitzua.IdentifikatuAplikazioa(context);
@@ -415,6 +415,14 @@ app.MapGet("/api/v1", () => Results.Redirect("/")).ExcludeFromDescription();
 // Denbora errealean konektatutako aplikazioen zerrenda eta API eskaeren log-ak
 app.MapGet("/api/v1/aplikazioak-linean", () => Results.Ok(AplikazioMonitoreZerbitzua.LortuEgoeraLaburpena()));
 app.MapGet("/api/v1/api-logak", (int? limit) => Results.Ok(AplikazioMonitoreZerbitzua.LortuApiLogak(limit ?? 150)));
+app.MapGet("/api/v1/api-logak/fitxategiak", () => Results.Ok(AplikazioMonitoreZerbitzua.LortuLogFitxategiak()));
+app.MapGet("/api/v1/api-logak/fitxategia", (string? data) =>
+{
+    var (ok, izena, edukia) = AplikazioMonitoreZerbitzua.IrakurriLogFitxategia(data);
+    return ok
+        ? Results.Text(edukia, "text/plain; charset=utf-8")
+        : Results.NotFound(new { status = "error", message = $"Ez da aurkitu {izena} log fitxategia." });
+});
 
 app.MapControllers();
 

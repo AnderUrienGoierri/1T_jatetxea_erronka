@@ -1,4 +1,6 @@
 using System.Collections.Concurrent;
+using System.Globalization;
+using System.Text;
 
 namespace Jatetxea.Api.Services;
 
@@ -100,6 +102,7 @@ public static class AplikazioMonitoreZerbitzua
     private static long _logSekuentzia = 0;
     private static long _erroreakGuztira = 0;
     private const int MaxLogKopurua = 250;
+    private static readonly object LogFileLock = new();
 
     private static readonly string[] RolakOrdena = 
     { 
@@ -320,6 +323,125 @@ public static class AplikazioMonitoreZerbitzua
 
         string erabLog = !string.IsNullOrWhiteSpace(detektatutakoErab) ? $" [Erabiltzailea: {detektatutakoErab}]" : "";
         Console.WriteLine($"[{dataStr} {ordua}] [{egoeraKodea}] [APP: {app.Izena}]{erabLog} -> {eskaeraBidea} ({iraupenaMs}ms, {lekua}, IP: {ipHelbidea})");
+
+        if (!DaZarataPolling(metodoa, bidea))
+        {
+            IdatziEgunekoLogFitxategian(
+                dataStr,
+                ordua,
+                egoeraKodea,
+                app.Rola,
+                app.Izena,
+                string.IsNullOrWhiteSpace(detektatutakoErab) ? "-" : detektatutakoErab,
+                ipHelbidea,
+                eskaeraBidea,
+                iraupenaMs,
+                lekua);
+        }
+    }
+
+    public static string LortuLogKarpeta()
+    {
+        string? envPath = Environment.GetEnvironmentVariable("API_LOGS_PATH");
+        if (!string.IsNullOrWhiteSpace(envPath))
+            return envPath.Trim();
+
+        string dir = Directory.GetCurrentDirectory();
+        for (int i = 0; i < 5; i++)
+        {
+            string candidate = Path.Combine(dir, "logs");
+            if (Directory.Exists(candidate))
+                return candidate;
+
+            var parent = Directory.GetParent(dir);
+            if (parent == null) break;
+            dir = parent.FullName;
+        }
+
+        return Path.Combine(Directory.GetCurrentDirectory(), "logs");
+    }
+
+    private static bool DaZarataPolling(string metodoa, string bidea)
+    {
+        if (!string.Equals(metodoa, "GET", StringComparison.OrdinalIgnoreCase))
+            return false;
+
+        string p = (bidea ?? string.Empty).Trim().ToLowerInvariant();
+        return p is "/" or "/health" or "/osasuna" or "/api/v1/health" or "/api/v1/osasuna"
+                or "/api/v1/aplikazioak-linean" or "/favicon.ico"
+            || p.StartsWith("/api/v1/api-logak")
+            || p.StartsWith("/swagger")
+            || p.StartsWith("/openapi");
+    }
+
+    private static void IdatziEgunekoLogFitxategian(
+        string dataStr,
+        string ordua,
+        int egoeraKodea,
+        string rola,
+        string appIzena,
+        string erabiltzailea,
+        string ipHelbidea,
+        string eskaeraBidea,
+        long iraupenaMs,
+        string lekua)
+    {
+        try
+        {
+            string karpeta = LortuLogKarpeta();
+            string fitxategia = Path.Combine(karpeta, $"jatetxea_{dataStr}.log");
+            string lerroa = $"[{dataStr} {ordua}] [{egoeraKodea}] [ROLA: {rola} | APP: {appIzena}] [ERAB: {erabiltzailea}] [IP: {ipHelbidea}] {eskaeraBidea} ({iraupenaMs}ms, {lekua}){Environment.NewLine}";
+            lock (LogFileLock)
+            {
+                Directory.CreateDirectory(karpeta);
+                File.AppendAllText(fitxategia, lerroa, Encoding.UTF8);
+            }
+        }
+        catch
+        {
+            // Log fitxategiko erroreak ez du inoiz API eskaera eten behar
+        }
+    }
+
+    public static object LortuLogFitxategiak()
+    {
+        string karpeta = LortuLogKarpeta();
+        if (!Directory.Exists(karpeta))
+            return new { karpeta, fitxategiak = Array.Empty<object>() };
+
+        var fitxategiak = Directory.GetFiles(karpeta, "jatetxea_*.log")
+            .Select(f => new FileInfo(f))
+            .OrderByDescending(fi => fi.Name)
+            .Select(fi => new
+            {
+                izena = fi.Name,
+                data = fi.Name.Replace("jatetxea_", "").Replace(".log", ""),
+                tamainaBytes = fi.Length,
+                eguneratua = fi.LastWriteTime.ToString("yyyy-MM-dd HH:mm:ss")
+            })
+            .ToList();
+
+        return new { karpeta, fitxategiak };
+    }
+
+    public static (bool Badago, string FitxategiIzena, string Edukia) IrakurriLogFitxategia(string? data)
+    {
+        string targetDate = string.IsNullOrWhiteSpace(data)
+            ? Jatetxea.Api.Helpers.OrduHelper.EuskalHerriaNow.ToString("yyyy-MM-dd")
+            : data.Trim();
+
+        if (!DateOnly.TryParseExact(targetDate, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out _))
+            return (false, $"jatetxea_{targetDate}.log", string.Empty);
+
+        string izena = $"jatetxea_{targetDate}.log";
+        string bidea = Path.Combine(LortuLogKarpeta(), izena);
+        if (!File.Exists(bidea))
+            return (false, izena, string.Empty);
+
+        lock (LogFileLock)
+        {
+            return (true, izena, File.ReadAllText(bidea, Encoding.UTF8));
+        }
     }
 
     private static string DetektatuLekua()
