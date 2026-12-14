@@ -178,6 +178,47 @@ pub struct ApiMonitorState {
     pub paused: bool,
 }
 
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct SetupCheckItem {
+    pub id: String,
+    pub name: String,
+    pub description: String,
+    pub required: bool,
+    pub installed: bool,
+    pub version: String,
+    pub winget_id: String,
+    pub download_url: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct SetupVmItem {
+    pub name: String,
+    pub os: String,
+    pub role: String,
+    pub installed: bool,
+    pub ova_path: Option<String>,
+    pub ova_size_gb: f64,
+}
+
+#[derive(Debug, Clone, Default)]
+pub struct SetupState {
+    pub scanned: bool,
+    pub scanning: bool,
+    pub busy: bool,
+    pub winget_available: bool,
+    pub docker_daemon_running: bool,
+    pub project_root: String,
+    pub ova_folder: String,
+    pub shortcut_exists: bool,
+    pub machine_configured: bool,
+    pub needs_attention: bool,
+    pub auto_prompted: bool,
+    pub last_scan: String,
+    pub tools: Vec<SetupCheckItem>,
+    pub vms: Vec<SetupVmItem>,
+    pub log_output: String,
+}
+
 #[derive(Debug, Clone)]
 pub struct AppState {
     pub admins: Vec<AdminProfile>,
@@ -205,6 +246,7 @@ pub struct AppState {
     pub local_lab_ips: Vec<String>,
     pub via_tailscale: bool,
     pub api_monitor: ApiMonitorState,
+    pub setup: SetupState,
 }
 
 impl AppState {
@@ -270,6 +312,10 @@ impl AppState {
                     checked_at: "--:--:--".into(),
                     ..Default::default()
                 },
+                ..Default::default()
+            },
+            setup: SetupState {
+                last_scan: "--:--:--".into(),
                 ..Default::default()
             },
         };
