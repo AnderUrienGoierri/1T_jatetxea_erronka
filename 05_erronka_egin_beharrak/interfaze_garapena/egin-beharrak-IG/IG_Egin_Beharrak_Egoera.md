@@ -23,9 +23,9 @@
 - [x] **Klase diagrama (DrawIO, TPV eta Gerente) PDF-an eta dokumentuan dago, eta aplikazioarekin bat dator**
   - **Ebidentzia:** `04_dokumentazioa/garapen_diagramak/klase_diagrama.drawio` eta `klase_diagrama.drawio.pdf` (3 orri bektorial: Sistema Osoa, Gerente JavaFX MVC, eta TPV C# WinForms).
 - [x] **Nielsen: 10 heuristikatik 5 aplikatu eta justifikatuta daude**
-  - **Ebidentzia:** [interfaze_garapena_txostena.md](../interfaze_garapena_txostena.md) (10. atala: 5 heuristiko aplikatu eta irudiekin justifikatuta).
+  - **Ebidentzia:** [interfaze_garapena_txostena.md](../interfaze_garapena_txostena.md) (10. atala) eta [Interfaze_Garapena_Txostena_Oso_Nielsen_Gestalt.pdf](../mugarriak-IG/Interfaze_Garapena_Txostena_Oso_Nielsen_Gestalt.pdf).
 - [x] **Gestalt: 4 arau aplikatu eta justifikatuta daude**
-  - **Ebidentzia:** [interfaze_garapena_txostena.md](../interfaze_garapena_txostena.md) (11. atala: hurbiltasuna, antzekotasuna, itxitura eta jarraitutasuna justifikatuta).
+  - **Ebidentzia:** [interfaze_garapena_txostena.md](../interfaze_garapena_txostena.md) (11. atala) eta [Interfaze_Garapena_Txostena_Oso_Nielsen_Gestalt.pdf](../mugarriak-IG/Interfaze_Garapena_Txostena_Oso_Nielsen_Gestalt.pdf).
 
 ---
 
@@ -53,7 +53,7 @@
 
 ---
 
-## Aurkezpenerako Oharrak eta Hobekuntzak
+## Aurkezpenerako Oharrak
 
-1. **Mugarriarekin lotutako oharra:** IG ebaluazio-errubrikako **11/11 puntuak** beteta dauden arren, 3. Mugarriko 7. puntuan eskatzen da **taldekide guztien commit-ak** GitHub-en egotea (`git shortlog -sn --all`).
-2. **Gomendioa:** [interfaze_garapena_txostena.md](../interfaze_garapena_txostena.md) PDF formatura esportatzea, entrega ofizialean Nielsen eta Gestalt atalak PDF bakar batean ere eskura izateko.
+- IG ebaluazio-errubrikako **11/11 puntuak ✅** osatuta daude eta txosten osoa PDF formatuan dago ([Interfaze_Garapena_Txostena_Oso_Nielsen_Gestalt.pdf](../mugarriak-IG/Interfaze_Garapena_Txostena_Oso_Nielsen_Gestalt.pdf)).
+- **Taldeko azken ekintza (3. Mugarria #7):** taldekide guztien GitHub commit-ak `main` adarrean egotea (`git shortlog -sn --all`).

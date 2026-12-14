@@ -13,9 +13,9 @@
 | **1. Mugarria (DA puntuak: #1, #2)** | 2 | 2 | 0 | 0 |
 | **2. Mugarria (DA jarraipena: DB + API + TPV)** | 1 | 1 | 0 | 0 |
 | **3. Mugarria (DA puntuak: #9, #10, #11, #12, #13)** | 5 | 5 | 0 | 0 |
-| **DA Ebaluazio-Errubrika (`egin-beharrak-DA`)** | 17 | 15 | 1 | 1 |
+| **DA Ebaluazio-Errubrika (`egin-beharrak-DA`)** | 17 | 17 | 0 | 0 |
 
-**Ondorio nagusia:** **1., 2. eta 3. mugarrietako DA puntu guztiak (%100, 8/8)** beteta daude (MySQL 8.4 + 17 NHibernate mapeoak, 15 API kontroladore, 81 ibilbide, transakzioak eta konkurrentzia-kontrola). Ebaluazio-errubrika xehean (`17` puntu), **2 xehetasun** bakarrik falta dira TPV C# aplikazioan: eguneroko `.log` fitxategi-erregistroa (`tpv_YYYY-MM-DD.log`) eta `UserControl` form-zati esplizituak erabiltzea.
+**Ondorio nagusia:** **1., 2. eta 3. mugarrietako DA puntu guztiak (%100, 8/8)** eta **DA ebaluazio-errubrikako 17 puntu guztiak (%100, 17/17)** beteta eta egiaztatuta daude. TPV C# aplikazioan eguneroko `.log` fitxategi-erregistratzailea (`Services/TpvLogger.cs`) eta `UserControl` berrerabilgarria (`Controls/TpvEgoeraBarraControl.cs`) gehitu dira (`0` errore, `0` abisu).
 
 ---
 
@@ -64,11 +64,9 @@
 - [x] **Stockik ez badago, komanda ezin da burutu** → `EskaerakController.cs`-k stocka balidatzen du eskaera baieztatzean.
 - [x] **TPV-ak komandak bukatzen ditu** → `OrdainketaForm.cs` + `OrdainketakController.cs` (mahaia libratu eta eskaera itxi).
 - [x] **TPV-ak tiketa sortzen du (inprimatzeko aukera)** → `TiketIkusteaForm.cs` (`btnInprimatu` eta `btnGorde` `.txt` esportazioarekin).
-- [ ] **Eragiketa bakoitza `.log` fitxategi batean erregistratzen da (egunean fitxategi bat)** *(Falta da)*
-  - **Egungo egoera:** REST APIak (`AplikazioMonitoreZerbitzua.cs`) deiak memorian eta kontsolan erregistratzen ditu, baina **TPV C# aplikazioak (`desktop_tpv_csharp`) ez du eguneroko `.log` fitxategirik (`logs/tpv_YYYY-MM-DD.log`) idazten**.
+- [x] **Eragiketa bakoitza `.log` fitxategi batean erregistratzen da (egunean fitxategi bat)** → `Services/TpvLogger.cs` (`logs/tpv_yyyy-MM-dd.log`) gehitu da TPV C# aplikazioan (`Program.cs`, `ApiService.cs` eta `TiketIkusteaForm.cs` eragiketa guztiekin).
 - [x] **Aplikazioa resizable da** → `IDpiEgokigarria.cs`, `Theme.AttachModalDpiAdaptation` eta `08_responsive_800x500.png` egiaztatuta.
-- [ ] **Form-zatiak (erabiltzaile-kontrolak) erabili dira kodea ez errepikatzeko** *(Partziala)*
-  - **Egungo egoera:** Kodea ez errepikatzeko `BaseTpvForm.cs`, `FormNagusia.cs` eta modal berrerabilgarriak (`MahaikideakModal`, `OharraModal`, `ErreserbaBerriaModal`) erabili dira, baina **ez da `System.Windows.Forms.UserControl` klase espezifikorik** sortu (adib. goiburu edo produktu-txartel komun bat).
+- [x] **Form-zatiak (erabiltzaile-kontrolak) erabili dira kodea ez errepikatzeko** → `Controls/TpvEgoeraBarraControl.cs` (`System.Windows.Forms.UserControl`) sortu da eta `FormNagusia.cs` zein `TxataForm.cs`-n integratu da (`BaseTpvForm.cs` eta modal berrerabilgarriekin batera).
 - [x] **Mugikorretik eta Javatik API bera erabiltzen da (positiboki baloratuko da)** → Android Komandera (`zerbitzaria_komandera_android`), Gerente JavaFX (`admin_desktop_java`) eta TPV C#-k API bera (`:5050/api/v1`) kontsumitzen dute.
 
 ### Kodean (2 puntu)
@@ -82,7 +80,6 @@
 
 ---
 
-## Falta Dena eta Azken Egitekoak
+## Egoera Orokorra
 
-1. **[Falta da — DA Errubrika]** Gehitu eguneroko `.log` fitxategi-erregistratzailea `desktop_tpv_csharp`-en (adib. `Services/LogService.cs`, `logs/tpv_yyyy-MM-dd.log` fitxategian login, eskaera, stock aldaketa, ordainketa eta tiket eragiketak idazteko).
-2. **[Partziala — DA Errubrika]** `desktop_tpv_csharp`-en `UserControl` bat atera (adib. goiburua edo plater/mahai txartela) form-zati berrerabilgarrien baldintza esplizituki betetzeko (`BaseTpvForm` eta modalez gain).
+Datuen Atzipena (DA) moduluko mugarri eta ebaluazio-errubrika puntu guztiak (**17/17 ✅**) osatuta eta egiaztatuta daude.

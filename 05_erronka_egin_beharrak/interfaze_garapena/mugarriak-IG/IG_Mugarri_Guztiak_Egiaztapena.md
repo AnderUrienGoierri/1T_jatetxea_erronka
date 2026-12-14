@@ -2,7 +2,7 @@
 
 > **Azterketa-data:** 2026-12-14  
 > **Iturri ofizialak:** [1_mugarria.png](../../1_mugarria.png), [2_mugarria.png](../../2_mugarria.png), [3_1_mugarria.png](../../3_1_mugarria.png), [3_2_mugarria.png](../../3_2_mugarria.png), [interfaze_garapena_egin_beharrak.png](../egin-beharrak-IG/interfaze_garapena_egin_beharrak.png)  
-> **Dokumentu osagarriak:** [1_Mugarria_IG_Diseinu_Sistema_eta_Estilo_Gida.pdf](1_Mugarria_IG_Diseinu_Sistema_eta_Estilo_Gida.pdf), [1_Mugarria_IG_Interfazeen_Garapena.pdf](1_Mugarria_IG_Interfazeen_Garapena.pdf), [interfaze_garapena_txostena.md](../interfaze_garapena_txostena.md)
+> **Dokumentu osagarriak:** [1_Mugarria_IG_Diseinu_Sistema_eta_Estilo_Gida.pdf](1_Mugarria_IG_Diseinu_Sistema_eta_Estilo_Gida.pdf), [1_Mugarria_IG_Interfazeen_Garapena.pdf](1_Mugarria_IG_Interfazeen_Garapena.pdf), [Interfaze_Garapena_Txostena_Oso_Nielsen_Gestalt.pdf](Interfaze_Garapena_Txostena_Oso_Nielsen_Gestalt.pdf), [interfaze_garapena_txostena.md](../interfaze_garapena_txostena.md)
 
 ---
 
@@ -42,7 +42,7 @@
 ## 3. Mugarria — Interfazeen Garapena (IG)
 
 - [x] **#6 Dokumentazioa ongi osatuta entregatu (Klase diagrama)**
-  - **Ebidentzia:** `klase_diagrama.drawio.pdf` (3 orri bektorial), [interfaze_garapena_txostena.md](../interfaze_garapena_txostena.md) eta [1_Mugarria_IG_Interfazeen_Garapena.pdf](1_Mugarria_IG_Interfazeen_Garapena.pdf).
+  - **Ebidentzia:** `klase_diagrama.drawio.pdf` (3 orri bektorial), [interfaze_garapena_txostena.md](../interfaze_garapena_txostena.md), [Interfaze_Garapena_Txostena_Oso_Nielsen_Gestalt.pdf](Interfaze_Garapena_Txostena_Oso_Nielsen_Gestalt.pdf) eta [1_Mugarria_IG_Interfazeen_Garapena.pdf](1_Mugarria_IG_Interfazeen_Garapena.pdf).
 - [ ] **#7 C# eta Javako aplikazioak OOP + Git-en parte-hartzaile guztien commit-ak** *(Partziala)*
   - [x] **OOP eta kodea GitHub-en:** C# (`BaseTpvForm`, `IApiService`, `IDpiEgokigarria`, `ApiService`) eta JavaFX (`BaseAdminKontrolagailua`, `ApiKontratua`, `PantailaFreskagarria`, `KontrolagailuFabrika`) OOP osoarekin igota daude.
   - [ ] **Taldekide guztien commit-ak:** `git shortlog -sn --all` komandoak `765 Ander Urien Goierri` eta `5 Aguado` erakusten ditu; taldeko gainerako partaideek beren GitHub kontuetatik commit-ak egin eta igo behar dituzte.
@@ -74,6 +74,4 @@
 
 ## Falta Dena eta Azken Egitekoak
 
-1. **[Derrigorrezkoa — 3. Mugarria #7]** Taldeko gainerako partaideek ere beren GitHub kontuetatik commit-ak egin eta `main` adarrera igotzea (ez bakarrik egile batek/bik).
-2. **[Gomendagarria]** [interfaze_garapena_txostena.md](../interfaze_garapena_txostena.md) PDF formatura esportatzea entrega ofizialean Nielsen/Gestalt atalak PDF bakar batean erakusteko.
-3. **[Aukerakoa]** `01_aplikazioak/admin/admin_desktop_java/admin_desktop_java/design/figma/README.md` dokumentuan `fakturak` eta `txata` pantailak gehitzea.
+1. **[Derrigorrezkoa — 3. Mugarria #7]** Taldeko gainerako partaideek ere beren GitHub kontuetatik commit-ak egin eta `main` adarrera igotzea (alderdi tekniko eta dokumental guztiak — [Interfaze_Garapena_Txostena_Oso_Nielsen_Gestalt.pdf](Interfaze_Garapena_Txostena_Oso_Nielsen_Gestalt.pdf) eta `figma/README.md` `fakturak`/`txata` barne — dagoeneko osatuta daude).

@@ -9,10 +9,10 @@
 
 | Atala | Guztira | Eginda | Partziala | Falta da |
 | :--- | :---: | :---: | :---: | :---: |
-| **Aplikazioa erakustean** | 12 | 10 | 1 | 1 |
+| **Aplikazioa erakustean** | 12 | 12 | 0 | 0 |
 | **Kodean** | 2 | 2 | 0 | 0 |
 | **Dokumentuan** | 3 | 3 | 0 | 0 |
-| **Guztira** | **17** | **15** | **1** | **1** |
+| **Guztira** | **17** | **17** | **0** | **0** |
 
 ---
 
@@ -34,12 +34,12 @@
   - **Ebidentzia:** `Forms/Ordainketa/OrdainketaForm.cs` + `Controllers/OrdainketakController.cs` (ordainketa erregistratu, eskaera itxi eta mahaia libratu).
 - [x] **TPV-ak tiketa sortzen du (inprimatzeko aukera)**
   - **Ebidentzia:** `Forms/TiketIkustea/TiketIkusteaForm.cs` (`btnInprimatu` eta `btnGorde` `.txt` esportazioarekin).
-- [ ] **Eragiketa bakoitza `.log` fitxategi batean erregistratzen da (egunean fitxategi bat)** *(Falta da)*
-  - **Egoera:** REST APIak (`Services/AplikazioMonitoreZerbitzua.cs`) deiak memorian eta kontsolan erregistratzen ditu, baina **TPV C# aplikazioak (`desktop_tpv_csharp`) ez du oraindik eguneroko `.log` fitxategirik (`logs/tpv_YYYY-MM-DD.log`) idazten**.
+- [x] **Eragiketa bakoitza `.log` fitxategi batean erregistratzen da (egunean fitxategi bat)**
+  - **Ebidentzia:** `Services/TpvLogger.cs` (`logs/tpv_yyyy-MM-dd.log`) gehitu da TPV C# aplikazioan (`Program.cs`, `ApiService.cs` eta `TiketIkusteaForm.cs` eragiketa guztiekin).
 - [x] **Aplikazioa resizable da**
   - **Ebidentzia:** `UI/IDpiEgokigarria.cs`, `Theme.AttachModalDpiAdaptation` eta `docs/img/08_responsive_800x500.png`.
-- [ ] **Form-zatiak (erabiltzaile-kontrolak) erabili dira kodea ez errepikatzeko** *(Partziala)*
-  - **Egoera:** Kodea ez errepikatzeko `Forms/BaseTpvForm.cs`, `Forms/FormNagusia/FormNagusia.cs` eta modal berrerabilgarriak (`MahaikideakModal`, `OharraModal`, `ErreserbaBerriaModal`) erabili dira, baina **ez da `System.Windows.Forms.UserControl` klase espezifikorik** sortu.
+- [x] **Form-zatiak (erabiltzaile-kontrolak) erabili dira kodea ez errepikatzeko**
+  - **Ebidentzia:** `Controls/TpvEgoeraBarraControl.cs` (`UserControl`) sortu da eta `FormNagusia.cs` zein `TxataForm.cs`-n integratu da (`BaseTpvForm.cs` eta modalekin batera).
 - [x] **Mugikorretik eta Javatik API bera erabiltzen da (positiboki baloratuko da)**
   - **Ebidentzia:** Android Komandera (`zerbitzaria_komandera_android`), Gerente JavaFX (`admin_desktop_java`) eta TPV C#-k API bera (`:5050/api/v1`) kontsumitzen dute.
 
@@ -65,7 +65,6 @@
 
 ---
 
-## Falta Dena eta Ixteko Ekintzak
+## Egoera Orokorra
 
-1. **Eguneroko `.log` fitxategia gehitu TPV C# aplikazioan:** `Services/LogService.cs` sortu (`logs/tpv_yyyy-MM-dd.log`) eta login, eskaera, stock aldaketa, ordainketa eta tiket eragiketak bertan idatzi.
-2. **`UserControl` berrerabilgarria sortu TPV C#-en:** Adibidez, goiburuko barra edo produktu/mahai txartel bat `UserControl` gisa atera (`BaseTpvForm` eta modalez gain).
+Ebaluazio-errubrikako **17/17 puntuak ✅** osatuta eta konpilazio bidez (`0` errore, `0` abisu) egiaztatuta daude.
