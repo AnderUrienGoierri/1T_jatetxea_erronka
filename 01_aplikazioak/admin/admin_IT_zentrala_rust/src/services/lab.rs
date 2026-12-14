@@ -520,6 +520,32 @@ pub async fn refresh_lab_topology(state: SharedState) {
             if node.id == "internet" {
                 return probe_lab_node(node).await;
             }
+            if node.id == "win11_vm" {
+                for port in [2222u16, 3392u16] {
+                    let started = Instant::now();
+                    if let Ok(Ok(_)) = timeout(
+                        Duration::from_millis(450),
+                        TcpStream::connect(format!("127.0.0.1:{port}")),
+                    )
+                    .await
+                    {
+                        node.online = true;
+                        node.latency_ms = Some(started.elapsed().as_millis() as u64);
+                        return node;
+                    }
+                }
+                if vm_running {
+                    node.online = true;
+                    node.latency_ms = Some(1);
+                    return node;
+                }
+                if school_net_reachable {
+                    return probe_lab_node(node).await;
+                }
+                node.online = false;
+                node.latency_ms = None;
+                return node;
+            }
             // Kanpoko sare batean (ez kable, ez Tailscale): VM-ak piztuta badaude bakarrik markatu online
             if !school_net_reachable {
                 if vm_running {
