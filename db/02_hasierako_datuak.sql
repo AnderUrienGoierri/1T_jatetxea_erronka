@@ -353,25 +353,27 @@ INSERT INTO langile_bajak (langilea_id, mota, hasiera_data, amaiera_data, egun_k
 -- =====================================================================
 -- 6. BEZEROAK, IRITZIAK ETA FAKTURAK
 -- =====================================================================
-INSERT INTO bezeroak (izena, abizena, telefonoa, emaila) VALUES
-('Ane', 'Iparragirre', '600112233', 'ane@adibidea.eus'),
-('Ion', 'Zubizarreta', '611223344', 'ion@adibidea.eus');
+INSERT INTO bezeroak (izena, abizena, nif, helbidea, telefonoa, emaila) VALUES
+('Ane', 'Iparragirre', NULL, NULL, '600112233', 'ane@adibidea.eus'),
+('Ion', 'Zubizarreta', NULL, NULL, '611223344', 'ion@adibidea.eus'),
+('CAF S.A. Enpresa', '-', 'B75123987', 'J.M. Iturrioz 26, Beasain', '943880100', 'faktura@caf.net'),
+('Goierri Valley Elkartea', '-', 'A20112233', 'Arranbide 2, Ordizia', '943160040', 'admin@goierrivalley.eus');
 
 INSERT INTO iritziak (bezeroa_id, balorazioa, testua) VALUES
 (1, 5, 'Txuleta zoragarria eta zerbitzu bikaina! Seguru itzuliko garela.'),
 (2, 4, 'Babarrun goxoak eta giro atsegina, baina postreetan aukera zabalagoa eskertuko litzateke.');
 
 INSERT INTO fakturak
-(hornitzailea_id, faktura_zenbakia, mota, azpimota, kontzeptua, hornitzailea, hornitzaile_cif, bezero_nif, bezero_izena, bezero_helbidea, oinarri_zergagarria, bez_ehunekoa, bez_zenbatekoa, guztira, ordainketa_metodoa, egoera, data)
+(hornitzailea_id, bezeroa_id, faktura_zenbakia, mota, azpimota, kontzeptua, hornitzailea, hornitzaile_cif, oinarri_zergagarria, bez_ehunekoa, bez_zenbatekoa, guztira, ordainketa_metodoa, egoera, data)
 VALUES
-(NULL, 'F2026-S001', 'Salmenta', 'Sinplifikatua', 'Jatetxe zerbitzua - Mahaia 1', NULL, NULL, NULL, 'Bezero Arrunta', NULL, 74.55, 10.00, 7.45, 82.00, 'Txartela', 'Ordaindua', '2026-11-17 14:30:00'),
-(NULL, 'F2026-S002', 'Salmenta', 'Sinplifikatua', 'Jatetxe zerbitzua - Mahaia 3', NULL, NULL, NULL, 'Bezero Arrunta', NULL, 122.73, 10.00, 12.27, 135.00, 'Txartela', 'Ordaindua', '2026-11-17 15:15:00'),
-(NULL, 'F2026-S003', 'Salmenta', 'Osoa', 'Enpresa bazkaria (12 mahaikide)', NULL, NULL, 'B75123987', 'CAF S.A. Enpresa', 'J.M. Iturrioz 26, Beasain', 436.36, 10.00, 43.64, 480.00, 'Transferentzia', 'Ordaindua', '2026-11-18 15:45:00'),
-(NULL, 'F2026-S004', 'Salmenta', 'Sinplifikatua', 'Barra eta menu kontsumoa', NULL, NULL, NULL, 'Bezero Arrunta', NULL, 45.45, 10.00, 4.55, 50.00, 'Eskudirua', 'Ordaindua', '2026-11-19 13:50:00'),
-(NULL, 'F2026-S005', 'Salmenta', 'Sinplifikatua', 'Jatetxe zerbitzua - Mahaia 2', NULL, NULL, NULL, 'Bezero Arrunta', NULL, 89.09, 10.00, 8.91, 98.00, 'Bizum', 'Ordaindua', '2026-11-19 22:10:00'),
-(NULL, 'F2026-S006', 'Salmenta', 'Osoa', 'Batzordearen afaria (8 lagun)', NULL, NULL, 'A20112233', 'Goierri Valley Elkartea', 'Arranbide 2, Ordizia', 290.91, 10.00, 29.09, 320.00, 'Txartela', 'Ordaindua', '2026-11-19 22:45:00'),
-(1, 'F2026-G001', 'Erosketa', 'Osoa', 'Txuleta eta haragi freskoen hornidura', 'Goierri Okela S.L.', 'B20123456', NULL, NULL, NULL, 450.00, 10.00, 45.00, 495.00, 'Transferentzia', 'Ordaindua', '2026-11-15 08:30:00'),
-(2, 'F2026-G002', 'Erosketa', 'Osoa', 'Legatz eta itsaski horniketa', 'Kantauri Arrainak S.A.', 'A20987654', NULL, NULL, NULL, 320.00, 10.00, 32.00, 352.00, 'Transferentzia', 'Ordaindua', '2026-11-16 09:15:00'),
-(3, 'F2026-G003', 'Erosketa', 'Osoa', 'Garaiko barazkiak, patatak eta entsaladak', 'Ordiziako Barazki Koop.', 'F20345678', NULL, NULL, NULL, 180.00, 10.00, 18.00, 198.00, 'Eskudirua', 'Ordaindua', '2026-11-17 07:45:00'),
-(6, 'F2026-G004', 'Erosketa', 'Osoa', 'Ardoak, sagardoa eta likoreak', 'Euskal Upeltegiak & Edariak', 'B20778899', NULL, NULL, NULL, 520.00, 21.00, 109.20, 629.20, 'Transferentzia', 'Ordaindua', '2026-11-18 11:00:00'),
-(NULL, 'F2026-G005', 'Erosketa', 'Osoa', 'Jatetxeko argindarra eta gas hornidura (Urria)', 'Iberdrola Energia', 'A48010615', NULL, NULL, NULL, 680.00, 21.00, 142.80, 822.80, 'Helbideratua', 'Ordaindua', '2026-11-10 12:00:00');
+(NULL, NULL, 'F2026-S001', 'Salmenta', 'Sinplifikatua', 'Jatetxe zerbitzua - Mahaia 1', NULL, NULL, 74.55, 10.00, 7.45, 82.00, 'Txartela', 'Ordaindua', '2026-11-17 14:30:00'),
+(NULL, NULL, 'F2026-S002', 'Salmenta', 'Sinplifikatua', 'Jatetxe zerbitzua - Mahaia 3', NULL, NULL, 122.73, 10.00, 12.27, 135.00, 'Txartela', 'Ordaindua', '2026-11-17 15:15:00'),
+(NULL, 3, 'F2026-S003', 'Salmenta', 'Osoa', 'Enpresa bazkaria (12 mahaikide)', NULL, NULL, 436.36, 10.00, 43.64, 480.00, 'Transferentzia', 'Ordaindua', '2026-11-18 15:45:00'),
+(NULL, NULL, 'F2026-S004', 'Salmenta', 'Sinplifikatua', 'Barra eta menu kontsumoa', NULL, NULL, 45.45, 10.00, 4.55, 50.00, 'Eskudirua', 'Ordaindua', '2026-11-19 13:50:00'),
+(NULL, NULL, 'F2026-S005', 'Salmenta', 'Sinplifikatua', 'Jatetxe zerbitzua - Mahaia 2', NULL, NULL, 89.09, 10.00, 8.91, 98.00, 'Bizum', 'Ordaindua', '2026-11-19 22:10:00'),
+(NULL, 4, 'F2026-S006', 'Salmenta', 'Osoa', 'Batzordearen afaria (8 lagun)', NULL, NULL, 290.91, 10.00, 29.09, 320.00, 'Txartela', 'Ordaindua', '2026-11-19 22:45:00'),
+(1, NULL, 'F2026-G001', 'Erosketa', 'Osoa', 'Txuleta eta haragi freskoen hornidura', 'Goierri Okela S.L.', 'B20123456', 450.00, 10.00, 45.00, 495.00, 'Transferentzia', 'Ordaindua', '2026-11-15 08:30:00'),
+(2, NULL, 'F2026-G002', 'Erosketa', 'Osoa', 'Legatz eta itsaski horniketa', 'Kantauri Arrainak S.A.', 'A20987654', 320.00, 10.00, 32.00, 352.00, 'Transferentzia', 'Ordaindua', '2026-11-16 09:15:00'),
+(3, NULL, 'F2026-G003', 'Erosketa', 'Osoa', 'Garaiko barazkiak, patatak eta entsaladak', 'Ordiziako Barazki Koop.', 'F20345678', 180.00, 10.00, 18.00, 198.00, 'Eskudirua', 'Ordaindua', '2026-11-17 07:45:00'),
+(6, NULL, 'F2026-G004', 'Erosketa', 'Osoa', 'Ardoak, sagardoa eta likoreak', 'Euskal Upeltegiak & Edariak', 'B20778899', 520.00, 21.00, 109.20, 629.20, 'Transferentzia', 'Ordaindua', '2026-11-18 11:00:00'),
+(NULL, NULL, 'F2026-G005', 'Erosketa', 'Osoa', 'Jatetxeko argindarra eta gas hornidura (Urria)', 'Iberdrola Energia', 'A48010615', 680.00, 21.00, 142.80, 822.80, 'Helbideratua', 'Ordaindua', '2026-11-10 12:00:00');

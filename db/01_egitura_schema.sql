@@ -121,6 +121,8 @@ CREATE TABLE bezeroak (
     id INT AUTO_INCREMENT PRIMARY KEY,
     izena VARCHAR(80) NOT NULL,
     abizena VARCHAR(100) NOT NULL,
+    nif VARCHAR(20) NULL,
+    helbidea VARCHAR(200) NULL,
     telefonoa VARCHAR(20) NOT NULL,
     emaila VARCHAR(120) NOT NULL UNIQUE,
     ezabatua TINYINT(1) NOT NULL DEFAULT 0,
@@ -308,10 +310,11 @@ CREATE TABLE stock_mugimenduak (
     INDEX idx_mugimendu_faktura (faktura_id)
 ) ENGINE=InnoDB;
 
--- 3.5 IRITZIAK (BEZEROEN BALORAZIOAK, 0-5 IZAR)
+-- 3.5 IRITZIAK (BEZEROEN BALORAZIOAK, 0-5 IZAR — TIKET BIDEZ EGIAZTATUA)
 CREATE TABLE iritziak (
     id INT AUTO_INCREMENT PRIMARY KEY,
     bezeroa_id INT NOT NULL,
+    tiket_zenbakia VARCHAR(50) NULL UNIQUE,
     balorazioa TINYINT NOT NULL,
     testua TEXT NULL,
     aktibo TINYINT(1) NOT NULL DEFAULT 1,
@@ -360,15 +363,13 @@ CREATE TABLE fakturak (
     id INT AUTO_INCREMENT PRIMARY KEY,
     eskaera_id INT NULL,
     hornitzailea_id INT NULL,
+    bezeroa_id INT NULL,
     faktura_zenbakia VARCHAR(50) NOT NULL UNIQUE,
     mota ENUM('Salmenta', 'Erosketa') NOT NULL DEFAULT 'Salmenta',
     azpimota ENUM('Sinplifikatua', 'Osoa') NOT NULL DEFAULT 'Sinplifikatua',
     kontzeptua VARCHAR(255) NOT NULL,
     hornitzailea VARCHAR(120) NULL,
     hornitzaile_cif VARCHAR(20) NULL,
-    bezero_nif VARCHAR(20) NULL,
-    bezero_izena VARCHAR(120) NULL,
-    bezero_helbidea VARCHAR(200) NULL,
     oinarri_zergagarria DECIMAL(10,2) NOT NULL DEFAULT 0.00,
     bez_ehunekoa DECIMAL(4,2) NOT NULL DEFAULT 10.00,
     bez_zenbatekoa DECIMAL(10,2) NOT NULL DEFAULT 0.00,
@@ -386,8 +387,11 @@ CREATE TABLE fakturak (
         REFERENCES eskaerak(id) ON DELETE SET NULL ON UPDATE CASCADE,
     CONSTRAINT fk_faktura_hornitzailea FOREIGN KEY (hornitzailea_id)
         REFERENCES hornitzaileak(id) ON DELETE SET NULL ON UPDATE CASCADE,
+    CONSTRAINT fk_faktura_bezeroa FOREIGN KEY (bezeroa_id)
+        REFERENCES bezeroak(id) ON DELETE SET NULL ON UPDATE CASCADE,
     INDEX idx_faktura_mota (mota, egoera, data),
     INDEX idx_faktura_hornitzailea (hornitzailea_id),
+    INDEX idx_faktura_bezeroa (bezeroa_id),
     INDEX idx_faktura_zenbakia (faktura_zenbakia),
     INDEX idx_faktura_data (data)
 ) ENGINE=InnoDB;
@@ -395,6 +399,10 @@ CREATE TABLE fakturak (
 ALTER TABLE stock_mugimenduak
     ADD CONSTRAINT fk_mugimendu_faktura FOREIGN KEY (faktura_id)
         REFERENCES fakturak(id) ON DELETE SET NULL ON UPDATE CASCADE;
+
+ALTER TABLE iritziak
+    ADD CONSTRAINT fk_iritziak_tiketa FOREIGN KEY (tiket_zenbakia)
+        REFERENCES ordainketak(tiket_zenbakia) ON DELETE SET NULL ON UPDATE CASCADE;
 
 -- =====================================================================
 -- 5. IKUSPEGIAK (VIEWS) — STOCK ETA BALORAZIO KALKULU DINAMIKOAK
