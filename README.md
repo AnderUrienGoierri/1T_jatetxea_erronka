@@ -129,7 +129,7 @@ flowchart TB
 | **Sukaldea** | KDS telebista | Kotlin, Android TV | [Android TV gida](01_aplikazioak/sukalde_langileak/sukaldea_kds_android_tv/README.md) |
 | **Sukaldea, barra eta biltegia** | Mahaigaineko aplikazioak | JavaFX, Maven | [Sukaldea](01_aplikazioak/sukalde_langileak/desktop_sukaldea_kds/) · [Barra](01_aplikazioak/zerbitzari_langileak/desktop_barra_bds/) · [Biltegia](01_aplikazioak/biltegi_langileak/desktop_biltegia_stock/) |
 | **Administrazioa** | Kudeaketa mahaigaina | JavaFX, Maven | [Java kudeaketa gida](01_aplikazioak/admin/admin_desktop_java/README.md) |
-| **Administrazioa** | IT Kontrol Zentrala | ASP.NET Core, Web UI | [Kontrol-panelaren gida](01_aplikazioak/admin/admin_IT_zentrala/README.md) |
+| **Administrazioa** | IT Kontrol Zentrala | Rust (egui) · ASP.NET Core | [Kontrol-panelaren gida](01_aplikazioak/admin/admin_IT_zentrala/README.md) |
 | **Administrazioa** | Odoo ERP | Odoo 17, PostgreSQL | [Odoo gida](01_aplikazioak/admin/odoo_erp/README.md) |
 | **Zerbitzuak** | REST API nagusia | ASP.NET Core (.NET 10), MySQL | [API bilduma eta probak](postman/README.md) |
 
@@ -202,7 +202,7 @@ Lehen abioan irudiak eraiki eta datu-baseak hasieratu behar dira; prozesu honek 
 
 ### 2. Windows-eko IT Kontrol Zentrala
 
-Windows-en, erroko [`Admin_IT_Zentrala.exe`](Admin_IT_Zentrala.exe) abiarazlea erabil daiteke, edo [IT Kontrol Zentralaren gidan](01_aplikazioak/admin/admin_IT_zentrala/README.md) zehaztutako scriptak. Kontrol-panela **ez da** Docker Compose fitxategiko edukiontzi bat; ostalarian bertan abiarazten da.
+Windows-en, erroko [`Admin_IT_Zentrala.exe`](Admin_IT_Zentrala.exe) abiarazlea erabil daiteke (Rust aplikazio natiboa), edo [IT Kontrol Zentralaren gidan](01_aplikazioak/admin/admin_IT_zentrala/README.md) zehaztutako scriptak. Kontrol-panelak **eskolako laborategi fisikoa** eta **VirtualBox laborategi birtuala** biak monitorizatzen ditu denbora errealean (aginte-panel banatua, topologia-mapa interaktiboak, TCP ataken osasun-matrizea eta Docker edukiontzi fisiko/birtualen kudeaketa); **ez da** Docker Compose fitxategiko edukiontzi bat, ostalarian bertan abiarazten da.
 
 ### 3. Tokiko helbideak eta atakak
 

@@ -7,10 +7,11 @@ Ongi etorri **1T Jatetxea Entornoa** biltegira. Karpeta nagusi honek jatetxearen
 ## 1. Sistema Orokorraren Laburpena
 
 Soluzio honek jatetxe baten behar teknologiko guztiak estaltzen ditu:
-1. **Sare eta Zibersegurtasuna (3 Makina Birtual):**
-   * **OPNsense Firewall:** Sare segmentazioa (WAN, LAN, DMZ) eta Zero-Trust trafiko kontrola.
-   * **Ubuntu DMZ (`192.168.20.10`):** Bezeroen webgune publikoa (Apache 2.4 / PHP 8.2).
-   * **Windows Server 2025 (`192.168.10.10`):** Barneko zerbitzari nagusia (MySQL, ASP.NET Core API, Odoo ERP, Chat Server, Active Directory, DNS eta DHCP).
+1. **Sare eta Zibersegurtasuna (4 Makina Birtual — Eskolako IP Bateratuak):**
+   * **`Erronka-OPNsense` (`192.168.10.1` LAN / `192.168.20.1` DMZ):** Sare segmentazioa (WAN, LAN `intlan`, DMZ `intdmz`) eta Zero-Trust trafiko kontrola. WebGUI: `http://192.168.10.1:8443/` (SSH `:22`).
+   * **`Erronka-WinServer2025` (`192.168.10.5`):** Barneko zerbitzari nagusia (Active Directory `jatetxea.local`, DNS, DHCP eta MySQL 8.4 `:3306` `skip-name-resolve`-rekin) eta IT kudeaketarako mahaigaineko lasterbideak.
+   * **`Erronka-Ubuntu` DMZ (`192.168.20.5`):** Docker Compose edukiontziak: ASP.NET Core REST API (`:5050`), Web publikoa (`:80`), phpMyAdmin (`:8081`), Adminer (`:8082`), Odoo 17 ERP (`:8069`) eta SSH (`:22`).
+   * **`Erronka-Windows11-Pro` (`192.168.10.10`):** Bezeroen aplikazioak (TPV, JavaFX, nabigatzailea) eta IT administratzaileentzako OPNsense WebGUI/SSH zein Ubuntu DMZ SSH lasterbideak.
 2. **Docker Edukiontzien Ekosistema:**
    * Aplikazio bakoitzak bere edukiontzi independentea du, banaka aztertu eta kontrolatzeko.
 3. **Sare Zentralita Dinamikoa (`switch-env.ps1`):**
