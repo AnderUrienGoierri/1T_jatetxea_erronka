@@ -4,9 +4,11 @@ use crate::services::docker::{
 };
 use crate::services::health::refresh_all_ports;
 use crate::services::vbox::{refresh_vbox_status, vbox_infra_group_action, vbox_vm_action};
-use crate::state::{PortStatus, SharedState, WebServerState};
+use crate::state::{PortStatus, ServiceGroup, SharedState, WebServerState};
 use crate::ui::theme::{self, Palette, AMBER, BURGUNDY, CRIMSON, EMERALD, GOLD, ROSE};
-use crate::ui::topology::{draw_lab_topology_tab, draw_node_icon, TopologyViewState};
+use crate::ui::topology::{
+    draw_lab_topology_tab, draw_node_icon, draw_virtual_lab_topology_tab, TopologyViewState,
+};
 use egui::{
     Align, Color32, Context, FontId, Frame, Layout, Margin, ProgressBar, RichText, Rounding,
     ScrollArea, Sense, Stroke, Vec2,
@@ -18,6 +20,7 @@ use tokio::runtime::Handle;
 enum NavTab {
     Dashboard,
     Topology,
+    VirtualTopology,
     Docker,
     VirtualBox,
     Ports,
@@ -60,6 +63,7 @@ pub struct AdminZentralaApp {
     api_pdf_status: Option<(bool, String)>,
     audit_note: String,
     topology_view: TopologyViewState,
+    virtual_topology_view: TopologyViewState,
 }
 
 impl AdminZentralaApp {
@@ -84,6 +88,11 @@ impl AdminZentralaApp {
             api_pdf_status: None,
             audit_note: String::new(),
             topology_view: TopologyViewState::default(),
+            virtual_topology_view: TopologyViewState {
+                selected_node_id: "v_opnsense".into(),
+                custom_ping_host: "127.0.0.1".into(),
+                ..TopologyViewState::default()
+            },
         }
     }
 
@@ -188,6 +197,7 @@ impl AdminZentralaApp {
 
                 self.nav_button(ui, p, NavTab::Dashboard, "Aginte-panela");
                 self.nav_button(ui, p, NavTab::Topology, "Laborategi Fisikoa & Cisco");
+                self.nav_button(ui, p, NavTab::VirtualTopology, "Laborategi Birtuala (VM)");
                 self.nav_button(ui, p, NavTab::Docker, "Docker Edukiontziak");
                 self.nav_button(ui, p, NavTab::VirtualBox, "VirtualBox Makinak (4)");
                 self.nav_button(ui, p, NavTab::Ports, "Atakak eta Osasuna");
@@ -321,6 +331,7 @@ impl AdminZentralaApp {
                     let title = match self.active_tab {
                         NavTab::Dashboard => "Aginte-panela",
                         NavTab::Topology => "Laborategi Fisikoa & Cisco Topologia Interaktiboa",
+                        NavTab::VirtualTopology => "Laborategi Birtuala & VirtualBox Topologia Interaktiboa",
                         NavTab::Docker => "Docker Edukiontziak eta Compose",
                         NavTab::VirtualBox => "VirtualBox Makina Birtualak",
                         NavTab::Ports => "TCP Ataken Osasun Matrizea",
@@ -468,16 +479,110 @@ impl AdminZentralaApp {
         );
         ui.add_space(8.0);
 
-        // 3-column grid of service cards
-        let chunks = snapshot.ports.chunks(3);
-        for row in chunks {
-            ui.columns(3, |cols| {
-                for (i, port) in row.iter().enumerate() {
+        let shared_ports: Vec<&PortStatus> = snapshot
+            .ports
+            .iter()
+            .filter(|pt| pt.group == ServiceGroup::Shared)
+            .collect();
+        let physical_ports: Vec<&PortStatus> = snapshot
+            .ports
+            .iter()
+            .filter(|pt| pt.group == ServiceGroup::Physical)
+            .collect();
+        let virtual_ports: Vec<&PortStatus> = snapshot
+            .ports
+            .iter()
+            .filter(|pt| pt.group == ServiceGroup::Virtual)
+            .collect();
+
+        // Partekatutako zerbitzuak (Admin IT Zentrala + Windows 11 Pro VM)
+        if !shared_ports.is_empty() {
+            ui.horizontal(|ui| {
+                ui.label(
+                    RichText::new("Partekatuak (Sistema Fisikoa + Sistema Birtuala)")
+                        .size(12.5)
+                        .strong()
+                        .color(GOLD),
+                );
+            });
+            ui.add_space(4.0);
+            ui.columns(2, |cols| {
+                for (i, port) in shared_ports.iter().take(2).enumerate() {
                     self.service_card(&mut cols[i], ctx, p, port);
                 }
             });
-            ui.add_space(8.0);
+            ui.add_space(12.0);
         }
+
+        // 1. Blokea: Sistema Fisikoa (Goierri Eskola)
+        let phys_on = physical_ports.iter().filter(|pt| pt.online).count();
+        let phys_tot = physical_ports.len();
+        Frame::none()
+            .fill(Color32::from_rgba_unmultiplied(245, 158, 11, 10))
+            .stroke(Stroke::new(1.0_f32, Color32::from_rgba_unmultiplied(245, 158, 11, 75)))
+            .rounding(Rounding::same(12.0))
+            .inner_margin(Margin::same(12.0))
+            .show(ui, |ui| {
+                ui.horizontal(|ui| {
+                    ui.label(
+                        RichText::new("Sistema Fisikoa — Goierri Eskola")
+                            .size(13.5)
+                            .strong()
+                            .color(AMBER),
+                    );
+                    ui.label(
+                        RichText::new(format!("({phys_on} / {phys_tot} online)"))
+                            .size(12.0)
+                            .strong()
+                            .color(if phys_on > 0 { EMERALD } else { p.text_muted }),
+                    );
+                });
+                ui.add_space(8.0);
+                for row in physical_ports.chunks(3) {
+                    ui.columns(3, |cols| {
+                        for (i, port) in row.iter().enumerate() {
+                            self.service_card(&mut cols[i], ctx, p, port);
+                        }
+                    });
+                    ui.add_space(8.0);
+                }
+            });
+
+        ui.add_space(12.0);
+
+        // 2. Blokea: Sistema Birtuala (VirtualBox / Lokala)
+        let virt_on = virtual_ports.iter().filter(|pt| pt.online).count();
+        let virt_tot = virtual_ports.len();
+        Frame::none()
+            .fill(Color32::from_rgba_unmultiplied(56, 189, 248, 10))
+            .stroke(Stroke::new(1.0_f32, Color32::from_rgba_unmultiplied(56, 189, 248, 75)))
+            .rounding(Rounding::same(12.0))
+            .inner_margin(Margin::same(12.0))
+            .show(ui, |ui| {
+                ui.horizontal(|ui| {
+                    ui.label(
+                        RichText::new("Sistema Birtuala — VirtualBox / Lokala")
+                            .size(13.5)
+                            .strong()
+                            .color(Color32::from_rgb(56, 189, 248)),
+                    );
+                    ui.label(
+                        RichText::new(format!("({virt_on} / {virt_tot} online)"))
+                            .size(12.0)
+                            .strong()
+                            .color(if virt_on > 0 { EMERALD } else { p.text_muted }),
+                    );
+                });
+                ui.add_space(8.0);
+                for row in virtual_ports.chunks(3) {
+                    ui.columns(3, |cols| {
+                        for (i, port) in row.iter().enumerate() {
+                            self.service_card(&mut cols[i], ctx, p, port);
+                        }
+                    });
+                    ui.add_space(8.0);
+                }
+            });
 
         ui.add_space(12.0);
         ui.label(
@@ -583,7 +688,7 @@ impl AdminZentralaApp {
                             {
                                 ctx.open_url(egui::OpenUrl::new_tab(url));
                             }
-                        } else if port.id == "mysql_db" {
+                        } else if matches!(port.id.as_str(), "mysql_db" | "phys_mysql_db" | "virt_mysql_db") {
                             if ui
                                 .add(
                                     egui::Button::new(RichText::new("MySQL Client").size(11.0))
@@ -689,7 +794,7 @@ impl AdminZentralaApp {
                                     }
                                 }
                             });
-                        } else if port.id == "win_rdp" {
+                        } else if matches!(port.id.as_str(), "win_rdp" | "phys_win_rdp" | "virt_win_rdp") {
                             if ui
                                 .add(
                                     egui::Button::new(
@@ -830,77 +935,80 @@ impl AdminZentralaApp {
 
         ui.add_space(12.0);
 
+        let phys_containers: Vec<&_> = containers
+            .iter()
+            .filter(|c| c.host_label.contains("Eskola"))
+            .collect();
+        let virt_containers: Vec<&_> = containers
+            .iter()
+            .filter(|c| !c.host_label.contains("Eskola"))
+            .collect();
+
+        // 1. Blokea: Docker — Sistema Fisikoa (Eskola Ubuntu 192.168.20.5)
+        let phys_run = phys_containers.iter().filter(|c| c.state == "running").count();
         Frame::none()
-            .fill(p.card_bg)
-            .stroke(Stroke::new(1.0_f32, p.card_border))
-            .rounding(Rounding::same(10.0))
+            .fill(Color32::from_rgba_unmultiplied(245, 158, 11, 10))
+            .stroke(Stroke::new(1.0_f32, Color32::from_rgba_unmultiplied(245, 158, 11, 75)))
+            .rounding(Rounding::same(12.0))
             .inner_margin(Margin::same(12.0))
             .show(ui, |ui| {
-                if containers.is_empty() {
+                ui.horizontal(|ui| {
                     ui.label(
-                        RichText::new(
-                            "Ez da 1T Jatetxeko Docker edukiontzirik aurkitu (abiarazi Docker Desktop edo sakatu 'Altxatu Guztia').",
-                        )
-                        .color(p.text_muted),
+                        RichText::new("Docker — Sistema Fisikoa (Eskola Ubuntu · 192.168.20.5)")
+                            .size(13.5)
+                            .strong()
+                            .color(AMBER),
+                    );
+                    ui.label(
+                        RichText::new(format!("({phys_run} / {} martxan)", phys_containers.len()))
+                            .size(12.0)
+                            .strong()
+                            .color(if phys_run > 0 { EMERALD } else { p.text_muted }),
+                    );
+                });
+                ui.add_space(8.0);
+                if phys_containers.is_empty() {
+                    ui.label(
+                        RichText::new("Ez da eskolako Docker edukiontzirik detektatu (192.168.20.5 ez dago eskuragarri SSH/plink bidez).")
+                            .color(p.text_muted),
                     );
                 } else {
-                    egui::ScrollArea::horizontal().show(ui, |ui| {
-                    egui::Grid::new("docker_table")
-                        .num_columns(6)
-                        .striped(true)
-                        .spacing([12.0, 10.0])
-                        .show(ui, |ui| {
-                            for h in ["Ostalaria", "Edukiontzia", "Irudia", "Egoera", "Atakak", "Ekintzak"] {
-                                ui.label(RichText::new(h).strong().size(12.0).color(GOLD));
-                            }
-                            ui.end_row();
+                    self.render_docker_table(ui, p, "docker_table_phys", &phys_containers, busy);
+                }
+            });
 
-                            for c in &containers {
-                                let running = c.state == "running";
-                                let st_color = if running { EMERALD } else { ROSE };
+        ui.add_space(12.0);
 
-                                ui.label(RichText::new(&c.host_label).size(11.0).color(GOLD));
-                                ui.label(RichText::new(&c.name).strong().color(p.text_primary));
-                                ui.label(RichText::new(&c.image).monospace().size(11.5).color(p.text_muted));
-                                ui.label(RichText::new(&c.status).strong().size(11.5).color(st_color));
-                                ui.label(
-                                    RichText::new(if c.ports.is_empty() { "—" } else { &c.ports })
-                                        .monospace()
-                                        .size(11.0)
-                                        .color(p.text_muted),
-                                );
-
-                                ui.horizontal(|ui| {
-                                    ui.add_enabled_ui(!busy, |ui| {
-                                        let verb = if running { "stop" } else { "start" };
-                                        let label = if running { "Gelditu" } else { "Hasi" };
-                                        if ui.button(label).clicked() {
-                                            let st = self.state.clone();
-                                            let name = c.name.clone();
-                                            self.rt.spawn(async move {
-                                                let _ = docker_container_action(st, &name, verb).await;
-                                            });
-                                        }
-                                        if ui.button("Berrabiarazi").clicked() {
-                                            let st = self.state.clone();
-                                            let name = c.name.clone();
-                                            self.rt.spawn(async move {
-                                                let _ = docker_container_action(st, &name, "restart").await;
-                                            });
-                                        }
-                                        if ui.button("Log-ak").clicked() {
-                                            let st = self.state.clone();
-                                            let name = c.name.clone();
-                                            self.rt.spawn(async move {
-                                                let _ = fetch_docker_logs(st, &name).await;
-                                            });
-                                        }
-                                    });
-                                });
-                                ui.end_row();
-                            }
-                        });
-                    });
+        // 2. Blokea: Docker — Sistema Birtuala (Erronka-Ubuntu VM / Lokala)
+        let virt_run = virt_containers.iter().filter(|c| c.state == "running").count();
+        Frame::none()
+            .fill(Color32::from_rgba_unmultiplied(56, 189, 248, 10))
+            .stroke(Stroke::new(1.0_f32, Color32::from_rgba_unmultiplied(56, 189, 248, 75)))
+            .rounding(Rounding::same(12.0))
+            .inner_margin(Margin::same(12.0))
+            .show(ui, |ui| {
+                ui.horizontal(|ui| {
+                    ui.label(
+                        RichText::new("Docker — Sistema Birtuala (Erronka-Ubuntu VM · 127.0.0.1:2230 / Lokala)")
+                            .size(13.5)
+                            .strong()
+                            .color(Color32::from_rgb(56, 189, 248)),
+                    );
+                    ui.label(
+                        RichText::new(format!("({virt_run} / {} martxan)", virt_containers.len()))
+                            .size(12.0)
+                            .strong()
+                            .color(if virt_run > 0 { EMERALD } else { p.text_muted }),
+                    );
+                });
+                ui.add_space(8.0);
+                if virt_containers.is_empty() {
+                    ui.label(
+                        RichText::new("Ez da sistema birtualeko edo lokaleko Docker edukiontzirik aurkitu (abiarazi Erronka-Ubuntu VM edo Docker Desktop).")
+                            .color(p.text_muted),
+                    );
+                } else {
+                    self.render_docker_table(ui, p, "docker_table_virt", &virt_containers, busy);
                 }
             });
 
@@ -916,7 +1024,7 @@ impl AdminZentralaApp {
                     let st = self.state.clone();
                     let name = target.clone();
                     self.rt.spawn(async move {
-                        let _ = fetch_docker_logs(st, &name).await;
+                        let _ = fetch_docker_logs(st, &name, None).await;
                     });
                 }
             });
@@ -937,6 +1045,76 @@ impl AdminZentralaApp {
                     });
                 });
         }
+    }
+
+    fn render_docker_table(
+        &self,
+        ui: &mut egui::Ui,
+        p: Palette,
+        grid_id: &str,
+        containers: &[&crate::state::DockerContainerInfo],
+        busy: bool,
+    ) {
+        egui::ScrollArea::horizontal().show(ui, |ui| {
+            egui::Grid::new(grid_id)
+                .num_columns(6)
+                .striped(true)
+                .spacing([12.0, 10.0])
+                .show(ui, |ui| {
+                    for h in ["Ostalaria", "Edukiontzia", "Irudia", "Egoera", "Atakak", "Ekintzak"] {
+                        ui.label(RichText::new(h).strong().size(12.0).color(GOLD));
+                    }
+                    ui.end_row();
+
+                    for c in containers {
+                        let running = c.state == "running";
+                        let st_color = if running { EMERALD } else { ROSE };
+
+                        ui.label(RichText::new(&c.host_label).size(11.0).color(GOLD));
+                        ui.label(RichText::new(&c.name).strong().color(p.text_primary));
+                        ui.label(RichText::new(&c.image).monospace().size(11.5).color(p.text_muted));
+                        ui.label(RichText::new(&c.status).strong().size(11.5).color(st_color));
+                        ui.label(
+                            RichText::new(if c.ports.is_empty() { "—" } else { &c.ports })
+                                .monospace()
+                                .size(11.0)
+                                .color(p.text_muted),
+                        );
+
+                        ui.horizontal(|ui| {
+                            ui.add_enabled_ui(!busy, |ui| {
+                                let verb = if running { "stop" } else { "start" };
+                                let label = if running { "Gelditu" } else { "Hasi" };
+                                if ui.button(label).clicked() {
+                                    let st = self.state.clone();
+                                    let name = c.name.clone();
+                                    let ssh_t = c.ssh_target.clone();
+                                    self.rt.spawn(async move {
+                                        let _ = docker_container_action(st, &name, ssh_t, verb).await;
+                                    });
+                                }
+                                if ui.button("Berrabiarazi").clicked() {
+                                    let st = self.state.clone();
+                                    let name = c.name.clone();
+                                    let ssh_t = c.ssh_target.clone();
+                                    self.rt.spawn(async move {
+                                        let _ = docker_container_action(st, &name, ssh_t, "restart").await;
+                                    });
+                                }
+                                if ui.button("Log-ak").clicked() {
+                                    let st = self.state.clone();
+                                    let name = c.name.clone();
+                                    let ssh_t = c.ssh_target.clone();
+                                    self.rt.spawn(async move {
+                                        let _ = fetch_docker_logs(st, &name, ssh_t).await;
+                                    });
+                                }
+                            });
+                        });
+                        ui.end_row();
+                    }
+                });
+        });
     }
 
     fn draw_vbox_tab(&mut self, ui: &mut egui::Ui, p: Palette) {
@@ -1139,15 +1317,10 @@ impl AdminZentralaApp {
 
         ui.add_space(12.0);
 
-        let (ports, has_physical_conn, any_vm_running) = self
+        let ports = self
             .state
             .read()
-            .map(|g| {
-                let phys =
-                    g.via_tailscale || g.tailscale_ip.is_some() || !g.local_lab_ips.is_empty();
-                let vm = g.vbox_vms.iter().any(|v| v.running);
-                (g.ports.clone(), phys, vm)
-            })
+            .map(|g| g.ports.clone())
             .unwrap_or_default();
         let query = self.port_search.to_lowercase();
 
@@ -1183,10 +1356,10 @@ impl AdminZentralaApp {
                                     .iter()
                                     .find(|c| c.layer == "Docker")
                                     .cloned(),
-                                PortFilter::VirtualBox if port.layer != "VirtualBox" => port
+                                PortFilter::VirtualBox if !port.layer.starts_with("VirtualBox") => port
                                     .candidates
                                     .iter()
-                                    .find(|c| c.layer == "VirtualBox")
+                                    .find(|c| c.layer.starts_with("VirtualBox"))
                                     .cloned(),
                                 _ => None,
                             };
@@ -1219,20 +1392,22 @@ impl AdminZentralaApp {
                                         || port.candidates.iter().any(|c| c.layer == "Docker")
                                 }
                                 PortFilter::VirtualBox => {
-                                    port.layer == "VirtualBox"
-                                        || port.candidates.iter().any(|c| c.layer == "VirtualBox")
+                                    port.layer.starts_with("VirtualBox")
+                                        || port.candidates.iter().any(|c| c.layer.starts_with("VirtualBox"))
                                 }
                             };
-                            let (sistema_txt, sistema_col) = if disp_layer.starts_with("Ostalaria") {
-                                ("Ostalaria", p.text_muted)
-                            } else if disp_layer == "Docker" || disp_layer == "VirtualBox" {
-                                ("Birtuala", Color32::from_rgb(168, 85, 247))
-                            } else if has_physical_conn {
-                                ("Fisikoa", Color32::from_rgb(56, 189, 248))
-                            } else if any_vm_running {
-                                ("Birtuala", Color32::from_rgb(168, 85, 247))
-                            } else {
-                                ("—", p.text_muted)
+                            let (sistema_txt, sistema_col) = match port.group {
+                                ServiceGroup::Physical => ("Fisikoa", Color32::from_rgb(56, 189, 248)),
+                                ServiceGroup::Virtual => ("Birtuala", Color32::from_rgb(168, 85, 247)),
+                                ServiceGroup::Shared => {
+                                    if disp_layer.starts_with("Ostalaria") {
+                                        ("Ostalaria", p.text_muted)
+                                    } else if disp_layer.starts_with("VirtualBox") || disp_layer == "Docker" {
+                                        ("Birtuala", Color32::from_rgb(168, 85, 247))
+                                    } else {
+                                        ("Partekatua", GOLD)
+                                    }
+                                }
                             };
 
                             let search_ok = query.is_empty()
@@ -1892,7 +2067,7 @@ impl AdminZentralaApp {
 impl eframe::App for AdminZentralaApp {
     fn update(&mut self, ctx: &Context, _frame: &mut eframe::Frame) {
         // Topologia pantailan 60 FPS animazio leuna; besteetan 500ms-ro CPU aurrezteko
-        if self.active_tab == NavTab::Topology {
+        if self.active_tab == NavTab::Topology || self.active_tab == NavTab::VirtualTopology {
             ctx.request_repaint();
         } else {
             ctx.request_repaint_after(Duration::from_millis(500));
@@ -1915,6 +2090,14 @@ impl eframe::App for AdminZentralaApp {
                         &self.rt,
                         &mut self.topology_view,
                     ),
+                    NavTab::VirtualTopology => draw_virtual_lab_topology_tab(
+                        ui,
+                        ctx,
+                        p,
+                        &self.state,
+                        &self.rt,
+                        &mut self.virtual_topology_view,
+                    ),
                     NavTab::Docker => self.draw_docker_tab(ui, p),
                     NavTab::VirtualBox => self.draw_vbox_tab(ui, p),
                     NavTab::Ports => self.draw_ports_tab(ui, ctx, p),
@@ -1927,7 +2110,12 @@ impl eframe::App for AdminZentralaApp {
 }
 
 fn draw_tech_icon(painter: &egui::Painter, port: &PortStatus, c: egui::Pos2) {
-    match port.id.as_str() {
+    let base_id = port
+        .id
+        .strip_prefix("phys_")
+        .or_else(|| port.id.strip_prefix("virt_"))
+        .unwrap_or(&port.id);
+    match base_id {
         "opnsense_gui" => {
             draw_node_icon(painter, "opnsense", c, Color32::from_rgb(217, 79, 0));
         }

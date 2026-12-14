@@ -107,7 +107,7 @@ async fn fetch_remote_docker_ssh(
     cmd.args(ssh_args);
     cmd.arg("docker ps -a --format '{{.Names}}|{{.Image}}|{{.State}}|{{.Status}}|{{.Ports}}'");
 
-    match timeout(Duration::from_secs(5), cmd.output()).await {
+    match timeout(Duration::from_secs(8), cmd.output()).await {
         Ok(Ok(out)) if out.status.success() => {
             let stdout = String::from_utf8_lossy(&out.stdout);
             (true, parse_docker_ps_output(&stdout, host_label, Some(ssh_target_id)))
@@ -116,9 +116,41 @@ async fn fetch_remote_docker_ssh(
     }
 }
 
+async fn fetch_remote_docker_plink(
+    host_label: &str,
+) -> (bool, Vec<DockerContainerInfo>) {
+    let mut cmd = hidden_command("plink");
+    cmd.args([
+        "-batch",
+        "-hostkey",
+        "SHA256:3nM9tMb550sBmCN7RkHUoP4Gl661zvhM9yE3XvJ2j8c",
+        "-pw",
+        "1Taldea1",
+        "taldea1@192.168.20.5",
+        "docker ps -a --format '{{.Names}}|{{.Image}}|{{.State}}|{{.Status}}|{{.Ports}}'",
+    ]);
+    match timeout(Duration::from_secs(5), cmd.output()).await {
+        Ok(Ok(out)) if out.status.success() => {
+            let stdout = String::from_utf8_lossy(&out.stdout);
+            (
+                true,
+                parse_docker_ps_output(&stdout, host_label, Some("plink:taldea1@192.168.20.5")),
+            )
+        }
+        _ => {
+            fetch_remote_docker_ssh(
+                &["taldea1@192.168.20.5"],
+                "taldea1@192.168.20.5",
+                host_label,
+            )
+            .await
+        }
+    }
+}
+
 async fn fetch_ubuntu_vm_docker() -> (bool, Vec<DockerContainerInfo>) {
     let vm_up = timeout(
-        Duration::from_millis(300),
+        Duration::from_millis(400),
         tokio::net::TcpStream::connect("127.0.0.1:2230"),
     )
     .await
@@ -127,7 +159,7 @@ async fn fetch_ubuntu_vm_docker() -> (bool, Vec<DockerContainerInfo>) {
     if !vm_up {
         return (false, Vec::new());
     }
-    for user in ["taldea1", "ubuntu", "jatetxea"] {
+    for user in ["ander", "taldea1", "ubuntu", "jatetxea"] {
         let target = format!("{user}@127.0.0.1");
         let ssh_id = format!("-p 2230 {user}@127.0.0.1");
         let (ok, list) = fetch_remote_docker_ssh(
@@ -146,11 +178,7 @@ async fn fetch_ubuntu_vm_docker() -> (bool, Vec<DockerContainerInfo>) {
 pub async fn refresh_docker_status(state: SharedState) {
     let ((local_ok, mut local_list), (dmz_ok, mut dmz_list), (vm_ok, mut vm_list)) = tokio::join!(
         fetch_local_docker(),
-        fetch_remote_docker_ssh(
-            &["taldea1@192.168.20.5"],
-            "taldea1@192.168.20.5",
-            "Eskola Ubuntu (192.168.20.5)"
-        ),
+        fetch_remote_docker_plink("Eskola Ubuntu (192.168.20.5)"),
         fetch_ubuntu_vm_docker()
     );
 
@@ -230,12 +258,25 @@ fn lookup_ssh_target(state: &SharedState, container: &str) -> Option<String> {
 
 fn build_docker_cmd(ssh_target: Option<&str>, docker_args: &[&str]) -> Command {
     if let Some(target) = ssh_target {
+        if let Some(plink_target) = target.strip_prefix("plink:") {
+            let mut cmd = hidden_command("plink");
+            cmd.args([
+                "-batch",
+                "-hostkey",
+                "SHA256:3nM9tMb550sBmCN7RkHUoP4Gl661zvhM9yE3XvJ2j8c",
+                "-pw",
+                "1Taldea1",
+                plink_target,
+            ]);
+            cmd.arg(format!("docker {}", docker_args.join(" ")));
+            return cmd;
+        }
         let mut cmd = hidden_command("ssh");
         cmd.args([
             "-o",
             "BatchMode=yes",
             "-o",
-            "ConnectTimeout=3",
+            "ConnectTimeout=4",
             "-o",
             "StrictHostKeyChecking=no",
         ]);
@@ -254,6 +295,7 @@ fn build_docker_cmd(ssh_target: Option<&str>, docker_args: &[&str]) -> Command {
 pub async fn docker_container_action(
     state: SharedState,
     container: &str,
+    ssh_target: Option<String>,
     action: &str,
 ) -> Result<String, String> {
     if !is_allowed_container(container) {
@@ -264,7 +306,7 @@ pub async fn docker_container_action(
         _ => return Err(format!("Ekintza ez onartua: {action}")),
     };
 
-    let ssh_target = lookup_ssh_target(&state, container);
+    let ssh_target = ssh_target.or_else(|| lookup_ssh_target(&state, container));
 
     if let Ok(mut g) = state.write() {
         g.docker_busy = true;
@@ -299,12 +341,16 @@ pub async fn docker_container_action(
     outcome
 }
 
-pub async fn fetch_docker_logs(state: SharedState, container: &str) -> Result<String, String> {
+pub async fn fetch_docker_logs(
+    state: SharedState,
+    container: &str,
+    ssh_target: Option<String>,
+) -> Result<String, String> {
     if !is_allowed_container(container) {
         return Err(format!("Edukiontzi izena ez dago baimenduta: {container}"));
     }
 
-    let ssh_target = lookup_ssh_target(&state, container);
+    let ssh_target = ssh_target.or_else(|| lookup_ssh_target(&state, container));
     let mut cmd = build_docker_cmd(ssh_target.as_deref(), &["logs", "--tail", "80", container]);
 
     match timeout(Duration::from_secs(6), cmd.output()).await {

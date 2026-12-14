@@ -116,7 +116,7 @@ async fn docker_service_action_handler(
     State(state): State<SharedState>,
     Path((service, action)): Path<(String, String)>,
 ) -> (StatusCode, Json<Value>) {
-    match docker_container_action(state, &service, &action).await {
+    match docker_container_action(state, &service, None, &action).await {
         Ok(msg) => (StatusCode::OK, Json(json!({ "ok": true, "message": msg }))),
         Err(err) => (StatusCode::BAD_REQUEST, Json(json!({ "ok": false, "error": err }))),
     }
@@ -126,7 +126,7 @@ async fn docker_logs_handler(
     State(state): State<SharedState>,
     Path(service): Path<String>,
 ) -> (StatusCode, Json<Value>) {
-    match fetch_docker_logs(state, &service).await {
+    match fetch_docker_logs(state, &service, None).await {
         Ok(logs) => (StatusCode::OK, Json(json!({ "ok": true, "service": service, "logs": logs }))),
         Err(err) => (StatusCode::BAD_REQUEST, Json(json!({ "ok": false, "error": err }))),
     }

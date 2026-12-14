@@ -11,6 +11,13 @@ pub struct AdminProfile {
     pub role: String,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum ServiceGroup {
+    Shared,
+    Physical,
+    Virtual,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct PortEndpoint {
     pub host: String,
@@ -29,12 +36,22 @@ pub struct PortStatus {
     pub layer: String,
     pub location: String,
     pub vlan: String,
+    pub group: ServiceGroup,
     pub web_url: Option<String>,
     pub online: bool,
     pub latency_ms: Option<u64>,
     pub checked_at: String,
     #[serde(skip)]
     pub candidates: Vec<PortEndpoint>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+pub struct HostWifiInfo {
+    pub ssid: String,
+    pub adapter: String,
+    pub ip: String,
+    pub signal: String,
+    pub connected: bool,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
@@ -180,6 +197,8 @@ pub struct AppState {
     pub vbox_vms: Vec<VBoxVmInfo>,
     pub vbox_busy: bool,
     pub lab_nodes: Vec<LabNode>,
+    pub virtual_lab_nodes: Vec<LabNode>,
+    pub host_wifi: HostWifiInfo,
     pub lab_last_scan: String,
     pub lab_ping_output: String,
     pub tailscale_ip: Option<String>,
@@ -231,6 +250,8 @@ impl AppState {
             vbox_vms: Vec::new(),
             vbox_busy: false,
             lab_nodes: crate::services::lab::default_lab_nodes(),
+            virtual_lab_nodes: crate::services::lab::default_virtual_lab_nodes(),
+            host_wifi: HostWifiInfo::default(),
             lab_last_scan: "--:--:--".into(),
             lab_ping_output: String::new(),
             tailscale_ip: None,
@@ -307,118 +328,184 @@ pub fn default_port_targets() -> Vec<PortStatus> {
         }
     }
 
-    let items: Vec<(&str, &str, &str, Vec<PortEndpoint>)> = vec![
+    let items: Vec<(&str, &str, &str, ServiceGroup, Vec<PortEndpoint>)> = vec![
+        // --- Partekatuak (Sistema Fisikoa + Birtuala) ---
         (
             "admin_it",
             "Admin IT Zentrala",
             "VLAN 10",
+            ServiceGroup::Shared,
             vec![
                 ep("127.0.0.1", 5001, "Ostalaria (Rust)", "Admin Portatila", Some("http://localhost:5001")),
                 ep("127.0.0.1", 5000, "Ostalaria (.NET)", "Admin Portatila", Some("http://localhost:5000")),
             ],
         ),
         (
-            "rest_api",
-            "Backend REST API (.NET 10)",
-            "VLAN 20",
-            vec![
-                ep("192.168.20.5", 5050, "Eskola (DMZ)", "Ubuntu DMZ", Some("http://192.168.20.5:5050/swagger")),
-                ep("127.0.0.1", 5050, "Docker", "Docker (Lokala)", Some("http://localhost:5050/swagger")),
-            ],
-        ),
-        (
-            "mysql_db",
-            "MySQL 8 (jatetxea_db)",
-            "VLAN 10",
-            vec![
-                ep("192.168.10.5", 3306, "Eskola (WinSrv)", "Windows Server 2025", None),
-                ep("127.0.0.1", 3308, "Docker", "Docker (Lokala)", None),
-            ],
-        ),
-        (
-            "web_php",
-            "Web Publikoa (PHP / Apache)",
-            "VLAN 20",
-            vec![
-                ep("192.168.20.5", 80, "Eskola (DMZ)", "Ubuntu DMZ", Some("http://192.168.20.5/")),
-                ep("127.0.0.1", 8085, "Docker", "Docker (Lokala)", Some("http://localhost:8085")),
-            ],
-        ),
-        (
-            "txat_java",
-            "TCP Txat Zerbitzaria",
-            "VLAN 20",
-            vec![
-                ep("192.168.20.5", 5555, "Eskola (DMZ)", "Ubuntu DMZ", None),
-                ep("127.0.0.1", 3001, "Docker", "Docker (Lokala)", None),
-            ],
-        ),
-        (
-            "kds_tv",
-            "Sukaldea KDS TV Web",
-            "VLAN 10",
-            vec![ep("127.0.0.1", 8086, "Docker", "Docker (Lokala)", Some("http://localhost:8086"))],
-        ),
-        (
-            "odoo_erp",
-            "Odoo 17 HR ERP",
-            "VLAN 20",
-            vec![
-                ep("192.168.20.5", 8069, "Eskola (DMZ)", "Ubuntu DMZ", Some("http://192.168.20.5:8069/")),
-                ep("127.0.0.1", 8070, "Docker", "Docker (Lokala)", Some("http://localhost:8070")),
-            ],
-        ),
-        (
-            "phpmyadmin",
-            "phpMyAdmin (MySQL UI)",
-            "VLAN 20",
-            vec![
-                ep("192.168.20.5", 8081, "Eskola (DMZ)", "Ubuntu DMZ", Some("http://192.168.20.5:8081/")),
-                ep("127.0.0.1", 8081, "Docker", "Docker (Lokala)", Some("http://localhost:8081")),
-            ],
-        ),
-        (
-            "adminer",
-            "Adminer (PostgreSQL UI)",
-            "VLAN 20",
-            vec![
-                ep("192.168.20.5", 8082, "Eskola (DMZ)", "Ubuntu DMZ", Some("http://192.168.20.5:8082/")),
-                ep("127.0.0.1", 8082, "Docker", "Docker (Lokala)", Some("http://localhost:8082")),
-            ],
-        ),
-        (
-            "opnsense_gui",
-            "OPNsense WebGUI",
-            "VLAN 10",
-            vec![
-                ep("192.168.10.1", 443, "Eskola (FW)", "OPNsense Firewall", Some("https://192.168.10.1")),
-                ep("127.0.0.1", 8443, "VirtualBox", "VirtualBox (NAT)", Some("https://127.0.0.1:8443")),
-            ],
-        ),
-        (
-            "win_rdp",
-            "Windows Server 2025 RDP",
-            "VLAN 10",
-            vec![
-                ep("192.168.10.5", 3389, "Eskola (WinSrv)", "Windows Server 2025", None),
-                ep("127.0.0.1", 3391, "VirtualBox", "VirtualBox (NAT)", None),
-            ],
-        ),
-        (
             "win11_vm_rdp",
             "Windows 11 Pro VM (SSH/RDP)",
             "VLAN 10",
+            ServiceGroup::Shared,
             vec![
                 ep("192.168.10.10", 3389, "LAN (DHCP)", "Windows 11 Pro VM", None),
                 ep("127.0.0.1", 2222, "VirtualBox", "VirtualBox (NAT)", None),
                 ep("127.0.0.1", 3392, "VirtualBox", "VirtualBox (NAT)", None),
             ],
         ),
+        // --- Sistema Fisikoa (Goierri Eskola) ---
+        (
+            "phys_rest_api",
+            "Backend REST API (.NET 10)",
+            "VLAN 20",
+            ServiceGroup::Physical,
+            vec![ep("192.168.20.5", 5050, "Eskola (DMZ)", "Ubuntu DMZ", Some("http://192.168.20.5:5050/swagger"))],
+        ),
+        (
+            "phys_mysql_db",
+            "MySQL 8 (jatetxea_db)",
+            "VLAN 10",
+            ServiceGroup::Physical,
+            vec![ep("192.168.10.5", 3306, "Eskola (WinSrv)", "Windows Server 2025", None)],
+        ),
+        (
+            "phys_web_php",
+            "Web Publikoa (PHP / Apache)",
+            "VLAN 20",
+            ServiceGroup::Physical,
+            vec![ep("192.168.20.5", 80, "Eskola (DMZ)", "Ubuntu DMZ", Some("http://192.168.20.5/"))],
+        ),
+        (
+            "phys_txat_java",
+            "TCP Txat Zerbitzaria",
+            "VLAN 20",
+            ServiceGroup::Physical,
+            vec![ep("192.168.20.5", 5555, "Eskola (DMZ)", "Ubuntu DMZ", None)],
+        ),
+        (
+            "phys_odoo_erp",
+            "Odoo 17 HR ERP",
+            "VLAN 20",
+            ServiceGroup::Physical,
+            vec![ep("192.168.20.5", 8069, "Eskola (DMZ)", "Ubuntu DMZ", Some("http://192.168.20.5:8069/"))],
+        ),
+        (
+            "phys_phpmyadmin",
+            "phpMyAdmin (MySQL UI)",
+            "VLAN 20",
+            ServiceGroup::Physical,
+            vec![ep("192.168.20.5", 8081, "Eskola (DMZ)", "Ubuntu DMZ", Some("http://192.168.20.5:8081/"))],
+        ),
+        (
+            "phys_adminer",
+            "Adminer (PostgreSQL UI)",
+            "VLAN 20",
+            ServiceGroup::Physical,
+            vec![ep("192.168.20.5", 8082, "Eskola (DMZ)", "Ubuntu DMZ", Some("http://192.168.20.5:8082/"))],
+        ),
+        (
+            "phys_opnsense_gui",
+            "OPNsense WebGUI",
+            "VLAN 10",
+            ServiceGroup::Physical,
+            vec![ep("192.168.10.1", 443, "Eskola (FW)", "OPNsense Firewall", Some("https://192.168.10.1"))],
+        ),
+        (
+            "phys_win_rdp",
+            "Windows Server 2025 RDP",
+            "VLAN 10",
+            ServiceGroup::Physical,
+            vec![ep("192.168.10.5", 3389, "Eskola (WinSrv)", "Windows Server 2025", None)],
+        ),
+        // --- Sistema Birtuala (VirtualBox / Docker Lokala) ---
+        (
+            "virt_rest_api",
+            "Backend REST API (.NET 10)",
+            "intdmz",
+            ServiceGroup::Virtual,
+            vec![
+                ep("127.0.0.1", 5051, "VirtualBox (DMZ)", "Erronka-Ubuntu", Some("http://127.0.0.1:5051/swagger")),
+                ep("127.0.0.1", 5050, "Docker", "Docker (Lokala)", Some("http://localhost:5050/swagger")),
+            ],
+        ),
+        (
+            "virt_mysql_db",
+            "MySQL 8 (jatetxea_db)",
+            "intlan",
+            ServiceGroup::Virtual,
+            vec![
+                ep("127.0.0.1", 3309, "VirtualBox (WinSrv)", "Erronka-WinServer2025", None),
+                ep("127.0.0.1", 3308, "Docker", "Docker (Lokala)", None),
+            ],
+        ),
+        (
+            "virt_web_php",
+            "Web Publikoa (PHP / Apache)",
+            "intdmz",
+            ServiceGroup::Virtual,
+            vec![
+                ep("127.0.0.1", 8088, "VirtualBox (DMZ)", "Erronka-Ubuntu", Some("http://127.0.0.1:8088/")),
+                ep("127.0.0.1", 8085, "Docker", "Docker (Lokala)", Some("http://localhost:8085")),
+            ],
+        ),
+        (
+            "virt_txat_java",
+            "TCP Txat Zerbitzaria",
+            "intdmz",
+            ServiceGroup::Virtual,
+            vec![
+                ep("127.0.0.1", 5555, "VirtualBox (DMZ)", "Erronka-Ubuntu", None),
+                ep("127.0.0.1", 3001, "Docker", "Docker (Lokala)", None),
+            ],
+        ),
+        (
+            "virt_kds_tv",
+            "Sukaldea KDS TV Web",
+            "Docker",
+            ServiceGroup::Virtual,
+            vec![ep("127.0.0.1", 8086, "Docker", "Docker (Lokala)", Some("http://localhost:8086"))],
+        ),
+        (
+            "virt_odoo_erp",
+            "Odoo 17 HR ERP",
+            "intdmz",
+            ServiceGroup::Virtual,
+            vec![
+                ep("127.0.0.1", 8069, "VirtualBox (DMZ)", "Erronka-Ubuntu", Some("http://127.0.0.1:8069/")),
+                ep("127.0.0.1", 8070, "Docker", "Docker (Lokala)", Some("http://localhost:8070")),
+            ],
+        ),
+        (
+            "virt_phpmyadmin",
+            "phpMyAdmin (MySQL UI)",
+            "intdmz",
+            ServiceGroup::Virtual,
+            vec![ep("127.0.0.1", 8081, "VirtualBox (DMZ)", "Erronka-Ubuntu", Some("http://127.0.0.1:8081/"))],
+        ),
+        (
+            "virt_adminer",
+            "Adminer (PostgreSQL UI)",
+            "intdmz",
+            ServiceGroup::Virtual,
+            vec![ep("127.0.0.1", 8082, "VirtualBox (DMZ)", "Erronka-Ubuntu", Some("http://127.0.0.1:8082/"))],
+        ),
+        (
+            "virt_opnsense_gui",
+            "OPNsense WebGUI",
+            "intlan",
+            ServiceGroup::Virtual,
+            vec![ep("127.0.0.1", 8443, "VirtualBox (FW)", "Erronka-OPNsense", Some("http://127.0.0.1:8443"))],
+        ),
+        (
+            "virt_win_rdp",
+            "Windows Server 2025 RDP",
+            "intlan",
+            ServiceGroup::Virtual,
+            vec![ep("127.0.0.1", 3391, "VirtualBox (WinSrv)", "Erronka-WinServer2025", None)],
+        ),
     ];
 
     items
         .into_iter()
-        .map(|(id, name, vlan, candidates)| {
+        .map(|(id, name, vlan, group, candidates)| {
             let first = candidates[0].clone();
             PortStatus {
                 id: id.into(),
@@ -428,6 +515,7 @@ pub fn default_port_targets() -> Vec<PortStatus> {
                 layer: first.layer,
                 location: first.location,
                 vlan: vlan.into(),
+                group,
                 web_url: first.web_url,
                 online: false,
                 latency_ms: None,
