@@ -20,63 +20,63 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ApiClientHealthTest {
     @Test
-    void identifiesTheApiAndConnectedDatabase() throws Exception {
-        ApiBezeroa.ApiHealth health = checkHealth(200,
+    void apiEtaDatuBaseKonektatutaIdentifikatzenDitu() throws Exception {
+        ApiBezeroa.ApiOsasuna osasuna = egiaztatuOsasuna(200,
                 "{\"status\":\"Healthy\",\"database\":\"Connected\",\"engine\":\"MySQL\"}");
 
-        assertTrue(health.apiConnected());
-        assertTrue(health.databaseConnected());
-        assertEquals("API martxan · DB konektatuta", health.message());
+        assertTrue(osasuna.apiKonektatuta());
+        assertTrue(osasuna.datuBaseaKonektatuta());
+        assertEquals("API martxan · DB konektatuta", osasuna.mezua());
     }
 
     @Test
-    void distinguishesAnAvailableApiFromAnUnavailableDatabase() throws Exception {
-        ApiBezeroa.ApiHealth health = checkHealth(503,
+    void apiMartxanEtaDatuBaseaDeskonektatutaBereiztenDitu() throws Exception {
+        ApiBezeroa.ApiOsasuna osasuna = egiaztatuOsasuna(503,
                 "{\"status\":\"Unhealthy\",\"database\":\"Disconnected\","
                         + "\"exceptionType\":\"MySqlException\"}");
 
-        assertTrue(health.apiConnected());
-        assertFalse(health.databaseConnected());
-        assertEquals("API martxan · DB: MySqlException", health.message());
+        assertTrue(osasuna.apiKonektatuta());
+        assertFalse(osasuna.datuBaseaKonektatuta());
+        assertEquals("API martxan · DB: MySqlException", osasuna.mezua());
     }
 
     @Test
-    void showsDatabaseDisconnectedWhenExceptionTypeIsUnavailable() throws Exception {
-        ApiBezeroa.ApiHealth health = checkHealth(503,
+    void datuBaseaDeskonektatutaErakustenDuSalbuespenikGabe() throws Exception {
+        ApiBezeroa.ApiOsasuna osasuna = egiaztatuOsasuna(503,
                 "{\"status\":\"Unhealthy\",\"database\":\"Disconnected\"}");
 
-        assertTrue(health.apiConnected());
-        assertFalse(health.databaseConnected());
-        assertEquals("API martxan · DB deskonektatuta", health.message());
+        assertTrue(osasuna.apiKonektatuta());
+        assertFalse(osasuna.datuBaseaKonektatuta());
+        assertEquals("API martxan · DB deskonektatuta", osasuna.mezua());
     }
 
     @Test
-    void rejectsAnotherServiceRespondingAtTheConfiguredAddress() throws Exception {
-        ApiBezeroa.ApiHealth health = checkHealth(200,
+    void besteZerbitzuBatBaztertzenDu() throws Exception {
+        ApiBezeroa.ApiOsasuna osasuna = egiaztatuOsasuna(200,
                 "{\"status\":\"OK\",\"app\":\"Admin IT Zentrala\"}");
 
-        assertFalse(health.apiConnected());
-        assertFalse(health.databaseConnected());
+        assertFalse(osasuna.apiKonektatuta());
+        assertFalse(osasuna.datuBaseaKonektatuta());
     }
 
     @Test
-    void extractsTypedDataFromAnApiResponse() throws Exception {
+    void apiErantzunetikDatuTipatuaErauztenDu() throws Exception {
         String body = "{\"status\":\"success\",\"data\":{\"plateraId\":7,\"prezioa\":10.25}}";
         try (ServerSocket server = new ServerSocket(0);
              ExecutorService executor = Executors.newSingleThreadExecutor()) {
-            Future<?> response = executor.submit(() -> respondOnce(server, 200, body));
-            ApiBezeroa client = new ApiBezeroa("http://127.0.0.1:" + server.getLocalPort() + "/api/v1");
+            Future<?> response = executor.submit(() -> erantzunBehin(server, 200, body));
+            ApiBezeroa bezeroa = new ApiBezeroa("http://127.0.0.1:" + server.getLocalPort() + "/api/v1");
 
-            PlaterEskandalloa recipe = client.getData("/platerak/7/eskandalloa", PlaterEskandalloa.class);
+            PlaterEskandalloa errezeta = bezeroa.lortuDatua("/platerak/7/eskandalloa", PlaterEskandalloa.class);
 
-            assertEquals(7, recipe.plateraId);
-            assertEquals(10.25, recipe.prezioa);
+            assertEquals(7, errezeta.plateraId);
+            assertEquals(10.25, errezeta.prezioa);
             response.get(5, TimeUnit.SECONDS);
         }
     }
 
     @Test
-    void fallsBackToNextReachableCandidateUrl() throws Exception {
+    void ordezkoHelbideraAldatzenDaAutomatikoki() throws Exception {
         String body = "{\"status\":\"Healthy\",\"database\":\"Connected\",\"engine\":\"MySQL\"}";
         int closedPort;
         try (ServerSocket tmp = new ServerSocket(0)) {
@@ -84,33 +84,33 @@ class ApiClientHealthTest {
         }
         try (ServerSocket server = new ServerSocket(0);
              ExecutorService executor = Executors.newSingleThreadExecutor()) {
-            Future<?> response = executor.submit(() -> respondOnce(server, 200, body));
+            Future<?> response = executor.submit(() -> erantzunBehin(server, 200, body));
             String fallbackUrl = "http://127.0.0.1:" + server.getLocalPort() + "/api/v1";
-            ApiBezeroa client = new ApiBezeroa(
+            ApiBezeroa bezeroa = new ApiBezeroa(
                     "http://127.0.0.1:" + closedPort + "/api/v1",
                     java.util.List.of(fallbackUrl));
 
-            ApiBezeroa.ApiHealth health = client.checkHealth();
+            ApiBezeroa.ApiOsasuna osasuna = bezeroa.egiaztatuOsasuna();
 
-            assertTrue(health.apiConnected());
-            assertTrue(health.databaseConnected());
-            assertEquals(fallbackUrl, client.getBaseUrl());
+            assertTrue(osasuna.apiKonektatuta());
+            assertTrue(osasuna.datuBaseaKonektatuta());
+            assertEquals(fallbackUrl, bezeroa.lortuOinarriUrla());
             response.get(5, TimeUnit.SECONDS);
         }
     }
 
-    private ApiBezeroa.ApiHealth checkHealth(int status, String body) throws Exception {
+    private ApiBezeroa.ApiOsasuna egiaztatuOsasuna(int status, String body) throws Exception {
         try (ServerSocket server = new ServerSocket(0);
              ExecutorService executor = Executors.newSingleThreadExecutor()) {
-            Future<?> response = executor.submit(() -> respondOnce(server, status, body));
-            ApiBezeroa client = new ApiBezeroa("http://127.0.0.1:" + server.getLocalPort() + "/api/v1");
-            ApiBezeroa.ApiHealth health = client.checkHealth();
+            Future<?> response = executor.submit(() -> erantzunBehin(server, status, body));
+            ApiBezeroa bezeroa = new ApiBezeroa("http://127.0.0.1:" + server.getLocalPort() + "/api/v1");
+            ApiBezeroa.ApiOsasuna osasuna = bezeroa.egiaztatuOsasuna();
             response.get(5, TimeUnit.SECONDS);
-            return health;
+            return osasuna;
         }
     }
 
-    private void respondOnce(ServerSocket server, int status, String body) {
+    private void erantzunBehin(ServerSocket server, int status, String body) {
         try (Socket socket = server.accept();
              BufferedReader reader = new BufferedReader(
                      new InputStreamReader(socket.getInputStream(), StandardCharsets.US_ASCII))) {
@@ -132,5 +132,4 @@ class ApiClientHealthTest {
             throw new IllegalStateException(ex);
         }
     }
-
 }

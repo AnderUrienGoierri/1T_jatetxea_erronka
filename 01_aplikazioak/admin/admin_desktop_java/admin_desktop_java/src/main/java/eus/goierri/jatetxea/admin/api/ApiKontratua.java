@@ -13,39 +13,39 @@ import java.util.List;
  * REST API bezeroaren kontratu-interfazea (OOP abstrakzioa eta testagarritasuna).
  */
 public interface ApiKontratua {
-    String getBaseUrl();
+    String lortuOinarriUrla();
 
-    ApiBezeroa.ApiHealth checkHealth() throws IOException, InterruptedException;
+    ApiBezeroa.ApiOsasuna egiaztatuOsasuna() throws IOException, InterruptedException;
 
-    KudeatzaileErabiltzailea login(String username, String password) throws IOException, InterruptedException;
+    KudeatzaileErabiltzailea saioaHasi(String erabiltzailea, String pasahitza) throws IOException, InterruptedException;
 
-    <T> List<T> getList(String path, Class<T> itemType) throws IOException, InterruptedException;
+    <T> List<T> lortuZerrenda(String bidea, Class<T> mota) throws IOException, InterruptedException;
 
-    <T> T getData(String path, Class<T> dataType) throws IOException, InterruptedException;
+    <T> T lortuDatua(String bidea, Class<T> mota) throws IOException, InterruptedException;
 
-    void post(String path, Object body) throws IOException, InterruptedException;
+    void bidaliPost(String bidea, Object gorputza) throws IOException, InterruptedException;
 
-    void put(String path, Object body) throws IOException, InterruptedException;
+    void bidaliPut(String bidea, Object gorputza) throws IOException, InterruptedException;
 
-    void delete(String path) throws IOException, InterruptedException;
+    void ezabatu(String bidea) throws IOException, InterruptedException;
 
-    List<Faktura> getFakturak(String mota) throws IOException, InterruptedException;
+    List<Faktura> lortuFakturak(String mota) throws IOException, InterruptedException;
 
-    FinantzaLaburpena getFinantzaLaburpena() throws IOException, InterruptedException;
+    FinantzaLaburpena lortuFinantzaLaburpena() throws IOException, InterruptedException;
 
-    void sortuFaktura(Object body) throws IOException, InterruptedException;
+    void sortuFaktura(Object gorputza) throws IOException, InterruptedException;
 
     void aldatuFakturaEgoera(int id, String egoera) throws IOException, InterruptedException;
 
-    ApiBezeroa.ServiceStatus getServiceStatus() throws IOException, InterruptedException;
+    ApiBezeroa.ZerbitzuEgoera lortuZerbitzuEgoera() throws IOException, InterruptedException;
 
     void eguneratuLangileTxata(int id, boolean txataAktibo) throws IOException, InterruptedException;
 
     void eguneratuLangileAktibo(int id, boolean aktibo) throws IOException, InterruptedException;
 
-    TxatEgoera getTxatEgoera(int langileaId) throws IOException, InterruptedException;
+    TxatEgoera lortuTxatEgoera(int langileaId) throws IOException, InterruptedException;
 
-    List<TxatMezua> getTxatMezuak(String gela, Integer langileaId) throws IOException, InterruptedException;
+    List<TxatMezua> lortuTxatMezuak(String gela, Integer langileaId) throws IOException, InterruptedException;
 
     void bidaliTxatMezua(int langileaId, String gela, String testua) throws IOException, InterruptedException;
 }

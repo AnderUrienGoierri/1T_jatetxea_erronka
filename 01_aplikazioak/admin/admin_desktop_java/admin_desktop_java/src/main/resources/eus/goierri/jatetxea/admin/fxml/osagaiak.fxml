@@ -24,7 +24,7 @@
             <Label text="Osagaiak eta inbentarioa" styleClass="page-title"/>
             <Label text="Kontrolatu stock-mailak, alertak eta hornitzaileen sarrerak." styleClass="muted-text"/>
         </VBox>
-        <Button text="Berritu" onAction="#refresh" styleClass="secondary-button"/>
+        <Button text="Berritu" onAction="#freskatu" styleClass="secondary-button"/>
     </HBox>
     <VBox spacing="8" styleClass="card" VBox.vgrow="ALWAYS">
         <Label text="Inbentarioa" styleClass="section-title"/>
@@ -41,9 +41,9 @@
         <HBox spacing="10">
             <Label fx:id="ingredientsMessage" text="Osagaiak kargatzen..." wrapText="true"
                    styleClass="inline-message" HBox.hgrow="ALWAYS"/>
-            <Button fx:id="editButton" text="Osagaia editatu" onAction="#editIngredient"
+            <Button fx:id="editButton" text="Osagaia editatu" onAction="#editatuOsagaia"
                     styleClass="secondary-button"/>
-            <Button fx:id="deactivateButton" text="Osagaia desgaitu" onAction="#deactivateIngredient"
+            <Button fx:id="deactivateButton" text="Osagaia desgaitu" onAction="#desaktibatuOsagaia"
                     styleClass="danger-button"/>
         </HBox>
     </VBox>
@@ -81,10 +81,10 @@
                     <Label text="Hornitzailea" styleClass="field-label"/>
                     <ComboBox fx:id="supplierCombo" maxWidth="Infinity" promptText="Aukeratu hornitzailea"/>
                 </VBox>
-                <Button fx:id="createButton" text="Osagaia sortu" onAction="#saveIngredient"
+                <Button fx:id="createButton" text="Osagaia sortu" onAction="#gordeOsagaia"
                         styleClass="primary-button"/>
             </HBox>
-            <Button fx:id="cancelEditButton" text="Edizioa utzi" onAction="#cancelEdit"
+            <Button fx:id="cancelEditButton" text="Edizioa utzi" onAction="#ezeztatuEdizioa"
                     maxWidth="Infinity" styleClass="secondary-button"/>
             <Label fx:id="alertCountLabel" text="Stock alertak kargatzen..." styleClass="section-title"/>
             <ListView fx:id="alertList" prefHeight="105"/>
@@ -129,7 +129,7 @@
                        style="-fx-font-weight: bold; -fx-text-fill: #15803d; -fx-font-size: 13px;"/>
             </VBox>
             <Button fx:id="stockEntryButton" text="+ Albarana sartu eta ordaindu"
-                    onAction="#registerStockEntry" maxWidth="Infinity" styleClass="primary-button"/>
+                    onAction="#erregistratuStockSarrera" maxWidth="Infinity" styleClass="primary-button"/>
         </VBox>
     </HBox>
 </VBox>

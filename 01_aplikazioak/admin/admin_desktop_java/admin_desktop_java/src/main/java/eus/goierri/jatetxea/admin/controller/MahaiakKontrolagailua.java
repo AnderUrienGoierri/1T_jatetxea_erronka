@@ -51,7 +51,7 @@ public final class MahaiakKontrolagailua extends BaseAdminKontrolagailua {
     }
 
     @Override
-    public String getPantailaIzena() {
+    public String lortuPantailaIzena() {
         return "Mahaiak";
     }
 
@@ -73,46 +73,46 @@ public final class MahaiakKontrolagailua extends BaseAdminKontrolagailua {
         areaCombo.setItems(FXCollections.observableArrayList(
                 "Barran", "Barra", "Jantoki Nagusia", "Terraza", "VIP"));
         areaCombo.getSelectionModel().select("Jantoki Nagusia");
-        beginNewTable();
+        hasiMahaiBerria();
         tablesTable.getSelectionModel().selectedItemProperty().addListener(
                 (observable, oldValue, selected) -> {
                     if (editingTableId != 0 && (selected == null || selected.id != editingTableId)) {
-                        beginNewTable();
+                        hasiMahaiBerria();
                     }
                     if (selected != null) {
                         stateCombo.setValue(selected.egoera);
                     }
-                    updateWriteButtons();
+                    eguneratuIdazketaBotoiak();
                 });
         if (session != null) {
-            session.configurationWritableProperty().addListener(
-                    (observable, oldValue, newValue) -> updateWriteButtons());
-            updateWriteButtons();
+            session.konfigurazioaAldagarriaPropietatea().addListener(
+                    (observable, oldValue, newValue) -> eguneratuIdazketaBotoiak());
+            eguneratuIdazketaBotoiak();
         } else {
             createButton.setDisable(true);
             updateStateButton.setDisable(true);
             deactivateButton.setDisable(true);
         }
         if (apiClient != null) {
-            refresh();
+            freskatu();
         }
     }
 
     @FXML
     @Override
-    public void refresh() {
+    public void freskatu() {
         tablesMessage.setText("Mahaiak kargatzen...");
-        EkintzaAsinkronoak.run(() -> apiClient.getList("/mahaiak", Mahaia.class),
+        EkintzaAsinkronoak.exekutatu(() -> apiClient.lortuZerrenda("/mahaiak", Mahaia.class),
                 data -> {
                     tables.setAll(data);
                     tablesMessage.setText(data.size() + " mahai.");
-                    updateWriteButtons();
+                    eguneratuIdazketaBotoiak();
                 },
                 error -> tablesMessage.setText("Ezin izan dira mahaiak kargatu: " + error.getMessage()));
     }
 
     @FXML
-    private void createTable() {
+    private void sortuMahaia() {
         if (editingTableId != 0) {
             return;
         }
@@ -133,35 +133,35 @@ public final class MahaiakKontrolagailua extends BaseAdminKontrolagailua {
             tablesMessage.setText("Mahaiaren eremua beharrezkoa da.");
             return;
         }
-        setBusy(true);
-        EkintzaAsinkronoak.run(() -> {
-                    verifyServiceClosed();
-                    apiClient.post("/mahaiak", Map.of(
+        ezarriLanpetuta(true);
+        EkintzaAsinkronoak.exekutatu(() -> {
+                    egiaztatuZerbitzuaItxita();
+                    apiClient.bidaliPost("/mahaiak", Map.of(
                             "zenbakia", number,
                             "edukiera", capacity,
                             "kokapena", area));
                     return null;
                 },
                 ignored -> {
-                    session.setServiceState(true, "Zerbitzua itxita · konfigurazio-aldaketak baimenduta");
+                    session.ezarriZerbitzuEgoera(true, "Zerbitzua itxita · konfigurazio-aldaketak baimenduta");
                     numberField.clear();
                     capacityField.clear();
                     areaCombo.getSelectionModel().select("Jantoki Nagusia");
                     tablesMessage.setText("Mahaia sortu da.");
-                    setBusy(false);
-                    refresh();
+                    ezarriLanpetuta(false);
+                    freskatu();
                 },
                 error -> {
-                    session.setServiceState(false, "Mahai-aldaketa huts egin du; egiaztatu zerbitzu-egoera.");
+                    session.ezarriZerbitzuEgoera(false, "Mahai-aldaketa huts egin du; egiaztatu zerbitzu-egoera.");
                     tablesMessage.setText("Ezin izan da mahaia sortu: " + error.getMessage());
-                    setBusy(false);
+                    ezarriLanpetuta(false);
                 });
     }
 
     @FXML
-    private void editTable() {
+    private void editatuMahaia() {
         if (editingTableId != 0) {
-            saveTableDetails();
+            gordeMahaiarenXehetasunak();
             return;
         }
         Mahaia selected = tablesTable.getSelectionModel().getSelectedItem();
@@ -181,10 +181,10 @@ public final class MahaiakKontrolagailua extends BaseAdminKontrolagailua {
         cancelEditButton.setVisible(true);
         cancelEditButton.setManaged(true);
         tablesMessage.setText(selected.zenbakia + ". mahaia editatzeko prest.");
-        updateWriteButtons();
+        eguneratuIdazketaBotoiak();
     }
 
-    private void saveTableDetails() {
+    private void gordeMahaiarenXehetasunak() {
         Mahaia selected = tablesTable.getSelectionModel().getSelectedItem();
         if (selected == null || selected.id != editingTableId) {
             tablesMessage.setText("Hautatu editatzen ari zaren mahaia berriro.");
@@ -209,100 +209,100 @@ public final class MahaiakKontrolagailua extends BaseAdminKontrolagailua {
         }
 
         int targetTableId = editingTableId;
-        setBusy(true);
+        ezarriLanpetuta(true);
         tablesMessage.setText("Mahaiaren datuak eguneratzen...");
-        EkintzaAsinkronoak.run(() -> {
-                    apiClient.put("/mahaiak/" + targetTableId, Map.of(
+        EkintzaAsinkronoak.exekutatu(() -> {
+                    apiClient.bidaliPut("/mahaiak/" + targetTableId, Map.of(
                             "zenbakia", number,
                             "edukiera", capacity,
                             "kokapena", area));
                     return null;
                 },
                 ignored -> {
-                    beginNewTable();
+                    hasiMahaiBerria();
                     tablesMessage.setText("Mahaiaren datuak eguneratu dira.");
-                    setBusy(false);
-                    refresh();
+                    ezarriLanpetuta(false);
+                    freskatu();
                 },
                 error -> {
                     tablesMessage.setText("Ezin izan dira mahaiaren datuak eguneratu: " + error.getMessage());
-                    setBusy(false);
+                    ezarriLanpetuta(false);
                 });
     }
 
     @FXML
-    private void cancelEdit() {
-        beginNewTable();
+    private void ezeztatuEdizioa() {
+        hasiMahaiBerria();
         tablesMessage.setText("Mahai berria sortzeko formularioa prest.");
     }
 
     @FXML
-    private void updateTableState() {
+    private void eguneratuMahaiEgoera() {
         Mahaia selected = tablesTable.getSelectionModel().getSelectedItem();
         String state = stateCombo.getValue();
         if (selected == null || state == null) {
             tablesMessage.setText("Hautatu mahaia eta egoera berria.");
             return;
         }
-        setBusy(true);
-        EkintzaAsinkronoak.run(() -> {
-                    verifyServiceClosed();
-                    apiClient.put("/mahaiak/" + selected.id + "/egoera", Map.of("egoera", state));
+        ezarriLanpetuta(true);
+        EkintzaAsinkronoak.exekutatu(() -> {
+                    egiaztatuZerbitzuaItxita();
+                    apiClient.bidaliPut("/mahaiak/" + selected.id + "/egoera", Map.of("egoera", state));
                     return null;
                 },
                 ignored -> {
-                    session.setServiceState(true, "Zerbitzua itxita · konfigurazio-aldaketak baimenduta");
+                    session.ezarriZerbitzuEgoera(true, "Zerbitzua itxita · konfigurazio-aldaketak baimenduta");
                     tablesMessage.setText("Mahaiaren egoera eguneratu da.");
-                    setBusy(false);
-                    refresh();
+                    ezarriLanpetuta(false);
+                    freskatu();
                 },
                 error -> {
-                    session.setServiceState(false, "Mahai-aldaketa huts egin du; egiaztatu zerbitzu-egoera.");
+                    session.ezarriZerbitzuEgoera(false, "Mahai-aldaketa huts egin du; egiaztatu zerbitzu-egoera.");
                     tablesMessage.setText("Ezin izan da egoera eguneratu: " + error.getMessage());
-                    setBusy(false);
+                    ezarriLanpetuta(false);
                 });
     }
 
     @FXML
-    private void deactivateTable() {
+    private void desaktibatuMahaia() {
         Mahaia selected = tablesTable.getSelectionModel().getSelectedItem();
-        if (selected == null || !PantailaLaguntza.confirm(
+        if (selected == null || !PantailaLaguntza.baieztatu(
                 "Mahaia desgaitu", selected.zenbakia + ". mahaia desgaitu (soft delete)?")) {
             return;
         }
-        setBusy(true);
-        EkintzaAsinkronoak.run(() -> {
-                    verifyServiceClosed();
-                    apiClient.delete("/mahaiak/" + selected.id);
+        ezarriLanpetuta(true);
+        EkintzaAsinkronoak.exekutatu(() -> {
+                    egiaztatuZerbitzuaItxita();
+                    apiClient.ezabatu("/mahaiak/" + selected.id);
                     return null;
                 },
                 ignored -> {
-                    session.setServiceState(true, "Zerbitzua itxita · konfigurazio-aldaketak baimenduta");
+                    session.ezarriZerbitzuEgoera(true, "Zerbitzua itxita · konfigurazio-aldaketak baimenduta");
                     tablesMessage.setText("Mahaia desgaitu da.");
-                    setBusy(false);
-                    refresh();
+                    ezarriLanpetuta(false);
+                    freskatu();
                 },
                 error -> {
-                    session.setServiceState(false, "Mahai-aldaketa huts egin du; egiaztatu zerbitzu-egoera.");
+                    session.ezarriZerbitzuEgoera(false, "Mahai-aldaketa huts egin du; egiaztatu zerbitzu-egoera.");
                     tablesMessage.setText("Ezin izan da mahaia desgaitu: " + error.getMessage());
-                    setBusy(false);
+                    ezarriLanpetuta(false);
                 });
     }
 
-    private void verifyServiceClosed() throws IOException, InterruptedException {
-        ApiBezeroa.ServiceStatus status = apiClient.getServiceStatus();
-        if (status.active() || status.openTables() > 0) {
-            throw new IOException("Zerbitzua irekita dago (" + status.openTables()
+    private void egiaztatuZerbitzuaItxita() throws IOException, InterruptedException {
+        ApiBezeroa.ZerbitzuEgoera status = apiClient.lortuZerbitzuEgoera();
+        if (status.aktibo() || status.mahaiIrekiak() > 0) {
+            throw new IOException("Zerbitzua irekita dago (" + status.mahaiIrekiak()
                     + " mahai). Mahaien aldaketak blokeatuta daude.");
         }
     }
 
-    private void setBusy(boolean value) {
+    private void ezarriLanpetuta(boolean value) {
         busy = value;
-        updateWriteButtons();
+        eguneratuIdazketaBotoiak();
     }
 
-    private void updateWriteButtons() {
+    private void eguneratuIdazketaBotoiak() {
         if (session == null) {
             createButton.setDisable(true);
             editTableButton.setDisable(true);
@@ -311,7 +311,7 @@ public final class MahaiakKontrolagailua extends BaseAdminKontrolagailua {
             deactivateButton.setDisable(true);
             return;
         }
-        boolean blocked = busy || !session.isConfigurationWritable();
+        boolean blocked = busy || !session.daKonfigurazioaAldagarria();
         boolean selected = tablesTable.getSelectionModel().getSelectedItem() != null;
         Mahaia selectedTable = tablesTable.getSelectionModel().getSelectedItem();
         boolean editAllowed = selectedTable != null && !selectedTable.zerbitzuan
@@ -324,7 +324,7 @@ public final class MahaiakKontrolagailua extends BaseAdminKontrolagailua {
         deactivateButton.setDisable(blocked || !selected);
     }
 
-    private void beginNewTable() {
+    private void hasiMahaiBerria() {
         editingTableId = 0;
         numberField.clear();
         capacityField.clear();
@@ -332,6 +332,6 @@ public final class MahaiakKontrolagailua extends BaseAdminKontrolagailua {
         editTableButton.setText("Hautatutakoa editatu");
         cancelEditButton.setVisible(false);
         cancelEditButton.setManaged(false);
-        updateWriteButtons();
+        eguneratuIdazketaBotoiak();
     }
 }

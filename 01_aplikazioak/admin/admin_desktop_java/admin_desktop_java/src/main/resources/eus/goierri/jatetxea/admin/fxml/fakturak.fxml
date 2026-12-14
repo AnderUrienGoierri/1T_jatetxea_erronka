@@ -25,7 +25,7 @@
             <Label text="Fakturak eta Kontabilitatea" styleClass="page-title"/>
             <Label text="Salmenta fakturak (bezeroak), erosketa fakturak (hornitzaileak) eta finantza balantzea." styleClass="muted-text"/>
         </VBox>
-        <Button text="Berritu datuak" onAction="#refresh" styleClass="secondary-button"/>
+        <Button text="Berritu datuak" onAction="#freskatu" styleClass="secondary-button"/>
     </HBox>
 
     <!-- Finantza KPI Txartelak (Irabaziak eta Gastuak) -->
@@ -87,8 +87,8 @@
         <HBox alignment="CENTER_LEFT" spacing="10">
             <Label fx:id="invoiceMessage" text="Fakturak kargatzen..." wrapText="true"
                    styleClass="inline-message" HBox.hgrow="ALWAYS"/>
-            <Button text="Ordainduta markatu" onAction="#markAsPaid" styleClass="secondary-button"/>
-            <Button text="Ezeztatu" onAction="#markAsCancelled" styleClass="danger-button"/>
+            <Button text="Ordainduta markatu" onAction="#markatuOrdainduta" styleClass="secondary-button"/>
+            <Button text="Ezeztatu" onAction="#markatuEzeztatuta" styleClass="danger-button"/>
         </HBox>
     </VBox>
 
@@ -141,8 +141,8 @@
             </VBox>
             <VBox spacing="4" alignment="BOTTOM_CENTER">
                 <HBox spacing="8">
-                    <Button fx:id="saveInvoiceButton" text="Gorde faktura" onAction="#saveInvoice" styleClass="primary-button"/>
-                    <Button text="Garbitu" onAction="#clearForm" styleClass="secondary-button"/>
+                    <Button fx:id="saveInvoiceButton" text="Gorde faktura" onAction="#gordeFaktura" styleClass="primary-button"/>
+                    <Button text="Garbitu" onAction="#garbituFormularioa" styleClass="secondary-button"/>
                 </HBox>
             </VBox>
         </HBox>

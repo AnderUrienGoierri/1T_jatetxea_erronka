@@ -7,26 +7,26 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ManagerUserTest {
     @Test
-    void managerRolesCanEnterBackOffice() {
-        KudeatzaileErabiltzailea user = new KudeatzaileErabiltzailea();
-        user.rola = "Kudeatzailea";
+    void kudeatzaileRolakBaimendutaDaude() {
+        KudeatzaileErabiltzailea erabiltzailea = new KudeatzaileErabiltzailea();
+        erabiltzailea.rola = "Kudeatzailea";
 
-        assertTrue(user.isManager());
+        assertTrue(erabiltzailea.daKudeatzailea());
     }
 
     @Test
-    void adminItRoleCanEnterBackOffice() {
-        KudeatzaileErabiltzailea user = new KudeatzaileErabiltzailea();
-        user.rola = "AdminIT";
+    void adminItRolaBaimendutaDago() {
+        KudeatzaileErabiltzailea erabiltzailea = new KudeatzaileErabiltzailea();
+        erabiltzailea.rola = "AdminIT";
 
-        assertTrue(user.isManager());
+        assertTrue(erabiltzailea.daKudeatzailea());
     }
 
     @Test
-    void employeeRolesCannotEnterBackOffice() {
-        KudeatzaileErabiltzailea user = new KudeatzaileErabiltzailea();
-        user.rola = "Zerbitzaria";
+    void langileArruntakEzinDiraSartu() {
+        KudeatzaileErabiltzailea erabiltzailea = new KudeatzaileErabiltzailea();
+        erabiltzailea.rola = "Zerbitzaria";
 
-        assertFalse(user.isManager());
+        assertFalse(erabiltzailea.daKudeatzailea());
     }
 }

@@ -16,7 +16,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 class ManagerScreensFxmlTest {
     @BeforeAll
-    static void startJavaFx() throws InterruptedException {
+    static void abiaraziJavaFx() throws InterruptedException {
         CountDownLatch started = new CountDownLatch(1);
         Platform.startup(started::countDown);
         if (!started.await(10, TimeUnit.SECONDS)) {
@@ -25,12 +25,12 @@ class ManagerScreensFxmlTest {
     }
 
     @AfterAll
-    static void stopJavaFx() {
+    static void geldituJavaFx() {
         Platform.exit();
     }
 
     @Test
-    void managerScreensLoadWithTheirControllers() throws Exception {
+    void kudeaketaPantailaGuztiakKargatzenDira() throws Exception {
         for (String screen : new String[] {
                 "saio-hasiera.fxml", "diseinu-nagusia.fxml", "laburpena.fxml",
                 "langileak.fxml", "menua.fxml", "osagaiak.fxml", "mahaiak.fxml", "fakturak.fxml", "txata.fxml"

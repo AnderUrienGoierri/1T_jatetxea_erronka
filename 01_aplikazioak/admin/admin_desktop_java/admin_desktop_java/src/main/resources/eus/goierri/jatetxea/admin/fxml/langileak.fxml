@@ -24,7 +24,7 @@
             <Label text="Langileen kudeaketa" styleClass="page-title"/>
             <Label text="Kudeatu langileak, TPV sarbide aktiboa eta barne-txataren baimenak." styleClass="muted-text"/>
         </VBox>
-        <Button text="Zerrenda berritu" onAction="#refresh" styleClass="secondary-button"/>
+        <Button text="Zerrenda berritu" onAction="#freskatu" styleClass="secondary-button"/>
     </HBox>
     <HBox spacing="18" VBox.vgrow="ALWAYS">
         <VBox HBox.hgrow="ALWAYS" spacing="10" styleClass="card">
@@ -40,13 +40,13 @@
                 </columns>
             </TableView>
             <HBox spacing="8" alignment="CENTER_LEFT">
-                <Button fx:id="editButton" text="Editatu" onAction="#editStaff" styleClass="secondary-button"/>
-                <Button fx:id="toggleChatButton" text="Txata aktibatu / desaktibatu" onAction="#toggleStaffChat"
+                <Button fx:id="editButton" text="Editatu" onAction="#editatuLangilea" styleClass="secondary-button"/>
+                <Button fx:id="toggleChatButton" text="Txata aktibatu / desaktibatu" onAction="#aldatuLangileTxata"
                         styleClass="secondary-button"/>
-                <Button fx:id="toggleActiveButton" text="Aktibatu / Desaktibatu" onAction="#toggleStaffActive"
+                <Button fx:id="toggleActiveButton" text="Aktibatu / Desaktibatu" onAction="#aldatuLangileAktibo"
                         styleClass="secondary-button"/>
                 <Button fx:id="deactivateButton" text="Desgaitu (ezabatu)"
-                        onAction="#deactivateStaff" styleClass="danger-button"/>
+                        onAction="#desaktibatuLangilea" styleClass="danger-button"/>
             </HBox>
             <Label fx:id="staffMessage" text="Langileak kargatzen..." wrapText="true" styleClass="inline-message"/>
         </VBox>
@@ -82,9 +82,9 @@
                 <Label text="Rola" styleClass="field-label"/>
                 <ComboBox fx:id="roleCombo" maxWidth="Infinity"/>
             </VBox>
-            <Button fx:id="createButton" text="Langilea sortu" onAction="#saveStaff"
+            <Button fx:id="createButton" text="Langilea sortu" onAction="#gordeLangilea"
                     maxWidth="Infinity" styleClass="primary-button"/>
-            <Button fx:id="cancelEditButton" text="Edizioa utzi" onAction="#cancelEdit"
+            <Button fx:id="cancelEditButton" text="Edizioa utzi" onAction="#ezeztatuEdizioa"
                     maxWidth="Infinity" styleClass="secondary-button"/>
         </VBox>
     </HBox>

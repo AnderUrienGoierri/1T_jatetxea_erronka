@@ -22,7 +22,7 @@ public abstract class BaseAdminKontrolagailua implements PantailaFreskagarria {
     }
 
     protected boolean saioaAktiboDago() {
-        return session != null && session.getUser() != null;
+        return session != null && session.lortuErabiltzailea() != null;
     }
 
     protected void ezarriMezua(Label label, String text, String styleClass) {

@@ -38,51 +38,51 @@ public final class KudeatzaileSaioa {
         this.pinOrPassword = pinOrPassword;
     }
 
-    public KudeatzaileErabiltzailea getUser() {
+    public KudeatzaileErabiltzailea lortuErabiltzailea() {
         return user;
     }
 
-    public String getPinOrPassword() {
+    public String lortuPina() {
         return pinOrPassword;
     }
 
-    public BooleanProperty configurationWritableProperty() {
+    public BooleanProperty konfigurazioaAldagarriaPropietatea() {
         return configurationWritable;
     }
 
-    public boolean isConfigurationWritable() {
+    public boolean daKonfigurazioaAldagarria() {
         return configurationWritable.get();
     }
 
-    public void setServiceState(boolean writable, String message) {
-        configurationWritable.set(writable);
-        serviceStatusText.set(message);
+    public void ezarriZerbitzuEgoera(boolean aldagarria, String mezua) {
+        configurationWritable.set(aldagarria);
+        serviceStatusText.set(mezua);
     }
 
-    public StringProperty serviceStatusTextProperty() {
+    public StringProperty zerbitzuEgoeraTestuaPropietatea() {
         return serviceStatusText;
     }
 
-    public IntegerProperty unreadChatCountProperty() {
+    public IntegerProperty irakurriGabekoTxatKopuruaPropietatea() {
         return unreadChatCount;
     }
 
-    public TxatBezeroa getTcpClient() {
+    public TxatBezeroa lortuTcpBezeroa() {
         return tcpClient;
     }
 
-    public boolean isTcpConnected() {
+    public boolean daTcpKonektatuta() {
         return tcpConnected;
     }
 
-    public List<User> getLatestUsers() {
+    public List<User> lortuAzkenErabiltzaileak() {
         return latestUsers;
     }
 
-    public void setChatScreenActive(boolean active, MessageListener listener) {
-        this.chatScreenActive = active;
-        this.chatViewListener = listener;
-        if (active) {
+    public void ezarriTxatPantailaAktibo(boolean aktibo, MessageListener entzulea) {
+        this.chatScreenActive = aktibo;
+        this.chatViewListener = entzulea;
+        if (aktibo) {
             Runnable reset = () -> unreadChatCount.set(0);
             if (Platform.isFxApplicationThread()) {
                 reset.run();
@@ -92,7 +92,7 @@ public final class KudeatzaileSaioa {
         }
     }
 
-    public void startChatPresence(String host) {
+    public void hasiTxatPresentzia(String host) {
         if (tcpClient != null || user == null || user.erabiltzailea == null || user.erabiltzailea.isBlank()) {
             return;
         }
@@ -176,7 +176,7 @@ public final class KudeatzaileSaioa {
         t.start();
     }
 
-    public void stopChatPresence() {
+    public void geldituTxatPresentzia() {
         chatViewListener = null;
         chatScreenActive = false;
         tcpConnected = false;

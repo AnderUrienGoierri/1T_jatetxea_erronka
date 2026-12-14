@@ -20,30 +20,30 @@ public final class JatetxeaKudeaketaAplikazioa extends Application {
     public void start(Stage primaryStage) throws IOException {
         stage = primaryStage;
         stage.setUserData(this);
-        apiClient = ApiBezeroa.fromEnvironment();
+        apiClient = ApiBezeroa.ingurunetikSortu();
         Application.setUserAgentStylesheet(new PrimerLight().getUserAgentStylesheet());
         stage.setTitle("T1 Jatetxea | Kudeaketa");
         stage.setMinWidth(1000);
         stage.setMinHeight(680);
-        showLogin();
+        erakutsiSaioHasiera();
         stage.show();
         Platform.runLater(() -> stage.setMaximized(true));
     }
 
-    public void showLogin() throws IOException {
-        loadScene("/eus/goierri/jatetxea/admin/fxml/saio-hasiera.fxml", null, 1180, 760);
+    public void erakutsiSaioHasiera() throws IOException {
+        kargatuEszena("/eus/goierri/jatetxea/admin/fxml/saio-hasiera.fxml", null, 1180, 760);
     }
 
-    public void showWorkspace(KudeatzaileSaioa session) throws IOException {
-        loadScene("/eus/goierri/jatetxea/admin/fxml/diseinu-nagusia.fxml", session, 1440, 900);
+    public void erakutsiLanEremua(KudeatzaileSaioa saioa) throws IOException {
+        kargatuEszena("/eus/goierri/jatetxea/admin/fxml/diseinu-nagusia.fxml", saioa, 1440, 900);
     }
 
-    private void loadScene(String resource, KudeatzaileSaioa session, double width, double height) throws IOException {
-        FXMLLoader loader = new FXMLLoader(JatetxeaKudeaketaAplikazioa.class.getResource(resource));
-        loader.setControllerFactory(new KontrolagailuFabrika(apiClient, stage, session));
+    private void kargatuEszena(String baliabidea, KudeatzaileSaioa saioa, double zabalera, double altuera) throws IOException {
+        FXMLLoader loader = new FXMLLoader(JatetxeaKudeaketaAplikazioa.class.getResource(baliabidea));
+        loader.setControllerFactory(new KontrolagailuFabrika(apiClient, stage, saioa));
         Parent root = loader.load();
         if (stage.getScene() == null) {
-            Scene scene = new Scene(root, width, height);
+            Scene scene = new Scene(root, zabalera, altuera);
             stage.setScene(scene);
         } else {
             stage.getScene().setRoot(root);

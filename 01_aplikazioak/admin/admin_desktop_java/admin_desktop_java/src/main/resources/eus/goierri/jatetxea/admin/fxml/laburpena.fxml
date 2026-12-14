@@ -19,7 +19,7 @@
             <Label text="Egun on. Hona hemen jatetxearen egoera." styleClass="page-title"/>
             <Label text="Datuak lehendik dagoen REST APItik datoz." styleClass="muted-text"/>
         </VBox>
-        <Button text="Berritu laburpena" onAction="#refresh" styleClass="secondary-button"/>
+        <Button text="Berritu laburpena" onAction="#freskatu" styleClass="secondary-button"/>
     </HBox>
     <HBox spacing="16">
         <VBox HBox.hgrow="ALWAYS" styleClass="metric-card">

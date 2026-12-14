@@ -11,7 +11,7 @@ public final class KudeatzaileErabiltzailea {
     public boolean aktibo;
     public boolean txataAktibo = true;
 
-    public boolean isManager() {
+    public boolean daKudeatzailea() {
         if (rola == null) {
             return false;
         }
@@ -19,7 +19,7 @@ public final class KudeatzaileErabiltzailea {
                 .contains(rola.trim().toLowerCase(Locale.ROOT));
     }
 
-    public String displayName() {
+    public String bistaratzekoIzena() {
         return izena == null || izena.isBlank() ? erabiltzailea : izena;
     }
 }

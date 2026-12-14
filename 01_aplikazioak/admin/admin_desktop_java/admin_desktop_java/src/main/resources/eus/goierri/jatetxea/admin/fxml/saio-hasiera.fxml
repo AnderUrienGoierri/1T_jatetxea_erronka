@@ -31,7 +31,7 @@
             <HBox alignment="CENTER_LEFT" spacing="8" styleClass="api-status">
                 <Circle fx:id="apiStatusDot" fill="#d97706" radius="5" />
                 <Label fx:id="apiStatusLabel" styleClass="api-status-pending" text="API egoera egiaztatzen..." HBox.hgrow="ALWAYS" />
-                <Button fx:id="refreshApiButton" onAction="#refreshApiStatus" styleClass="text-button" text="Berritu" />
+                <Button fx:id="refreshApiButton" onAction="#eguneratuApiEgoera" styleClass="text-button" text="Berritu" />
             </HBox>
             <Label styleClass="page-title" text="Ongi etorri" />
             <Label styleClass="muted-text" text="Hasi saioa zure kudeatzaile edo admin kontuarekin." />
@@ -44,7 +44,7 @@
                 <PasswordField fx:id="pinField" promptText="Sartu PINa" />
             </VBox>
             <Label fx:id="errorLabel" styleClass="inline-message" wrapText="true" />
-            <Button fx:id="signInButton" maxWidth="Infinity" onAction="#signIn" styleClass="primary-button" text="Saioa hasi" />
+            <Button fx:id="signInButton" maxWidth="Infinity" onAction="#hasiSaioa" styleClass="primary-button" text="Saioa hasi" />
             <Label styleClass="fine-print" text="Konexioa: REST API · Ez da datu-basera zuzenean konektatzen" wrapText="true" />
         </VBox>
     </HBox>

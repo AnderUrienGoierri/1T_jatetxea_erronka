@@ -60,7 +60,7 @@ public final class LangileakKontrolagailua extends BaseAdminKontrolagailua {
     }
 
     @Override
-    public String getPantailaIzena() {
+    public String lortuPantailaIzena() {
         return "Langileak";
     }
 
@@ -80,32 +80,32 @@ public final class LangileakKontrolagailua extends BaseAdminKontrolagailua {
                 "Kudeatzailea", "AdminIT", "Admin"));
         roleCombo.getSelectionModel().selectFirst();
         staffTable.getSelectionModel().selectedItemProperty().addListener(
-                (observable, oldValue, selected) -> updateSelectionButtons());
-        beginNewStaff();
-        updateSelectionButtons();
+                (observable, oldValue, selected) -> eguneratuHautapenBotoiak());
+        hasiLangileBerria();
+        eguneratuHautapenBotoiak();
         if (apiPrestDago()) {
-            refresh();
+            freskatu();
         }
     }
 
     @FXML
     @Override
-    public void refresh() {
+    public void freskatu() {
         if (!apiPrestDago()) {
             return;
         }
         ezarriMezua(staffMessage, "Langileak kargatzen...", null);
-        EkintzaAsinkronoak.run(() -> apiClient.getList("/langileak", Langilea.class),
+        EkintzaAsinkronoak.exekutatu(() -> apiClient.lortuZerrenda("/langileak", Langilea.class),
                 data -> {
                     employees.setAll(data);
                     ezarriMezua(staffMessage, data.size() + " langile.", null);
-                    updateSelectionButtons();
+                    eguneratuHautapenBotoiak();
                 },
                 error -> ezarriMezua(staffMessage, "Ezin izan dira langileak kargatu: " + error.getMessage(), "status-error"));
     }
 
     @FXML
-    private void saveStaff() {
+    private void gordeLangilea() {
         String name = nameField.getText().trim();
         String surname = surnameField.getText().trim();
         String username = usernameField.getText().trim();
@@ -134,7 +134,7 @@ public final class LangileakKontrolagailua extends BaseAdminKontrolagailua {
         editButton.setDisable(true);
         cancelEditButton.setDisable(true);
         ezarriMezua(staffMessage, creating ? "Langilea sortzen..." : "Langilea eguneratzen...", null);
-        EkintzaAsinkronoak.run(() -> {
+        EkintzaAsinkronoak.exekutatu(() -> {
                     Map<String, Object> body = new LinkedHashMap<>();
                     body.put("izena", name);
                     body.put("abizena", surname);
@@ -146,28 +146,28 @@ public final class LangileakKontrolagailua extends BaseAdminKontrolagailua {
                         body.put("pasahitza", pin);
                     }
                     if (creating) {
-                        apiClient.post("/langileak", body);
+                        apiClient.bidaliPost("/langileak", body);
                     } else {
-                        apiClient.put("/langileak/" + targetEmployeeId, body);
+                        apiClient.bidaliPut("/langileak/" + targetEmployeeId, body);
                     }
                     return null;
                 },
                 ignored -> {
-                    beginNewStaff();
+                    hasiLangileBerria();
                     ezarriMezua(staffMessage, creating ? "Langilea sortu da." : "Langilearen datuak eguneratu dira.", "status-ok");
                     createButton.setDisable(false);
-                    refresh();
+                    freskatu();
                 },
                 error -> {
                     ezarriMezua(staffMessage, "Ezin izan da langilea gorde: " + error.getMessage(), "status-error");
                     createButton.setDisable(false);
                     cancelEditButton.setDisable(false);
-                    updateSelectionButtons();
+                    eguneratuHautapenBotoiak();
                 });
     }
 
     @FXML
-    private void editStaff() {
+    private void editatuLangilea() {
         Langilea selected = staffTable.getSelectionModel().getSelectedItem();
         if (selected == null) {
             ezarriMezua(staffMessage, "Hautatu editatu nahi duzun langilea.", "status-warning");
@@ -190,13 +190,13 @@ public final class LangileakKontrolagailua extends BaseAdminKontrolagailua {
     }
 
     @FXML
-    private void cancelEdit() {
-        beginNewStaff();
+    private void ezeztatuEdizioa() {
+        hasiLangileBerria();
         ezarriMezua(staffMessage, "Langile berria sortzeko formularioa prest.", null);
     }
 
     @FXML
-    private void toggleStaffChat() {
+    private void aldatuLangileTxata() {
         Langilea selected = staffTable.getSelectionModel().getSelectedItem();
         if (selected == null) {
             ezarriMezua(staffMessage, "Hautatu langile bat txata aktibatu edo desaktibatzeko.", "status-warning");
@@ -205,36 +205,36 @@ public final class LangileakKontrolagailua extends BaseAdminKontrolagailua {
         boolean egoeraBerria = !selected.txataAktibo;
         toggleChatButton.setDisable(true);
         ezarriMezua(staffMessage, egoeraBerria ? "Txata aktibatzen..." : "Txata desaktibatzen...", null);
-        EkintzaAsinkronoak.run(() -> {
+        EkintzaAsinkronoak.exekutatu(() -> {
                     apiClient.eguneratuLangileTxata(selected.id, egoeraBerria);
                     return null;
                 },
                 ignored -> {
                     ezarriMezua(staffMessage, selected.izena + " langilearen txata "
                             + (egoeraBerria ? "aktibatu" : "desaktibatu") + " da.", "status-ok");
-                    refresh();
+                    freskatu();
                 },
                 error -> {
                     ezarriMezua(staffMessage, "Ezin izan da txat-egoera aldatu: " + error.getMessage(), "status-error");
-                    updateSelectionButtons();
+                    eguneratuHautapenBotoiak();
                 });
     }
 
     @FXML
-    private void toggleStaffActive() {
+    private void aldatuLangileAktibo() {
         Langilea selected = staffTable.getSelectionModel().getSelectedItem();
         if (selected == null) {
             ezarriMezua(staffMessage, "Hautatu langile bat aktibatu edo desaktibatzeko.", "status-warning");
             return;
         }
-        if (saioaAktiboDago() && selected.id == session.getUser().id && selected.aktibo) {
+        if (saioaAktiboDago() && selected.id == session.lortuErabiltzailea().id && selected.aktibo) {
             ezarriMezua(staffMessage, "Ezin duzu zure erabiltzailea desaktibatu saioa irekita dagoen bitartean.", "status-warning");
             return;
         }
         boolean egoeraBerria = !selected.aktibo;
         toggleActiveButton.setDisable(true);
         ezarriMezua(staffMessage, egoeraBerria ? "Langilea aktibatzen..." : "Langilea desaktibatzen...", null);
-        EkintzaAsinkronoak.run(() -> {
+        EkintzaAsinkronoak.exekutatu(() -> {
                     apiClient.eguneratuLangileAktibo(selected.id, egoeraBerria);
                     return null;
                 },
@@ -242,47 +242,47 @@ public final class LangileakKontrolagailua extends BaseAdminKontrolagailua {
                     ezarriMezua(staffMessage, selected.izena + " langilea "
                             + (egoeraBerria ? "aktibatu da (TPV login baimenduta)." : "desaktibatu da (TPV login blokeatuta)."),
                             "status-ok");
-                    refresh();
+                    freskatu();
                 },
                 error -> {
                     ezarriMezua(staffMessage, "Ezin izan da aktibo-egoera aldatu: " + error.getMessage(), "status-error");
-                    updateSelectionButtons();
+                    eguneratuHautapenBotoiak();
                 });
     }
 
     @FXML
-    private void deactivateStaff() {
+    private void desaktibatuLangilea() {
         Langilea selected = staffTable.getSelectionModel().getSelectedItem();
         if (selected == null) {
             ezarriMezua(staffMessage, "Hautatu desgaitu nahi duzun langilea.", "status-warning");
             return;
         }
-        if (saioaAktiboDago() && selected.id == session.getUser().id) {
+        if (saioaAktiboDago() && selected.id == session.lortuErabiltzailea().id) {
             ezarriMezua(staffMessage, "Ezin duzu zure erabiltzailea desgaitu saioa irekita dagoen bitartean.", "status-warning");
             return;
         }
-        if (!PantailaLaguntza.confirm("Langilea desgaitu",
+        if (!PantailaLaguntza.baieztatu("Langilea desgaitu",
                 selected.izena + " langilea desgaitu egingo da eta saioa hasteko baimena galduko du.")) {
             return;
         }
 
         deactivateButton.setDisable(true);
         ezarriMezua(staffMessage, "Langilea desgaitzen...", null);
-        EkintzaAsinkronoak.run(() -> {
-                    apiClient.delete("/langileak/" + selected.id);
+        EkintzaAsinkronoak.exekutatu(() -> {
+                    apiClient.ezabatu("/langileak/" + selected.id);
                     return null;
                 },
                 ignored -> {
                     ezarriMezua(staffMessage, "Langilea desgaitu da.", "status-ok");
-                    refresh();
+                    freskatu();
                 },
                 error -> {
                     ezarriMezua(staffMessage, "Ezin izan da langilea desgaitu: " + error.getMessage(), "status-error");
-                    updateSelectionButtons();
+                    eguneratuHautapenBotoiak();
                 });
     }
 
-    private void updateSelectionButtons() {
+    private void eguneratuHautapenBotoiak() {
         Langilea selected = staffTable.getSelectionModel().getSelectedItem();
         boolean hasSelection = selected != null;
         boolean enabled = session != null && hasSelection;
@@ -299,7 +299,7 @@ public final class LangileakKontrolagailua extends BaseAdminKontrolagailua {
         }
     }
 
-    private void beginNewStaff() {
+    private void hasiLangileBerria() {
         editingEmployeeId = 0;
         nameField.clear();
         surnameField.clear();

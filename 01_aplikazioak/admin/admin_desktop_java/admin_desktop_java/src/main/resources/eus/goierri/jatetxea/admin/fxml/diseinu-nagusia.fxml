@@ -26,13 +26,13 @@
                 </VBox>
             </HBox>
             <Label text="LAN-ESPAZIOA" styleClass="nav-caption"/>
-            <Button text="Laburpena" onAction="#showDashboard" maxWidth="Infinity" styleClass="nav-button"/>
-            <Button text="Langileak" onAction="#showStaff" maxWidth="Infinity" styleClass="nav-button"/>
-            <Button text="Menua eta errezetak" onAction="#showMenu" maxWidth="Infinity" styleClass="nav-button"/>
-            <Button text="Osagaiak eta inbentarioa" onAction="#showIngredients" maxWidth="Infinity" styleClass="nav-button"/>
-            <Button text="Mahaiak" onAction="#showTables" maxWidth="Infinity" styleClass="nav-button"/>
-            <Button text="Fakturak eta kontuak" onAction="#showInvoices" maxWidth="Infinity" styleClass="nav-button"/>
-            <Button fx:id="chatNavButton" text="Barne Txata" onAction="#showChat" maxWidth="Infinity" styleClass="nav-button"/>
+            <Button text="Laburpena" onAction="#erakutsiLaburpena" maxWidth="Infinity" styleClass="nav-button"/>
+            <Button text="Langileak" onAction="#erakutsiLangileak" maxWidth="Infinity" styleClass="nav-button"/>
+            <Button text="Menua eta errezetak" onAction="#erakutsiMenua" maxWidth="Infinity" styleClass="nav-button"/>
+            <Button text="Osagaiak eta inbentarioa" onAction="#erakutsiOsagaiak" maxWidth="Infinity" styleClass="nav-button"/>
+            <Button text="Mahaiak" onAction="#erakutsiMahaiak" maxWidth="Infinity" styleClass="nav-button"/>
+            <Button text="Fakturak eta kontuak" onAction="#erakutsiFakturak" maxWidth="Infinity" styleClass="nav-button"/>
+            <Button fx:id="chatNavButton" text="Barne Txata" onAction="#erakutsiTxata" maxWidth="Infinity" styleClass="nav-button"/>
             <VBox VBox.vgrow="ALWAYS"/>
             <Label text="Kudeatzailearen gunea" styleClass="sidebar-note"/>
         </VBox>
@@ -47,10 +47,10 @@
                 <Label fx:id="serviceStatusLabel" text="Zerbitzu-egoera egiaztatzen..."
                        wrapText="true" styleClass="status-warning"/>
                 <Button fx:id="refreshStatusButton" text="Egoera berritu"
-                        onAction="#refreshServiceStatus" styleClass="secondary-button"/>
+                        onAction="#eguneratuZerbitzuEgoera" styleClass="secondary-button"/>
                 <VBox spacing="3" styleClass="user-block">
                     <Label fx:id="userLabel" text="Kudeatzailea" styleClass="user-name"/>
-                    <Button text="Saioa itxi" onAction="#signOut" styleClass="text-button"/>
+                    <Button text="Saioa itxi" onAction="#itxiSaioa" styleClass="text-button"/>
                 </VBox>
             </HBox>
             <StackPane fx:id="contentHost" VBox.vgrow="ALWAYS" styleClass="content-host">

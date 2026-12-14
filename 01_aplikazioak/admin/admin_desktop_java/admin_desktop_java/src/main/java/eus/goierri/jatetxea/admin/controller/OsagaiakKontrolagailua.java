@@ -76,7 +76,7 @@ public final class OsagaiakKontrolagailua extends BaseAdminKontrolagailua {
     }
 
     @Override
-    public String getPantailaIzena() {
+    public String lortuPantailaIzena() {
         return "Osagaiak eta inbentarioa";
     }
 
@@ -84,9 +84,9 @@ public final class OsagaiakKontrolagailua extends BaseAdminKontrolagailua {
     private void initialize() {
         nameColumn.setCellValueFactory(cell -> new ReadOnlyStringWrapper(cell.getValue().izena));
         quantityColumn.setCellValueFactory(cell -> new ReadOnlyStringWrapper(
-                formatNumber(cell.getValue().unekoStocka)));
+                formatatuZenbakia(cell.getValue().unekoStocka)));
         minimumColumn.setCellValueFactory(cell -> new ReadOnlyStringWrapper(
-                formatNumber(cell.getValue().gutxienekoStocka)));
+                formatatuZenbakia(cell.getValue().gutxienekoStocka)));
         unitColumn.setCellValueFactory(cell -> new ReadOnlyStringWrapper(cell.getValue().unitatea));
         supplierColumn.setCellValueFactory(cell -> new ReadOnlyStringWrapper(
                 cell.getValue().hornitzailea == null ? "—" : cell.getValue().hornitzailea));
@@ -111,7 +111,7 @@ public final class OsagaiakKontrolagailua extends BaseAdminKontrolagailua {
             entrySupplierCombo.setItems(suppliers);
             entrySupplierCombo.valueProperty().addListener((obs, oldVal, newVal) -> {
                 if (!syncingEntrySelection) {
-                    updateEntryProductsForSupplier(newVal, null);
+                    eguneratuHornitzailearenProduktuak(newVal, null);
                 }
             });
         }
@@ -119,38 +119,38 @@ public final class OsagaiakKontrolagailua extends BaseAdminKontrolagailua {
         if (entryIngredientCombo != null) {
             entryIngredientCombo.setItems(supplierIngredients);
             entryIngredientCombo.valueProperty().addListener((obs, oldVal, newVal) -> {
-                updateEntryCostPreview();
-                updateSelectionButtons();
+                eguneratuSarreraKostuAurreikuspena();
+                eguneratuHautapenBotoiak();
             });
         }
 
         if (entryQuantityField != null) {
-            entryQuantityField.textProperty().addListener((obs, oldVal, newVal) -> updateEntryCostPreview());
+            entryQuantityField.textProperty().addListener((obs, oldVal, newVal) -> eguneratuSarreraKostuAurreikuspena());
         }
 
         ingredientsTable.getSelectionModel().selectedItemProperty().addListener(
                 (observable, oldValue, newValue) -> {
                     if (editingIngredientId != 0
                             && (newValue == null || newValue.id != editingIngredientId)) {
-                        beginNewIngredient();
+                        hasiOsagaiBerria();
                     }
                     if (newValue != null) {
-                        syncEntryWithIngredient(newValue);
+                        sinkronizatuSarreraOsagaiarekin(newValue);
                     }
-                    updateSelectionButtons();
+                    eguneratuHautapenBotoiak();
                 });
 
-        beginNewIngredient();
-        updateEntryCostPreview();
-        updateSelectionButtons();
+        hasiOsagaiBerria();
+        eguneratuSarreraKostuAurreikuspena();
+        eguneratuHautapenBotoiak();
         if (apiClient != null) {
-            refresh();
+            freskatu();
         }
     }
 
     @FXML
     @Override
-    public void refresh() {
+    public void freskatu() {
         if (apiClient == null) return;
         Integer prevSupplierId = entrySupplierCombo != null && entrySupplierCombo.getValue() != null
                 ? entrySupplierCombo.getValue().id : null;
@@ -158,16 +158,16 @@ public final class OsagaiakKontrolagailua extends BaseAdminKontrolagailua {
                 ? entryIngredientCombo.getValue().id : null;
 
         ingredientsMessage.setText("Osagaiak eta hornitzaileak kargatzen...");
-        EkintzaAsinkronoak.run(() -> new InventoryData(
-                        apiClient.getList("/hornitzaileak", Hornitzailea.class),
-                        apiClient.getList("/lehengaiak", Lehengaia.class),
-                        apiClient.getList("/lehengaiak/alertak", LehengaiaAlerta.class)),
+        EkintzaAsinkronoak.exekutatu(() -> new InventoryData(
+                        apiClient.lortuZerrenda("/hornitzaileak", Hornitzailea.class),
+                        apiClient.lortuZerrenda("/lehengaiak", Lehengaia.class),
+                        apiClient.lortuZerrenda("/lehengaiak/alertak", LehengaiaAlerta.class)),
                 data -> {
                     suppliers.setAll(data.suppliers());
                     ingredients.setAll(data.ingredients());
                     stockAlerts.setAll(data.alerts().stream()
                             .map(alert -> alert.izena + " · erosi "
-                                    + formatNumber(alert.proposatutakoErosketa) + " " + alert.unitatea
+                                    + formatatuZenbakia(alert.proposatutakoErosketa) + " " + alert.unitatea
                                     + (alert.hornitzailea == null || alert.hornitzailea.isBlank()
                                             ? "" : " · " + alert.hornitzailea))
                             .toList());
@@ -182,20 +182,20 @@ public final class OsagaiakKontrolagailua extends BaseAdminKontrolagailua {
                         syncingEntrySelection = true;
                         entrySupplierCombo.setValue(chosen);
                         syncingEntrySelection = false;
-                        updateEntryProductsForSupplier(chosen, prevIngredientId);
+                        eguneratuHornitzailearenProduktuak(chosen, prevIngredientId);
                     } else if (entryIngredientCombo != null) {
                         supplierIngredients.setAll(ingredients);
                         if (!supplierIngredients.isEmpty()) {
                             entryIngredientCombo.setValue(supplierIngredients.get(0));
                         }
-                        updateEntryCostPreview();
+                        eguneratuSarreraKostuAurreikuspena();
                     }
-                    updateSelectionButtons();
+                    eguneratuHautapenBotoiak();
                 },
                 error -> ingredientsMessage.setText("Ezin izan dira osagaiak kargatu: " + error.getMessage()));
     }
 
-    private Hornitzailea findSupplierForIngredient(Lehengaia ingredient) {
+    private Hornitzailea bilatuOsagaiarenHornitzailea(Lehengaia ingredient) {
         if (ingredient.hornitzaileaId != null) {
             for (Hornitzailea h : suppliers) {
                 if (h.id == ingredient.hornitzaileaId) return h;
@@ -209,21 +209,21 @@ public final class OsagaiakKontrolagailua extends BaseAdminKontrolagailua {
         return null;
     }
 
-    private void syncEntryWithIngredient(Lehengaia ingredient) {
+    private void sinkronizatuSarreraOsagaiarekin(Lehengaia ingredient) {
         if (entrySupplierCombo == null || entryIngredientCombo == null) return;
-        Hornitzailea matched = findSupplierForIngredient(ingredient);
+        Hornitzailea matched = bilatuOsagaiarenHornitzailea(ingredient);
         if (matched != null) {
             syncingEntrySelection = true;
             entrySupplierCombo.setValue(matched);
             syncingEntrySelection = false;
-            updateEntryProductsForSupplier(matched, ingredient.id);
+            eguneratuHornitzailearenProduktuak(matched, ingredient.id);
         } else {
             entryIngredientCombo.setValue(ingredient);
-            updateEntryCostPreview();
+            eguneratuSarreraKostuAurreikuspena();
         }
     }
 
-    private void updateEntryProductsForSupplier(Hornitzailea supplier, Integer selectIngredientId) {
+    private void eguneratuHornitzailearenProduktuak(Hornitzailea supplier, Integer selectIngredientId) {
         if (supplier == null) {
             supplierIngredients.setAll(ingredients);
             if (entrySupplierInfoLabel != null) {
@@ -253,11 +253,11 @@ public final class OsagaiakKontrolagailua extends BaseAdminKontrolagailua {
                 entryIngredientCombo.setValue(chosen);
             }
         }
-        updateEntryCostPreview();
-        updateSelectionButtons();
+        eguneratuSarreraKostuAurreikuspena();
+        eguneratuHautapenBotoiak();
     }
 
-    private void updateEntryCostPreview() {
+    private void eguneratuSarreraKostuAurreikuspena() {
         Lehengaia selected = entryIngredientCombo != null ? entryIngredientCombo.getValue() : null;
         Hornitzailea supplier = entrySupplierCombo != null ? entrySupplierCombo.getValue() : null;
 
@@ -295,7 +295,7 @@ public final class OsagaiakKontrolagailua extends BaseAdminKontrolagailua {
     }
 
     @FXML
-    private void saveIngredient() {
+    private void gordeOsagaia() {
         String name = nameField.getText().trim();
         String unit = unitCombo.getValue();
         Hornitzailea selectedSupplier = supplierCombo != null ? supplierCombo.getValue() : null;
@@ -309,10 +309,10 @@ public final class OsagaiakKontrolagailua extends BaseAdminKontrolagailua {
         final double cost;
         try {
             stock = editingIngredientId == 0
-                    ? PantailaLaguntza.parseNonNegative(stockField.getText(), "Hasierako stocka")
+                    ? PantailaLaguntza.parseatuEzNegatiboa(stockField.getText(), "Hasierako stocka")
                     : 0;
-            minimum = PantailaLaguntza.parseNonNegative(minimumStockField.getText(), "Gutxieneko stocka");
-            cost = PantailaLaguntza.parseNonNegative(costField.getText(), "Unitateko kostua");
+            minimum = PantailaLaguntza.parseatuEzNegatiboa(minimumStockField.getText(), "Gutxieneko stocka");
+            cost = PantailaLaguntza.parseatuEzNegatiboa(costField.getText(), "Unitateko kostua");
         } catch (IllegalArgumentException ex) {
             ingredientsMessage.setText(ex.getMessage());
             return;
@@ -336,32 +336,32 @@ public final class OsagaiakKontrolagailua extends BaseAdminKontrolagailua {
         editButton.setDisable(true);
         cancelEditButton.setDisable(true);
         ingredientsMessage.setText(creating ? "Osagaia sortzen..." : "Osagaia eguneratzen...");
-        EkintzaAsinkronoak.run(() -> {
+        EkintzaAsinkronoak.exekutatu(() -> {
                     if (creating) {
-                        apiClient.post("/lehengaiak", body);
+                        apiClient.bidaliPost("/lehengaiak", body);
                     } else {
-                        apiClient.put("/lehengaiak/" + targetIngredientId, body);
+                        apiClient.bidaliPut("/lehengaiak/" + targetIngredientId, body);
                     }
                     return null;
                 },
                 ignored -> {
-                    beginNewIngredient();
+                    hasiOsagaiBerria();
                     ingredientsMessage.setText(creating
                             ? "Osagaia sortu da."
                             : "Osagaiaren datuak eguneratu dira; stocka aldatu gabe mantendu da.");
                     createButton.setDisable(false);
-                    refresh();
+                    freskatu();
                 },
                 error -> {
                     ingredientsMessage.setText("Ezin izan da osagaia gorde: " + error.getMessage());
                     createButton.setDisable(false);
                     cancelEditButton.setDisable(false);
-                    updateSelectionButtons();
+                    eguneratuHautapenBotoiak();
                 });
     }
 
     @FXML
-    private void editIngredient() {
+    private void editatuOsagaia() {
         Lehengaia selected = ingredientsTable.getSelectionModel().getSelectedItem();
         if (selected == null) {
             ingredientsMessage.setText("Hautatu editatu nahi duzun osagaia.");
@@ -373,7 +373,7 @@ public final class OsagaiakKontrolagailua extends BaseAdminKontrolagailua {
         minimumStockField.setText(Double.toString(selected.gutxienekoStocka));
         costField.setText(Double.toString(selected.kostuUnitarioa));
         if (supplierCombo != null) {
-            supplierCombo.setValue(findSupplierForIngredient(selected));
+            supplierCombo.setValue(bilatuOsagaiarenHornitzailea(selected));
         }
         initialStockBox.setVisible(false);
         initialStockBox.setManaged(false);
@@ -385,13 +385,13 @@ public final class OsagaiakKontrolagailua extends BaseAdminKontrolagailua {
     }
 
     @FXML
-    private void cancelEdit() {
-        beginNewIngredient();
+    private void ezeztatuEdizioa() {
+        hasiOsagaiBerria();
         ingredientsMessage.setText("Osagai berria sortzeko formularioa prest.");
     }
 
     @FXML
-    private void registerStockEntry() {
+    private void erregistratuStockSarrera() {
         Hornitzailea supplier = entrySupplierCombo != null ? entrySupplierCombo.getValue() : null;
         Lehengaia selected = entryIngredientCombo != null ? entryIngredientCombo.getValue() : null;
         if (selected == null) {
@@ -403,7 +403,7 @@ public final class OsagaiakKontrolagailua extends BaseAdminKontrolagailua {
         }
         final double quantity;
         try {
-            quantity = PantailaLaguntza.parsePositive(entryQuantityField.getText(), "Sarrerako kantitatea");
+            quantity = PantailaLaguntza.parseatuPositiboa(entryQuantityField.getText(), "Sarrerako kantitatea");
         } catch (IllegalArgumentException ex) {
             ingredientsMessage.setText(ex.getMessage());
             return;
@@ -425,7 +425,7 @@ public final class OsagaiakKontrolagailua extends BaseAdminKontrolagailua {
         String confirmText = String.format(Locale.ROOT,
                 "Hornitzailea: %s%nProduktua: %s (+%.2f %s)%nOinarria: %.2f € · BEZ (%.0f%%): %.2f €%nGUZTIRA ORDAINTZEKO: %.2f € (%s)%n%nStocka igoko da eta Erosketa-faktura kontabilitatean gordeko da.",
                 supplierName, selected.izena, quantity, selected.unitatea, base, vatRate, vat, total, method);
-        if (!PantailaLaguntza.confirm("Ordainketa simulazioa", confirmText)) {
+        if (!PantailaLaguntza.baieztatu("Ordainketa simulazioa", confirmText)) {
             return;
         }
 
@@ -433,7 +433,7 @@ public final class OsagaiakKontrolagailua extends BaseAdminKontrolagailua {
         final Integer targetSupplierId = supplier != null ? supplier.id : selected.hornitzaileaId;
         stockEntryButton.setDisable(true);
         ingredientsMessage.setText("Albarana eta erosketa-faktura erregistratzen...");
-        EkintzaAsinkronoak.run(() -> {
+        EkintzaAsinkronoak.exekutatu(() -> {
                     Map<String, Object> body = new LinkedHashMap<>();
                     if (targetSupplierId != null) {
                         body.put("hornitzaileaId", targetSupplierId);
@@ -448,7 +448,7 @@ public final class OsagaiakKontrolagailua extends BaseAdminKontrolagailua {
                     if (!note.isBlank()) {
                         body.put("oharrak", note);
                     }
-                    apiClient.post("/lehengaiak/sarrera", body);
+                    apiClient.bidaliPost("/lehengaiak/sarrera", body);
                     return null;
                 },
                 ignored -> {
@@ -459,7 +459,7 @@ public final class OsagaiakKontrolagailua extends BaseAdminKontrolagailua {
                             "✓ +%.2f %s %s sartu dira eta %.2f €-ko erosketa-faktura kontabilitatean erregistratu da (%s).",
                             quantity, targetIngredient.unitatea, targetIngredient.izena, total, method));
                     stockEntryButton.setDisable(false);
-                    refresh();
+                    freskatu();
                 },
                 error -> {
                     ingredientsMessage.setText("Ezin izan da albarana erregistratu: " + error.getMessage());
@@ -468,28 +468,28 @@ public final class OsagaiakKontrolagailua extends BaseAdminKontrolagailua {
     }
 
     @FXML
-    private void deactivateIngredient() {
+    private void desaktibatuOsagaia() {
         Lehengaia selected = ingredientsTable.getSelectionModel().getSelectedItem();
-        if (selected == null || !PantailaLaguntza.confirm(
+        if (selected == null || !PantailaLaguntza.baieztatu(
                 "Osagaia desgaitu", selected.izena + " osagaia desgaitu (soft delete)?")) {
             return;
         }
         deactivateButton.setDisable(true);
-        EkintzaAsinkronoak.run(() -> {
-                    apiClient.delete("/lehengaiak/" + selected.id);
+        EkintzaAsinkronoak.exekutatu(() -> {
+                    apiClient.ezabatu("/lehengaiak/" + selected.id);
                     return null;
                 },
                 ignored -> {
                     ingredientsMessage.setText("Osagaia desgaitu da.");
-                    refresh();
+                    freskatu();
                 },
                 error -> {
                     ingredientsMessage.setText("Ezin izan da osagaia desgaitu: " + error.getMessage());
-                    updateSelectionButtons();
+                    eguneratuHautapenBotoiak();
                 });
     }
 
-    private void beginNewIngredient() {
+    private void hasiOsagaiBerria() {
         editingIngredientId = 0;
         nameField.clear();
         unitCombo.getSelectionModel().select("kg");
@@ -508,7 +508,7 @@ public final class OsagaiakKontrolagailua extends BaseAdminKontrolagailua {
         cancelEditButton.setManaged(false);
     }
 
-    private void updateSelectionButtons() {
+    private void eguneratuHautapenBotoiak() {
         boolean tableSelected = ingredientsTable.getSelectionModel().getSelectedItem() != null;
         boolean entrySelected = (entryIngredientCombo != null && entryIngredientCombo.getValue() != null) || tableSelected;
         stockEntryButton.setDisable(!entrySelected);
@@ -516,7 +516,7 @@ public final class OsagaiakKontrolagailua extends BaseAdminKontrolagailua {
         editButton.setDisable(!tableSelected);
     }
 
-    private static String formatNumber(double number) {
+    private static String formatatuZenbakia(double number) {
         return String.format(Locale.ROOT, "%.2f", number);
     }
 

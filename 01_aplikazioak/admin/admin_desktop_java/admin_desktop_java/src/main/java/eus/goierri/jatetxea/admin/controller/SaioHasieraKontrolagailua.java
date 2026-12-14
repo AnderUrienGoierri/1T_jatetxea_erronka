@@ -4,20 +4,20 @@ import eus.goierri.jatetxea.admin.JatetxeaKudeaketaAplikazioa;
 import eus.goierri.jatetxea.admin.KudeatzaileSaioa;
 import eus.goierri.jatetxea.admin.api.ApiBezeroa;
 import eus.goierri.jatetxea.admin.api.EkintzaAsinkronoak;
-import javafx.fxml.FXML;
 import javafx.animation.Animation;
 import javafx.animation.KeyFrame;
 import javafx.animation.Timeline;
-import javafx.scene.paint.Color;
-import javafx.scene.shape.Circle;
+import javafx.fxml.FXML;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.PasswordField;
 import javafx.scene.control.TextField;
+import javafx.scene.paint.Color;
+import javafx.scene.shape.Circle;
+import javafx.util.Duration;
 
 import java.io.IOException;
 import java.util.concurrent.atomic.AtomicBoolean;
-import javafx.util.Duration;
 
 public final class SaioHasieraKontrolagailua {
     private final ApiBezeroa apiClient;
@@ -48,14 +48,14 @@ public final class SaioHasieraKontrolagailua {
         if (apiClient == null) {
             return;
         }
-        refreshApiStatus();
-        healthCheckTimeline = new Timeline(new KeyFrame(Duration.seconds(10), event -> refreshApiStatus()));
+        eguneratuApiEgoera();
+        healthCheckTimeline = new Timeline(new KeyFrame(Duration.seconds(10), event -> eguneratuApiEgoera()));
         healthCheckTimeline.setCycleCount(Animation.INDEFINITE);
         healthCheckTimeline.play();
     }
 
     @FXML
-    private void refreshApiStatus() {
+    private void eguneratuApiEgoera() {
         if (apiClient == null || !healthCheckInProgress.compareAndSet(false, true)) {
             return;
         }
@@ -63,61 +63,61 @@ public final class SaioHasieraKontrolagailua {
         apiStatusDot.setFill(Color.web("#d97706"));
         apiStatusLabel.setText("API egiaztatzen...");
         apiStatusLabel.getStyleClass().setAll("api-status-pending");
-        EkintzaAsinkronoak.run(apiClient::checkHealth,
-                health -> {
+        EkintzaAsinkronoak.exekutatu(apiClient::egiaztatuOsasuna,
+                osasuna -> {
                     healthCheckInProgress.set(false);
                     refreshApiButton.setDisable(false);
-                    apiStatusDot.setFill(Color.web(health.databaseConnected() ? "#15803d"
-                            : health.apiConnected() ? "#d97706" : "#dc2626"));
-                    apiStatusLabel.setText(health.message());
+                    apiStatusDot.setFill(Color.web(osasuna.datuBaseaKonektatuta() ? "#15803d"
+                            : osasuna.apiKonektatuta() ? "#d97706" : "#dc2626"));
+                    apiStatusLabel.setText(osasuna.mezua());
                     apiStatusLabel.getStyleClass().setAll(
-                            health.databaseConnected() ? "api-status-online"
-                                    : health.apiConnected() ? "api-status-degraded" : "api-status-offline");
+                            osasuna.datuBaseaKonektatuta() ? "api-status-online"
+                                    : osasuna.apiKonektatuta() ? "api-status-degraded" : "api-status-offline");
                 },
-                error -> {
+                errorea -> {
                     healthCheckInProgress.set(false);
                     refreshApiButton.setDisable(false);
                     apiStatusDot.setFill(Color.web("#dc2626"));
-                    String detail = error.getMessage();
+                    String xehetasuna = errorea.getMessage();
                     apiStatusLabel.setText("APIra konektatu ezinik"
-                            + (detail == null || detail.isBlank() ? "" : " · " + detail));
+                            + (xehetasuna == null || xehetasuna.isBlank() ? "" : " · " + xehetasuna));
                     apiStatusLabel.getStyleClass().setAll("api-status-offline");
                 });
     }
 
     @FXML
-    private void signIn() {
-        String username = usernameField.getText().trim();
-        String pin = pinField.getText();
-        if (username.isBlank() || pin.isBlank()) {
-            showError("Sartu erabiltzailea eta PINa.");
+    private void hasiSaioa() {
+        String erabiltzailea = usernameField.getText().trim();
+        String pina = pinField.getText();
+        if (erabiltzailea.isBlank() || pina.isBlank()) {
+            erakutsiErrorea("Sartu erabiltzailea eta PINa.");
             return;
         }
 
         signInButton.setDisable(true);
         errorLabel.setText("Saioa egiaztatzen...");
         errorLabel.getStyleClass().setAll("inline-message");
-        EkintzaAsinkronoak.run(
-                () -> apiClient.login(username, pin),
-                user -> {
+        EkintzaAsinkronoak.exekutatu(
+                () -> apiClient.saioaHasi(erabiltzailea, pina),
+                langilea -> {
                     try {
                         if (healthCheckTimeline != null) {
                             healthCheckTimeline.stop();
                         }
-                        application.showWorkspace(new KudeatzaileSaioa(user, pin));
+                        application.erakutsiLanEremua(new KudeatzaileSaioa(langilea, pina));
                     } catch (IOException ex) {
-                        showError("Ezin izan da kudeaketa-pantaila ireki: " + ex.getMessage());
+                        erakutsiErrorea("Ezin izan da kudeaketa-pantaila ireki: " + ex.getMessage());
                         signInButton.setDisable(false);
                     }
                 },
-                error -> {
-                    showError(error.getMessage());
+                errorea -> {
+                    erakutsiErrorea(errorea.getMessage());
                     signInButton.setDisable(false);
                 });
     }
 
-    private void showError(String message) {
-        errorLabel.setText(message == null ? "Errore ezezaguna gertatu da." : message);
+    private void erakutsiErrorea(String mezua) {
+        errorLabel.setText(mezua == null ? "Errore ezezaguna gertatu da." : mezua);
         errorLabel.getStyleClass().setAll("error-message");
     }
 }

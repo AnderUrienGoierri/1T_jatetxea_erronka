@@ -25,7 +25,7 @@
             <Label text="Sortu platerak, definitu errezetako osagaiak eta desgaitu katalogoko elementuak."
                    styleClass="muted-text"/>
         </VBox>
-        <Button text="Berritu" onAction="#refresh" styleClass="secondary-button"/>
+        <Button text="Berritu" onAction="#freskatu" styleClass="secondary-button"/>
     </HBox>
     <VBox spacing="8" styleClass="card" VBox.vgrow="ALWAYS">
         <Label text="Katalogoa" styleClass="section-title"/>
@@ -41,9 +41,9 @@
         <HBox spacing="10" alignment="CENTER_LEFT">
             <Label fx:id="menuMessage" text="Menua kargatzen..." wrapText="true"
                    styleClass="inline-message" HBox.hgrow="ALWAYS"/>
-            <Button fx:id="editButton" text="Hautatutakoa editatu" onAction="#editMenuItem"
+            <Button fx:id="editButton" text="Hautatutakoa editatu" onAction="#editatuPlatera"
                     styleClass="secondary-button"/>
-            <Button fx:id="deactivateButton" text="Hautatutakoa desgaitu" onAction="#deactivateMenuItem"
+            <Button fx:id="deactivateButton" text="Hautatutakoa desgaitu" onAction="#desaktibatuPlatera"
                     styleClass="danger-button"/>
         </HBox>
     </VBox>
@@ -84,15 +84,15 @@
                     <Label text="Kantitatea" styleClass="field-label"/>
                     <TextField fx:id="recipeQuantityField" promptText="Adib. 0.05" prefWidth="90"/>
                 </VBox>
-                <Button text="Gehitu" onAction="#addRecipeIngredient"
+                <Button text="Gehitu" onAction="#gehituOsagaia"
                         styleClass="secondary-button" minWidth="80" prefHeight="35"/>
-                <Button fx:id="removeRecipeIngredientButton" text="Kendu" onAction="#removeRecipeIngredient"
+                <Button fx:id="removeRecipeIngredientButton" text="Kendu" onAction="#kenduOsagaia"
                         styleClass="danger-button" minWidth="80" prefHeight="35"/>
             </HBox>
             <ListView fx:id="recipeList" minHeight="110" prefHeight="130" VBox.vgrow="ALWAYS"/>
-            <Button fx:id="createButton" text="Platera eta errezeta sortu" onAction="#saveMenuItem"
+            <Button fx:id="createButton" text="Platera eta errezeta sortu" onAction="#gordePlatera"
                     maxWidth="Infinity" styleClass="primary-button"/>
-            <Button fx:id="cancelEditButton" text="Edizioa utzi" onAction="#cancelEdit"
+            <Button fx:id="cancelEditButton" text="Edizioa utzi" onAction="#ezeztatuEdizioa"
                     maxWidth="Infinity" styleClass="secondary-button"/>
             <Label text="Zerbitzua irekita edo egiaztatu gabe badago, idazketa desgaituta egongo da."
                    wrapText="true" styleClass="fine-print"/>

@@ -9,31 +9,31 @@ final class PantailaLaguntza {
     private PantailaLaguntza() {
     }
 
-    static double parseNonNegative(String value, String fieldName) {
+    static double parseatuEzNegatiboa(String balioa, String eremuIzena) {
         try {
-            double number = Double.parseDouble(value.trim().replace(',', '.'));
-            if (!Double.isFinite(number) || number < 0) {
+            double zenbakia = Double.parseDouble(balioa.trim().replace(',', '.'));
+            if (!Double.isFinite(zenbakia) || zenbakia < 0) {
                 throw new NumberFormatException();
             }
-            return number;
+            return zenbakia;
         } catch (NumberFormatException ex) {
-            throw new IllegalArgumentException(fieldName + ": sartu zero edo handiagoa den zenbaki bat.");
+            throw new IllegalArgumentException(eremuIzena + ": sartu zero edo handiagoa den zenbaki bat.");
         }
     }
 
-    static double parsePositive(String value, String fieldName) {
-        double number = parseNonNegative(value, fieldName);
-        if (number == 0) {
-            throw new IllegalArgumentException(fieldName + ": zero baino handiagoa izan behar du.");
+    static double parseatuPositiboa(String balioa, String eremuIzena) {
+        double zenbakia = parseatuEzNegatiboa(balioa, eremuIzena);
+        if (zenbakia == 0) {
+            throw new IllegalArgumentException(eremuIzena + ": zero baino handiagoa izan behar du.");
         }
-        return number;
+        return zenbakia;
     }
 
-    static boolean confirm(String title, String message) {
-        Alert alert = new Alert(Alert.AlertType.CONFIRMATION, message, ButtonType.CANCEL, ButtonType.OK);
-        alert.setTitle(title);
+    static boolean baieztatu(String izenburua, String mezua) {
+        Alert alert = new Alert(Alert.AlertType.CONFIRMATION, mezua, ButtonType.CANCEL, ButtonType.OK);
+        alert.setTitle(izenburua);
         alert.setHeaderText(null);
-        Optional<ButtonType> answer = alert.showAndWait();
-        return answer.orElse(ButtonType.CANCEL) == ButtonType.OK;
+        Optional<ButtonType> erantzuna = alert.showAndWait();
+        return erantzuna.orElse(ButtonType.CANCEL) == ButtonType.OK;
     }
 }

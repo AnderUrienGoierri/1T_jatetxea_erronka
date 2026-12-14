@@ -4,8 +4,8 @@ import eus.goierri.jatetxea.admin.api.ApiKontratua;
 import eus.goierri.jatetxea.admin.api.EkintzaAsinkronoak;
 import eus.goierri.jatetxea.admin.model.Langilea;
 import eus.goierri.jatetxea.admin.model.Lehengaia;
-import eus.goierri.jatetxea.admin.model.Platera;
 import eus.goierri.jatetxea.admin.model.Mahaia;
+import eus.goierri.jatetxea.admin.model.Platera;
 import javafx.fxml.FXML;
 import javafx.scene.control.Label;
 
@@ -25,42 +25,42 @@ public final class LaburpenKontrolagailua extends BaseAdminKontrolagailua {
     }
 
     @Override
-    public String getPantailaIzena() {
+    public String lortuPantailaIzena() {
         return "Laburpena";
     }
 
     @FXML
     private void initialize() {
         if (apiPrestDago()) {
-            refresh();
+            freskatu();
         }
     }
 
     @FXML
     @Override
-    public void refresh() {
+    public void freskatu() {
         dashboardMessage.setText("Datuak APItik kargatzen...");
-        EkintzaAsinkronoak.run(() -> {
-                    var employees = apiClient.getList("/langileak", Langilea.class);
-                    var menuItems = apiClient.getList("/platerak", Platera.class);
-                    var ingredients = apiClient.getList("/lehengaiak", Lehengaia.class);
-                    return new DashboardData(
-                            (int) employees.stream().filter(employee -> employee.aktibo).count(),
-                            (int) menuItems.stream().filter(item -> item.aktibo).count(),
-                            ingredients.stream()
-                                    .filter(item -> item.unekoStocka <= item.gutxienekoStocka).count(),
-                            apiClient.getList("/mahaiak", Mahaia.class).size());
+        EkintzaAsinkronoak.exekutatu(() -> {
+                    var langileak = apiClient.lortuZerrenda("/langileak", Langilea.class);
+                    var platerak = apiClient.lortuZerrenda("/platerak", Platera.class);
+                    var osagaiak = apiClient.lortuZerrenda("/lehengaiak", Lehengaia.class);
+                    return new LaburpenDatuak(
+                            (int) langileak.stream().filter(langilea -> langilea.aktibo).count(),
+                            (int) platerak.stream().filter(platera -> platera.aktibo).count(),
+                            osagaiak.stream()
+                                    .filter(osagaia -> osagaia.unekoStocka <= osagaia.gutxienekoStocka).count(),
+                            apiClient.lortuZerrenda("/mahaiak", Mahaia.class).size());
                 },
-                data -> {
-                    staffCountLabel.setText(Integer.toString(data.staffCount()));
-                    menuCountLabel.setText(Integer.toString(data.menuCount()));
-                    lowStockCountLabel.setText(Long.toString(data.lowStockCount()));
-                    tableCountLabel.setText(Integer.toString(data.tableCount()));
+                datuak -> {
+                    staffCountLabel.setText(Integer.toString(datuak.langileKopurua()));
+                    menuCountLabel.setText(Integer.toString(datuak.platerKopurua()));
+                    lowStockCountLabel.setText(Long.toString(datuak.stockBaxuKopurua()));
+                    tableCountLabel.setText(Integer.toString(datuak.mahaiKopurua()));
                     dashboardMessage.setText("Datuak azken aldiz APItik eguneratu dira.");
                 },
-                error -> dashboardMessage.setText("Ezin izan dira laburpen-datuak kargatu: " + error.getMessage()));
+                errorea -> dashboardMessage.setText("Ezin izan dira laburpen-datuak kargatu: " + errorea.getMessage()));
     }
 
-    private record DashboardData(int staffCount, int menuCount, long lowStockCount, int tableCount) {
+    private record LaburpenDatuak(int langileKopurua, int platerKopurua, long stockBaxuKopurua, int mahaiKopurua) {
     }
 }

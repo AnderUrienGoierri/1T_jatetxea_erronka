@@ -23,7 +23,7 @@
             <Label text="Mahaiak" styleClass="page-title"/>
             <Label text="Kudeatu mahai-zenbakiak, edukierak eta egoerak." styleClass="muted-text"/>
         </VBox>
-        <Button text="Zerrenda berritu" onAction="#refresh" styleClass="secondary-button"/>
+        <Button text="Zerrenda berritu" onAction="#freskatu" styleClass="secondary-button"/>
     </HBox>
     <Label text="Mahai bat editatzeko libre egon behar du eta gaurko edo etorkizuneko erreserbarik ez izan. Beste mahaien zerbitzuak ez du editatzea blokeatzen."
            wrapText="true" styleClass="callout"/>
@@ -54,17 +54,17 @@
                 <Label text="Eremua / kokapena" styleClass="field-label"/>
                 <ComboBox fx:id="areaCombo" maxWidth="Infinity"/>
             </VBox>
-            <Button fx:id="createButton" text="Mahaia sortu" onAction="#createTable"
+            <Button fx:id="createButton" text="Mahaia sortu" onAction="#sortuMahaia"
                     maxWidth="Infinity" styleClass="primary-button"/>
-            <Button fx:id="editTableButton" text="Hautatutakoa editatu" onAction="#editTable"
+            <Button fx:id="editTableButton" text="Hautatutakoa editatu" onAction="#editatuMahaia"
                     maxWidth="Infinity" styleClass="secondary-button"/>
-            <Button fx:id="cancelEditButton" text="Edizioa utzi" onAction="#cancelEdit"
+            <Button fx:id="cancelEditButton" text="Edizioa utzi" onAction="#ezeztatuEdizioa"
                     maxWidth="Infinity" styleClass="secondary-button"/>
             <Label text="Hautatutako mahaiaren egoera" styleClass="field-label"/>
             <ComboBox fx:id="stateCombo" maxWidth="Infinity"/>
-            <Button fx:id="updateStateButton" text="Egoera eguneratu" onAction="#updateTableState"
+            <Button fx:id="updateStateButton" text="Egoera eguneratu" onAction="#eguneratuMahaiEgoera"
                     maxWidth="Infinity" styleClass="secondary-button"/>
-            <Button fx:id="deactivateButton" text="Mahaia desgaitu" onAction="#deactivateTable"
+            <Button fx:id="deactivateButton" text="Mahaia desgaitu" onAction="#desaktibatuMahaia"
                     maxWidth="Infinity" styleClass="danger-button"/>
         </VBox>
     </HBox>

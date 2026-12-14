@@ -71,7 +71,7 @@ public final class TxataKontrolagailua extends BaseAdminKontrolagailua {
     }
 
     @Override
-    public String getPantailaIzena() {
+    public String lortuPantailaIzena() {
         return "Barne Txata";
     }
 
@@ -88,16 +88,16 @@ public final class TxataKontrolagailua extends BaseAdminKontrolagailua {
                 return null;
             }
         });
-        rebuildRoomCombo("OROKORRA");
+        berreraikiGelaHautatzailea("OROKORRA");
         roomCombo.valueProperty().addListener((obs, oldVal, newVal) -> {
             if (rebuildingCombo || newVal == null) {
                 return;
             }
             if (tcpConnected) {
-                showCachedTcpMessages(newVal);
+                erakutsiCacheTcpMezuak(newVal);
                 tcpClient.requestHistory(newVal.code());
             } else if (apiPrestDago()) {
-                refresh();
+                freskatu();
             }
         });
 
@@ -112,10 +112,10 @@ public final class TxataKontrolagailua extends BaseAdminKontrolagailua {
                     return;
                 }
                 setText(item.toString());
-                boolean isOwn = saioaAktiboDago() && (item.langileaId == session.getUser().id
+                boolean isOwn = saioaAktiboDago() && (item.langileaId == session.lortuErabiltzailea().id
                         || (item.erabiltzailea != null
-                        && session.getUser().erabiltzailea != null
-                        && item.erabiltzailea.equalsIgnoreCase(session.getUser().erabiltzailea)));
+                        && session.lortuErabiltzailea().erabiltzailea != null
+                        && item.erabiltzailea.equalsIgnoreCase(session.lortuErabiltzailea().erabiltzailea)));
                 setStyle(isOwn
                         ? "-fx-font-weight: bold; -fx-text-fill: #881337; -fx-padding: 6 8 6 8;"
                         : "-fx-text-fill: #1e293b; -fx-padding: 6 8 6 8;");
@@ -123,10 +123,10 @@ public final class TxataKontrolagailua extends BaseAdminKontrolagailua {
         });
 
         if (apiPrestDago()) {
-            loadWorkersFallback();
-            connectTcpSocket();
-            refresh();
-            autoRefreshTimeline = new Timeline(new KeyFrame(Duration.seconds(3), e -> refreshSilent()));
+            kargatuLangileakFallback();
+            konektatuTcpSocketa();
+            freskatu();
+            autoRefreshTimeline = new Timeline(new KeyFrame(Duration.seconds(3), e -> freskatuIsilean()));
             autoRefreshTimeline.setCycleCount(Animation.INDEFINITE);
             autoRefreshTimeline.play();
         }
@@ -138,19 +138,19 @@ public final class TxataKontrolagailua extends BaseAdminKontrolagailua {
             autoRefreshTimeline.stop();
         }
         if (session != null) {
-            session.setChatScreenActive(false, null);
+            session.ezarriTxatPantailaAktibo(false, null);
         }
         tcpClient = null;
         tcpConnected = false;
     }
 
-    private void connectTcpSocket() {
+    private void konektatuTcpSocketa() {
         if (!saioaAktiboDago()) {
             return;
         }
-        String host = resolveTxatHost();
-        session.startChatPresence(host);
-        TxatBezeroa client = session.getTcpClient();
+        String host = ebatziTxatOstalaria();
+        session.hasiTxatPresentzia(host);
+        TxatBezeroa client = session.lortuTcpBezeroa();
         if (client == null) {
             return;
         }
@@ -161,7 +161,7 @@ public final class TxataKontrolagailua extends BaseAdminKontrolagailua {
             public void onAuthSuccess(Packet packet) {
                 Platform.runLater(() -> {
                     tcpConnected = true;
-                    RoomOption selected = selectedRoom();
+                    RoomOption selected = hautatutakoGela();
                     chatStatusLabel.setText("TCP Konektatuta · " + selected.displayName());
                     chatStatusLabel.getStyleClass().setAll("status-ok");
                     client.requestHistory(selected.code());
@@ -179,7 +179,7 @@ public final class TxataKontrolagailua extends BaseAdminKontrolagailua {
             @Override
             public void onUserListUpdated(List<User> users) {
                 Platform.runLater(() -> {
-                    String myUsername = saioaAktiboDago() ? session.getUser().erabiltzailea : "";
+                    String myUsername = saioaAktiboDago() ? session.lortuErabiltzailea().erabiltzailea : "";
                     workerEntries.clear();
                     for (User u : users) {
                         if (u.getId() == null || u.getId().isBlank()) {
@@ -194,7 +194,7 @@ public final class TxataKontrolagailua extends BaseAdminKontrolagailua {
                     }
                     workerEntries.sort(Comparator.comparing(WorkerEntry::online).reversed()
                             .thenComparing(WorkerEntry::displayName, String.CASE_INSENSITIVE_ORDER));
-                    rebuildRoomCombo(selectedRoom().code());
+                    berreraikiGelaHautatzailea(hautatutakoGela().code());
                 });
             }
 
@@ -206,10 +206,10 @@ public final class TxataKontrolagailua extends BaseAdminKontrolagailua {
                     }
                     List<TxatMezua> converted = new ArrayList<>(history.size());
                     for (ChatMessage cm : history) {
-                        converted.add(fromChatMessage(cm));
+                        converted.add(txatMezuaBihurtu(cm));
                     }
                     tcpRoomCache.put(roomId, converted);
-                    RoomOption selected = selectedRoom();
+                    RoomOption selected = hautatutakoGela();
                     if (roomId.equalsIgnoreCase(selected.code())) {
                         messages.setAll(converted);
                         if (!messages.isEmpty()) {
@@ -228,10 +228,10 @@ public final class TxataKontrolagailua extends BaseAdminKontrolagailua {
                     if (message == null || message.getRoomId() == null) {
                         return;
                     }
-                    TxatMezua dto = fromChatMessage(message);
+                    TxatMezua dto = txatMezuaBihurtu(message);
                     List<TxatMezua> roomList = tcpRoomCache.computeIfAbsent(message.getRoomId(), k -> new ArrayList<>());
                     roomList.add(dto);
-                    RoomOption selected = selectedRoom();
+                    RoomOption selected = hautatutakoGela();
                     if (message.getRoomId().equalsIgnoreCase(selected.code())) {
                         messages.add(dto);
                         messagesList.scrollTo(messages.size() - 1);
@@ -247,27 +247,27 @@ public final class TxataKontrolagailua extends BaseAdminKontrolagailua {
             }
         };
 
-        session.setChatScreenActive(true, viewListener);
-        if (session.isTcpConnected()) {
+        session.ezarriTxatPantailaAktibo(true, viewListener);
+        if (session.daTcpKonektatuta()) {
             tcpConnected = true;
-            List<User> cachedUsers = session.getLatestUsers();
+            List<User> cachedUsers = session.lortuAzkenErabiltzaileak();
             if (!cachedUsers.isEmpty()) {
                 viewListener.onUserListUpdated(cachedUsers);
             }
-            RoomOption selected = selectedRoom();
+            RoomOption selected = hautatutakoGela();
             chatStatusLabel.setText("TCP Konektatuta · " + selected.displayName());
             chatStatusLabel.getStyleClass().setAll("status-ok");
             client.requestHistory(selected.code());
         }
     }
 
-    private void loadWorkersFallback() {
-        EkintzaAsinkronoak.run(() -> apiClient.getList("/langileak", KudeatzaileErabiltzailea.class),
+    private void kargatuLangileakFallback() {
+        EkintzaAsinkronoak.exekutatu(() -> apiClient.lortuZerrenda("/langileak", KudeatzaileErabiltzailea.class),
                 list -> {
                     if (!workerEntries.isEmpty() || list == null) {
                         return;
                     }
-                    String myUsername = saioaAktiboDago() ? session.getUser().erabiltzailea : "";
+                    String myUsername = saioaAktiboDago() ? session.lortuErabiltzailea().erabiltzailea : "";
                     for (KudeatzaileErabiltzailea l : list) {
                         if (!l.aktibo || l.erabiltzailea == null || l.erabiltzailea.isBlank()) {
                             continue;
@@ -275,24 +275,24 @@ public final class TxataKontrolagailua extends BaseAdminKontrolagailua {
                         if (l.erabiltzailea.equalsIgnoreCase(myUsername)) {
                             continue;
                         }
-                        workerEntries.add(new WorkerEntry(l.erabiltzailea, l.displayName(), l.rola, false));
+                        workerEntries.add(new WorkerEntry(l.erabiltzailea, l.bistaratzekoIzena(), l.rola, false));
                     }
                     workerEntries.sort(Comparator.comparing(WorkerEntry::displayName, String.CASE_INSENSITIVE_ORDER));
-                    rebuildRoomCombo(selectedRoom().code());
+                    berreraikiGelaHautatzailea(hautatutakoGela().code());
                 },
                 err -> {
                 });
     }
 
-    private void rebuildRoomCombo(String preferredCode) {
+    private void berreraikiGelaHautatzailea(String preferredCode) {
         rebuildingCombo = true;
         try {
             List<RoomOption> options = new ArrayList<>();
             for (Department dept : Department.allowedFor1T("admin", "sistemak_it")) {
                 options.add(new RoomOption(dept.getCode(), "# " + dept.getDisplayName(), false, null));
             }
-            String myUsername = saioaAktiboDago() && session.getUser().erabiltzailea != null
-                    ? session.getUser().erabiltzailea : "";
+            String myUsername = saioaAktiboDago() && session.lortuErabiltzailea().erabiltzailea != null
+                    ? session.lortuErabiltzailea().erabiltzailea : "";
             for (WorkerEntry w : workerEntries) {
                 String dmRoom = ChatRoom.buildPrivateRoomId(myUsername, w.username());
                 String dot = w.online() ? "● " : "○ ";
@@ -312,7 +312,7 @@ public final class TxataKontrolagailua extends BaseAdminKontrolagailua {
         }
     }
 
-    private void showCachedTcpMessages(RoomOption room) {
+    private void erakutsiCacheTcpMezuak(RoomOption room) {
         List<TxatMezua> cached = tcpRoomCache.getOrDefault(room.code(), List.of());
         messages.setAll(cached);
         if (!messages.isEmpty()) {
@@ -320,12 +320,12 @@ public final class TxataKontrolagailua extends BaseAdminKontrolagailua {
         }
     }
 
-    private RoomOption selectedRoom() {
+    private RoomOption hautatutakoGela() {
         RoomOption val = roomCombo.getValue();
         return val != null ? val : new RoomOption("OROKORRA", "# Talde Orokorra", false, null);
     }
 
-    private static TxatMezua fromChatMessage(ChatMessage cm) {
+    private static TxatMezua txatMezuaBihurtu(ChatMessage cm) {
         TxatMezua m = new TxatMezua();
         m.erabiltzailea = cm.getSenderId();
         m.langileIzena = cm.getSenderName();
@@ -336,14 +336,14 @@ public final class TxataKontrolagailua extends BaseAdminKontrolagailua {
         return m;
     }
 
-    private String resolveTxatHost() {
+    private String ebatziTxatOstalaria() {
         String envHost = System.getenv("TXAT_HOST");
         if (envHost != null && !envHost.isBlank()) {
             return envHost.trim();
         }
-        if (apiClient != null && apiClient.getBaseUrl() != null) {
+        if (apiClient != null && apiClient.lortuOinarriUrla() != null) {
             try {
-                String host = URI.create(apiClient.getBaseUrl()).getHost();
+                String host = URI.create(apiClient.lortuOinarriUrla()).getHost();
                 if (host != null && !host.isBlank() && !host.equals("localhost") && !host.equals("127.0.0.1")) {
                     return host;
                 }
@@ -355,8 +355,8 @@ public final class TxataKontrolagailua extends BaseAdminKontrolagailua {
 
     @FXML
     @Override
-    public void refresh() {
-        RoomOption selected = selectedRoom();
+    public void freskatu() {
+        RoomOption selected = hautatutakoGela();
         if (tcpConnected && tcpClient != null) {
             ezarriMezua(chatMessage, "Mezuak sinkronizatzen...", null);
             tcpClient.requestHistory(selected.code());
@@ -366,44 +366,44 @@ public final class TxataKontrolagailua extends BaseAdminKontrolagailua {
             return;
         }
         ezarriMezua(chatMessage, "Mezuak kargatzen...", null);
-        loadMessages(false);
+        kargatuMezuak(false);
     }
 
-    private void refreshSilent() {
+    private void freskatuIsilean() {
         if (tcpConnected) {
             return;
         }
         if (!apiPrestDago() || loading) {
             return;
         }
-        loadMessages(true);
+        kargatuMezuak(true);
     }
 
-    private void loadMessages(boolean silent) {
+    private void kargatuMezuak(boolean silent) {
         if (loading) {
             return;
         }
-        RoomOption selected = selectedRoom();
+        RoomOption selected = hautatutakoGela();
         if (selected.isPrivate()) {
             return;
         }
         loading = true;
         String roomCode = selected.code();
         String roomLabel = selected.displayName();
-        Integer userId = saioaAktiboDago() ? session.getUser().id : null;
+        Integer userId = saioaAktiboDago() ? session.lortuErabiltzailea().id : null;
 
-        EkintzaAsinkronoak.run(() -> {
-                    TxatEgoera egoera = userId != null ? apiClient.getTxatEgoera(userId) : null;
+        EkintzaAsinkronoak.exekutatu(() -> {
+                    TxatEgoera egoera = userId != null ? apiClient.lortuTxatEgoera(userId) : null;
                     if (egoera != null && !egoera.baimenduta) {
                         return new ChatLoadResult(false, List.of(), "Txata desaktibatuta daukazu.");
                     }
-                    List<TxatMezua> list = apiClient.getTxatMezuak(roomCode, userId);
+                    List<TxatMezua> list = apiClient.lortuTxatMezuak(roomCode, userId);
                     return new ChatLoadResult(true, list, null);
                 },
                 result -> {
                     loading = false;
                     chatAllowed = result.allowed();
-                    updateInputState();
+                    eguneratuSarreraEgoera();
                     if (!result.allowed()) {
                         messages.clear();
                         chatStatusLabel.setText("Txata DESAKTIBATUTA");
@@ -440,7 +440,7 @@ public final class TxataKontrolagailua extends BaseAdminKontrolagailua {
     }
 
     @FXML
-    private void sendMessage() {
+    private void bidaliMezua() {
         if (!saioaAktiboDago()) {
             return;
         }
@@ -454,7 +454,7 @@ public final class TxataKontrolagailua extends BaseAdminKontrolagailua {
             return;
         }
 
-        RoomOption selected = selectedRoom();
+        RoomOption selected = hautatutakoGela();
         if (tcpConnected && tcpClient != null) {
             if (selected.isPrivate() && selected.peerUserId() != null) {
                 tcpClient.sendPrivateMessage(selected.peerUserId(), text);
@@ -476,11 +476,11 @@ public final class TxataKontrolagailua extends BaseAdminKontrolagailua {
         }
 
         String room = selected.code();
-        int userId = session.getUser().id;
+        int userId = session.lortuErabiltzailea().id;
         sendButton.setDisable(true);
         ezarriMezua(chatMessage, "Mezua bidaltzen...", null);
 
-        EkintzaAsinkronoak.run(() -> {
+        EkintzaAsinkronoak.exekutatu(() -> {
                     apiClient.bidaliTxatMezua(userId, room, text);
                     return null;
                 },
@@ -488,7 +488,7 @@ public final class TxataKontrolagailua extends BaseAdminKontrolagailua {
                     messageField.clear();
                     sendButton.setDisable(false);
                     ezarriMezua(chatMessage, "Mezua bidali da.", "status-ok");
-                    loadMessages(false);
+                    kargatuMezuak(false);
                 },
                 error -> {
                     sendButton.setDisable(false);
@@ -497,13 +497,13 @@ public final class TxataKontrolagailua extends BaseAdminKontrolagailua {
     }
 
     @FXML
-    private void openSocketChat() {
-        String user = (session != null && session.getUser() != null) ? session.getUser().erabiltzailea : null;
-        String pin = session != null ? session.getPinOrPassword() : null;
-        TxatEmbed.openChatWindow(resolveTxatHost(), 5555, user, pin);
+    private void irekiSocketTxata() {
+        String user = (session != null && session.lortuErabiltzailea() != null) ? session.lortuErabiltzailea().erabiltzailea : null;
+        String pin = session != null ? session.lortuPina() : null;
+        TxatEmbed.openChatWindow(ebatziTxatOstalaria(), 5555, user, pin);
     }
 
-    private void updateInputState() {
+    private void eguneratuSarreraEgoera() {
         boolean disabled = !chatAllowed || !saioaAktiboDago();
         messageField.setDisable(disabled);
         sendButton.setDisable(disabled);

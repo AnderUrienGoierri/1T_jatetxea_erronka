@@ -65,7 +65,7 @@ public final class MenuaKontrolagailua extends BaseAdminKontrolagailua {
     }
 
     @Override
-    public String getPantailaIzena() {
+    public String lortuPantailaIzena() {
         return "Menua eta errezetak";
     }
 
@@ -82,19 +82,19 @@ public final class MenuaKontrolagailua extends BaseAdminKontrolagailua {
                 (observable, oldValue, newValue) -> {
                     if (newValue != null) {
                         if (editingMenuItemId != newValue.id) {
-                            loadMenuItem(newValue);
+                            kargatuPlatera(newValue);
                         }
                     } else if (editingMenuItemId != 0) {
-                        beginNewMenuItem();
+                        hasiPlaterBerria();
                     }
-                    updateWriteButtons();
+                    eguneratuIdazketaBotoiak();
                 });
         categoryCombo.setItems(FXCollections.observableArrayList(
                 "Sarrerakoa", "Lehena", "Bigarrena", "Postrea", "Edaria"));
         categoryCombo.getSelectionModel().selectFirst();
         ingredientCombo.setItems(ingredients);
         ingredientCombo.valueProperty().addListener(
-                (observable, oldValue, newValue) -> updateWriteButtons());
+                (observable, oldValue, newValue) -> eguneratuIdazketaBotoiak());
         recipeList.setItems(recipeComponents);
         recipeList.getSelectionModel().selectedItemProperty().addListener(
                 (observable, oldValue, newValue) -> {
@@ -107,61 +107,61 @@ public final class MenuaKontrolagailua extends BaseAdminKontrolagailua {
                         }
                         recipeQuantityField.setText(Double.toString(newValue.quantity()));
                     }
-                    updateWriteButtons();
+                    eguneratuIdazketaBotoiak();
                 });
-        beginNewMenuItem();
+        hasiPlaterBerria();
         if (session != null) {
-            session.configurationWritableProperty().addListener(
-                    (observable, oldValue, newValue) -> updateWriteButtons());
-            updateWriteButtons();
+            session.konfigurazioaAldagarriaPropietatea().addListener(
+                    (observable, oldValue, newValue) -> eguneratuIdazketaBotoiak());
+            eguneratuIdazketaBotoiak();
         } else {
             createButton.setDisable(true);
             deactivateButton.setDisable(true);
         }
         if (apiClient != null) {
-            refresh();
+            freskatu();
         }
     }
 
     @FXML
     @Override
-    public void refresh() {
+    public void freskatu() {
         menuMessage.setText("Menua eta osagaiak kargatzen...");
-        EkintzaAsinkronoak.run(() -> new MenuData(
-                        apiClient.getList("/platerak", Platera.class),
-                        apiClient.getList("/lehengaiak", Lehengaia.class)),
+        EkintzaAsinkronoak.exekutatu(() -> new MenuData(
+                        apiClient.lortuZerrenda("/platerak", Platera.class),
+                        apiClient.lortuZerrenda("/lehengaiak", Lehengaia.class)),
                 data -> {
                     menuItems.setAll(data.menuItems());
                     ingredients.setAll(data.ingredients());
                     menuMessage.setText(data.menuItems().size() + " plater · "
                             + data.ingredients().size() + " osagai eskuragarri.");
-                    updateWriteButtons();
+                    eguneratuIdazketaBotoiak();
                 },
                 error -> menuMessage.setText("Ezin izan dira menu-datuak kargatu: " + error.getMessage()));
     }
 
     @FXML
-    private void addRecipeIngredient() {
+    private void gehituOsagaia() {
         Lehengaia ingredient = ingredientCombo.getValue();
         if (ingredient == null) {
             menuMessage.setText("Aukeratu errezetaren osagai bat.");
             return;
         }
         try {
-            double quantity = PantailaLaguntza.parsePositive(recipeQuantityField.getText(), "Kantitatea");
+            double quantity = PantailaLaguntza.parseatuPositiboa(recipeQuantityField.getText(), "Kantitatea");
             recipeComponents.removeIf(component -> component.ingredientId() == ingredient.id);
             recipeComponents.add(new RecipeComponent(
                     ingredient.id, quantity, ingredient.unitatea, ingredient.izena));
             recipeQuantityField.clear();
             menuMessage.setText(ingredient.izena + " (" + quantity + " " + ingredient.unitatea + ") errezetan ezarri da.");
-            updateWriteButtons();
+            eguneratuIdazketaBotoiak();
         } catch (IllegalArgumentException ex) {
             menuMessage.setText(ex.getMessage());
         }
     }
 
     @FXML
-    private void saveMenuItem() {
+    private void gordePlatera() {
         String name = nameField.getText().trim();
         if (name.isBlank() || categoryCombo.getValue() == null) {
             menuMessage.setText("Plateraren izena eta kategoria beharrezkoak dira.");
@@ -169,7 +169,7 @@ public final class MenuaKontrolagailua extends BaseAdminKontrolagailua {
         }
         final double price;
         try {
-            price = PantailaLaguntza.parseNonNegative(priceField.getText(), "Salmenta-prezioa");
+            price = PantailaLaguntza.parseatuEzNegatiboa(priceField.getText(), "Salmenta-prezioa");
         } catch (IllegalArgumentException ex) {
             menuMessage.setText(ex.getMessage());
             return;
@@ -193,55 +193,55 @@ public final class MenuaKontrolagailua extends BaseAdminKontrolagailua {
         int targetMenuItemId = editingMenuItemId;
         boolean creating = targetMenuItemId == 0;
         busy = true;
-        updateWriteButtons();
+        eguneratuIdazketaBotoiak();
         menuMessage.setText(creating
                 ? "Zerbitzu-egoera egiaztatzen eta platera sortzen..."
                 : "Zerbitzu-egoera egiaztatzen eta errezeta eguneratzen...");
-        EkintzaAsinkronoak.run(() -> {
-                    verifyServiceClosed();
+        EkintzaAsinkronoak.exekutatu(() -> {
+                    egiaztatuZerbitzuaItxita();
                     if (creating) {
-                        apiClient.post("/platerak", body);
+                        apiClient.bidaliPost("/platerak", body);
                     } else {
-                        apiClient.put("/platerak/" + targetMenuItemId, body);
+                        apiClient.bidaliPut("/platerak/" + targetMenuItemId, body);
                     }
                     return null;
                 },
                 ignored -> {
-                    session.setServiceState(true, "Zerbitzua itxita · konfigurazio-aldaketak baimenduta");
+                    session.ezarriZerbitzuEgoera(true, "Zerbitzua itxita · konfigurazio-aldaketak baimenduta");
                     busy = false;
-                    beginNewMenuItem();
+                    hasiPlaterBerria();
                     menuMessage.setText(creating
                             ? "Platera eta errezeta sortu dira."
                             : "Plateraren datuak eta errezeta eguneratu dira.");
-                    refresh();
+                    freskatu();
                 },
                 error -> {
-                    session.setServiceState(false, "Menuaren aldaketa huts egin du; egiaztatu zerbitzu-egoera.");
+                    session.ezarriZerbitzuEgoera(false, "Menuaren aldaketa huts egin du; egiaztatu zerbitzu-egoera.");
                     busy = false;
                     menuMessage.setText("Ezin izan da platera gorde: " + error.getMessage());
-                    updateWriteButtons();
+                    eguneratuIdazketaBotoiak();
                 });
     }
 
     @FXML
-    private void editMenuItem() {
+    private void editatuPlatera() {
         Platera selected = menuTable.getSelectionModel().getSelectedItem();
         if (selected == null) {
             menuMessage.setText("Hautatu editatu nahi duzun platera.");
             return;
         }
-        loadMenuItem(selected);
+        kargatuPlatera(selected);
     }
 
-    private void loadMenuItem(Platera selected) {
+    private void kargatuPlatera(Platera selected) {
         if (selected == null) {
-            beginNewMenuItem();
+            hasiPlaterBerria();
             return;
         }
         busy = true;
-        updateWriteButtons();
+        eguneratuIdazketaBotoiak();
         menuMessage.setText("Plateraren errezeta kargatzen...");
-        EkintzaAsinkronoak.run(() -> apiClient.getData(
+        EkintzaAsinkronoak.exekutatu(() -> apiClient.lortuDatua(
                         "/platerak/" + selected.id + "/eskandalloa", PlaterEskandalloa.class),
                 recipe -> {
                     editingMenuItemId = selected.id;
@@ -264,30 +264,30 @@ public final class MenuaKontrolagailua extends BaseAdminKontrolagailua {
                     cancelEditButton.setManaged(true);
                     busy = false;
                     menuMessage.setText(selected.izena + " eta bere errezeta editatzeko prest.");
-                    updateWriteButtons();
+                    eguneratuIdazketaBotoiak();
                 },
                 error -> {
                     busy = false;
                     menuMessage.setText("Ezin izan da errezeta kargatu: " + error.getMessage());
-                    updateWriteButtons();
+                    eguneratuIdazketaBotoiak();
                 });
     }
 
     @FXML
-    private void cancelEdit() {
+    private void ezeztatuEdizioa() {
         menuTable.getSelectionModel().clearSelection();
-        beginNewMenuItem();
+        hasiPlaterBerria();
         menuMessage.setText("Plater berria sortzeko formularioa prest.");
     }
 
     @FXML
-    private void removeRecipeIngredient() {
+    private void kenduOsagaia() {
         RecipeComponent selected = recipeList.getSelectionModel().getSelectedItem();
         if (selected != null) {
             recipeComponents.remove(selected);
             menuMessage.setText(selected.name() + " errezetatik kendu da.");
             recipeQuantityField.clear();
-            updateWriteButtons();
+            eguneratuIdazketaBotoiak();
             return;
         }
         Lehengaia comboIng = ingredientCombo.getValue();
@@ -296,7 +296,7 @@ public final class MenuaKontrolagailua extends BaseAdminKontrolagailua {
             if (removed) {
                 menuMessage.setText(comboIng.izena + " errezetatik kendu da.");
                 recipeQuantityField.clear();
-                updateWriteButtons();
+                eguneratuIdazketaBotoiak();
             } else {
                 menuMessage.setText("Osagai hori ez dago errezetan.");
             }
@@ -304,45 +304,45 @@ public final class MenuaKontrolagailua extends BaseAdminKontrolagailua {
     }
 
     @FXML
-    private void deactivateMenuItem() {
+    private void desaktibatuPlatera() {
         Platera selected = menuTable.getSelectionModel().getSelectedItem();
         if (selected == null) {
             menuMessage.setText("Hautatu desgaitu nahi duzun platera.");
             return;
         }
-        if (!PantailaLaguntza.confirm("Platera desgaitu", selected.izena + " menutik kenduko da (soft delete).")) {
+        if (!PantailaLaguntza.baieztatu("Platera desgaitu", selected.izena + " menutik kenduko da (soft delete).")) {
             return;
         }
 
         createButton.setDisable(true);
         deactivateButton.setDisable(true);
-        EkintzaAsinkronoak.run(() -> {
-                    verifyServiceClosed();
-                    apiClient.delete("/platerak/" + selected.id);
+        EkintzaAsinkronoak.exekutatu(() -> {
+                    egiaztatuZerbitzuaItxita();
+                    apiClient.ezabatu("/platerak/" + selected.id);
                     return null;
                 },
                 ignored -> {
-                    session.setServiceState(true, "Zerbitzua itxita · konfigurazio-aldaketak baimenduta");
+                    session.ezarriZerbitzuEgoera(true, "Zerbitzua itxita · konfigurazio-aldaketak baimenduta");
                     menuMessage.setText("Platera desgaitu da.");
-                    updateWriteButtons();
-                    refresh();
+                    eguneratuIdazketaBotoiak();
+                    freskatu();
                 },
                 error -> {
-                    session.setServiceState(false, "Menuaren aldaketa huts egin du; egiaztatu zerbitzu-egoera.");
+                    session.ezarriZerbitzuEgoera(false, "Menuaren aldaketa huts egin du; egiaztatu zerbitzu-egoera.");
                     menuMessage.setText("Ezin izan da platera desgaitu: " + error.getMessage());
-                    updateWriteButtons();
+                    eguneratuIdazketaBotoiak();
                 });
     }
 
-    private void verifyServiceClosed() throws IOException, InterruptedException {
-        ApiBezeroa.ServiceStatus status = apiClient.getServiceStatus();
-        if (status.active() || status.openTables() > 0) {
-            throw new IOException("Zerbitzua irekita dago (" + status.openTables()
+    private void egiaztatuZerbitzuaItxita() throws IOException, InterruptedException {
+        ApiBezeroa.ZerbitzuEgoera status = apiClient.lortuZerbitzuEgoera();
+        if (status.aktibo() || status.mahaiIrekiak() > 0) {
+            throw new IOException("Zerbitzua irekita dago (" + status.mahaiIrekiak()
                     + " mahai). Menuaren aldaketak blokeatuta daude.");
         }
     }
 
-    private void updateWriteButtons() {
+    private void eguneratuIdazketaBotoiak() {
         menuTable.setDisable(busy);
         boolean recipeSelected = recipeList != null
                 && recipeList.getSelectionModel().getSelectedItem() != null;
@@ -357,14 +357,14 @@ public final class MenuaKontrolagailua extends BaseAdminKontrolagailua {
             deactivateButton.setDisable(true);
             return;
         }
-        boolean disabled = busy || !session.isConfigurationWritable();
+        boolean disabled = busy || !session.daKonfigurazioaAldagarria();
         createButton.setDisable(disabled);
         editButton.setDisable(disabled || menuTable.getSelectionModel().getSelectedItem() == null);
         cancelEditButton.setDisable(busy);
         deactivateButton.setDisable(disabled || menuTable.getSelectionModel().getSelectedItem() == null);
     }
 
-    private void beginNewMenuItem() {
+    private void hasiPlaterBerria() {
         editingMenuItemId = 0;
         nameField.clear();
         descriptionField.clear();
@@ -376,7 +376,7 @@ public final class MenuaKontrolagailua extends BaseAdminKontrolagailua {
         createButton.setText("Platera eta errezeta sortu");
         cancelEditButton.setVisible(false);
         cancelEditButton.setManaged(false);
-        updateWriteButtons();
+        eguneratuIdazketaBotoiak();
     }
 
     private record MenuData(List<Platera> menuItems, List<Lehengaia> ingredients) {

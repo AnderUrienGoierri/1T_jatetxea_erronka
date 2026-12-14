@@ -70,7 +70,7 @@ public final class FakturakKontrolagailua extends BaseAdminKontrolagailua {
     }
 
     @Override
-    public String getPantailaIzena() {
+    public String lortuPantailaIzena() {
         return "Fakturak eta Finantzak";
     }
 
@@ -96,14 +96,14 @@ public final class FakturakKontrolagailua extends BaseAdminKontrolagailua {
         // Iragazki konboa
         filterTypeCombo.getItems().setAll("Guztiak", "Salmenta", "Erosketa");
         filterTypeCombo.setValue("Guztiak");
-        filterTypeCombo.valueProperty().addListener((obs, oldVal, newVal) -> applyFilters());
-        searchField.textProperty().addListener((obs, oldVal, newVal) -> applyFilters());
+        filterTypeCombo.valueProperty().addListener((obs, oldVal, newVal) -> aplikatuIragazkiak());
+        searchField.textProperty().addListener((obs, oldVal, newVal) -> aplikatuIragazkiak());
 
         // Formularioaren hasieraketa
         if (formTypeCombo != null) {
             formTypeCombo.getItems().setAll("Salmenta", "Erosketa");
             formTypeCombo.setValue("Erosketa");
-            formTypeCombo.valueProperty().addListener((obs, oldVal, newVal) -> updateFormLabels(newVal));
+            formTypeCombo.valueProperty().addListener((obs, oldVal, newVal) -> eguneratuFormularioEtiketak(newVal));
         }
         if (formSubtypeCombo != null) {
             formSubtypeCombo.getItems().setAll("Sinplifikatua", "Osoa");
@@ -122,10 +122,10 @@ public final class FakturakKontrolagailua extends BaseAdminKontrolagailua {
             formStatusCombo.setValue("Ordaindua");
         }
 
-        refresh();
+        freskatu();
     }
 
-    private void updateFormLabels(String mota) {
+    private void eguneratuFormularioEtiketak(String mota) {
         if ("Erosketa".equalsIgnoreCase(mota)) {
             if (formEntityField != null) formEntityField.setPromptText("Hornitzailearen izena (Adib. Goierri Harategia)");
             if (formCifField != null) formCifField.setPromptText("Hornitzailearen CIF/NIF");
@@ -137,7 +137,7 @@ public final class FakturakKontrolagailua extends BaseAdminKontrolagailua {
         }
     }
 
-    private void applyFilters() {
+    private void aplikatuIragazkiak() {
         String motaFilter = filterTypeCombo.getValue();
         String searchText = searchField.getText() == null ? "" : searchField.getText().trim().toLowerCase();
 
@@ -157,14 +157,14 @@ public final class FakturakKontrolagailua extends BaseAdminKontrolagailua {
 
     @FXML
     @Override
-    public void refresh() {
+    public void freskatu() {
         if (apiClient == null) return;
         invoiceMessage.setText("Fakturak eta finantza-laburpena kargatzen...");
         invoiceMessage.getStyleClass().setAll("inline-message");
 
         // 1. Finantza laburpena kargatu
-        EkintzaAsinkronoak.run(
-                apiClient::getFinantzaLaburpena,
+        EkintzaAsinkronoak.exekutatu(
+                apiClient::lortuFinantzaLaburpena,
                 this::eguneratuFinantzaKpiak,
                 error -> {
                     invoiceMessage.setText("Ezin izan da finantza laburpena lortu: " + error.getMessage());
@@ -173,11 +173,11 @@ public final class FakturakKontrolagailua extends BaseAdminKontrolagailua {
         );
 
         // 2. Fakturen zerrenda kargatu
-        EkintzaAsinkronoak.run(
-                () -> apiClient.getFakturak(null),
+        EkintzaAsinkronoak.exekutatu(
+                () -> apiClient.lortuFakturak(null),
                 zerrenda -> {
                     masterList.setAll(zerrenda);
-                    applyFilters();
+                    aplikatuIragazkiak();
                     invoiceMessage.setText(zerrenda.size() + " faktura eskuragarri (REST API bidez eguneratuta).");
                     invoiceMessage.getStyleClass().setAll("inline-message", "status-ok");
                 },
@@ -211,7 +211,7 @@ public final class FakturakKontrolagailua extends BaseAdminKontrolagailua {
     }
 
     @FXML
-    private void saveInvoice() {
+    private void gordeFaktura() {
         if (apiClient == null) return;
 
         String mota = formTypeCombo.getValue();
@@ -264,17 +264,17 @@ public final class FakturakKontrolagailua extends BaseAdminKontrolagailua {
         invoiceMessage.setText("Faktura erregistratzen...");
         invoiceMessage.getStyleClass().setAll("inline-message");
 
-        EkintzaAsinkronoak.run(
+        EkintzaAsinkronoak.exekutatu(
                 () -> {
                     apiClient.sortuFaktura(body);
                     return Boolean.TRUE;
                 },
                 result -> {
                     saveInvoiceButton.setDisable(false);
-                    clearForm();
+                    garbituFormularioa();
                     invoiceMessage.setText("Faktura berria arrakastaz gorde da!");
                     invoiceMessage.getStyleClass().setAll("inline-message", "status-ok");
-                    refresh();
+                    freskatu();
                 },
                 error -> {
                     saveInvoiceButton.setDisable(false);
@@ -285,7 +285,7 @@ public final class FakturakKontrolagailua extends BaseAdminKontrolagailua {
     }
 
     @FXML
-    private void clearForm() {
+    private void garbituFormularioa() {
         formConceptField.clear();
         formEntityField.clear();
         formCifField.clear();
@@ -294,7 +294,7 @@ public final class FakturakKontrolagailua extends BaseAdminKontrolagailua {
     }
 
     @FXML
-    private void markAsPaid() {
+    private void markatuOrdainduta() {
         Faktura hautatua = invoicesTable.getSelectionModel().getSelectedItem();
         if (hautatua == null) {
             invoiceMessage.setText("Hautatu faktura bat lehenik.");
@@ -302,7 +302,7 @@ public final class FakturakKontrolagailua extends BaseAdminKontrolagailua {
             return;
         }
 
-        EkintzaAsinkronoak.run(
+        EkintzaAsinkronoak.exekutatu(
                 () -> {
                     apiClient.aldatuFakturaEgoera(hautatua.getId(), "Ordaindua");
                     return Boolean.TRUE;
@@ -310,7 +310,7 @@ public final class FakturakKontrolagailua extends BaseAdminKontrolagailua {
                 result -> {
                     invoiceMessage.setText("Faktura #" + hautatua.getFakturaZenbakia() + " 'Ordaindua' gisa markatu da.");
                     invoiceMessage.getStyleClass().setAll("inline-message", "status-ok");
-                    refresh();
+                    freskatu();
                 },
                 error -> {
                     invoiceMessage.setText("Errorea egoera eguneratzean: " + error.getMessage());
@@ -320,7 +320,7 @@ public final class FakturakKontrolagailua extends BaseAdminKontrolagailua {
     }
 
     @FXML
-    private void markAsCancelled() {
+    private void markatuEzeztatuta() {
         Faktura hautatua = invoicesTable.getSelectionModel().getSelectedItem();
         if (hautatua == null) {
             invoiceMessage.setText("Hautatu faktura bat lehenik.");
@@ -328,7 +328,7 @@ public final class FakturakKontrolagailua extends BaseAdminKontrolagailua {
             return;
         }
 
-        EkintzaAsinkronoak.run(
+        EkintzaAsinkronoak.exekutatu(
                 () -> {
                     apiClient.aldatuFakturaEgoera(hautatua.getId(), "Ezeztatua");
                     return Boolean.TRUE;
@@ -336,7 +336,7 @@ public final class FakturakKontrolagailua extends BaseAdminKontrolagailua {
                 result -> {
                     invoiceMessage.setText("Faktura #" + hautatua.getFakturaZenbakia() + " 'Ezeztatua' gisa markatu da.");
                     invoiceMessage.getStyleClass().setAll("inline-message", "status-warning");
-                    refresh();
+                    freskatu();
                 },
                 error -> {
                     invoiceMessage.setText("Errorea ezeztatzean: " + error.getMessage());

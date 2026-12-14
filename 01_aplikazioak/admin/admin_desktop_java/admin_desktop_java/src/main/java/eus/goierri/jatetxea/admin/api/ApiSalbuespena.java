@@ -10,7 +10,7 @@ public final class ApiSalbuespena extends IOException {
         this.statusCode = statusCode;
     }
 
-    public int getStatusCode() {
+    public int lortuEgoeraKodea() {
         return statusCode;
     }
 }

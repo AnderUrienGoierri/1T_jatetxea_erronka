@@ -16,20 +16,20 @@ public final class EkintzaAsinkronoak {
     private EkintzaAsinkronoak() {
     }
 
-    public static <T> void run(CheckedSupplier<T> action, Consumer<T> success, Consumer<Throwable> failure) {
+    public static <T> void exekutatu(HornitzaileEgiaztatua<T> ekintza, Consumer<T> arrakasta, Consumer<Throwable> errorea) {
         Task<T> task = new Task<>() {
             @Override
             protected T call() throws Exception {
-                return action.get();
+                return ekintza.lortu();
             }
         };
-        task.setOnSucceeded(event -> success.accept(task.getValue()));
-        task.setOnFailed(event -> failure.accept(task.getException()));
+        task.setOnSucceeded(event -> arrakasta.accept(task.getValue()));
+        task.setOnFailed(event -> errorea.accept(task.getException()));
         EXECUTOR.execute(task);
     }
 
     @FunctionalInterface
-    public interface CheckedSupplier<T> {
-        T get() throws Exception;
+    public interface HornitzaileEgiaztatua<T> {
+        T lortu() throws Exception;
     }
 }

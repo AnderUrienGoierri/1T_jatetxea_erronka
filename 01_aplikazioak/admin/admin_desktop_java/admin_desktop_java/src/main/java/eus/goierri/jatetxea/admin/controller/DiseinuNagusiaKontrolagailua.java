@@ -45,24 +45,24 @@ public final class DiseinuNagusiaKontrolagailua {
         if (session == null) {
             return;
         }
-        userLabel.setText(session.getUser().displayName() + "  ·  " + session.getUser().rola);
-        serviceStatusLabel.textProperty().bind(session.serviceStatusTextProperty());
+        userLabel.setText(session.lortuErabiltzailea().bistaratzekoIzena() + "  ·  " + session.lortuErabiltzailea().rola);
+        serviceStatusLabel.textProperty().bind(session.zerbitzuEgoeraTestuaPropietatea());
         if (chatNavButton != null) {
-            updateChatNavButton(session.unreadChatCountProperty().get());
-            session.unreadChatCountProperty().addListener((obs, oldV, newV) ->
-                    updateChatNavButton(newV == null ? 0 : newV.intValue()));
+            eguneratuTxatBotoia(session.irakurriGabekoTxatKopuruaPropietatea().get());
+            session.irakurriGabekoTxatKopuruaPropietatea().addListener((obs, oldV, newV) ->
+                    eguneratuTxatBotoia(newV == null ? 0 : newV.intValue()));
         }
-        session.startChatPresence(resolveTxatHost());
-        showDashboard();
-        refreshServiceStatus();
+        session.hasiTxatPresentzia(ebatziTxatOstalaria());
+        erakutsiLaburpena();
+        eguneratuZerbitzuEgoera();
     }
 
-    private void updateChatNavButton(int unreadCount) {
+    private void eguneratuTxatBotoia(int irakurriGabeak) {
         if (chatNavButton == null) {
             return;
         }
-        if (unreadCount > 0) {
-            chatNavButton.setText("Barne Txata (" + unreadCount + ")");
+        if (irakurriGabeak > 0) {
+            chatNavButton.setText("Barne Txata (" + irakurriGabeak + ")");
             chatNavButton.setStyle("-fx-background-color: #fde8e8; -fx-text-fill: #b42318; -fx-font-weight: bold;");
         } else {
             chatNavButton.setText("Barne Txata");
@@ -70,14 +70,14 @@ public final class DiseinuNagusiaKontrolagailua {
         }
     }
 
-    private String resolveTxatHost() {
+    private String ebatziTxatOstalaria() {
         String envHost = System.getenv("TXAT_HOST");
         if (envHost != null && !envHost.isBlank()) {
             return envHost.trim();
         }
-        if (apiClient != null && apiClient.getBaseUrl() != null) {
+        if (apiClient != null && apiClient.lortuOinarriUrla() != null) {
             try {
-                String host = URI.create(apiClient.getBaseUrl()).getHost();
+                String host = URI.create(apiClient.lortuOinarriUrla()).getHost();
                 if (host != null && !host.isBlank() && !host.equals("localhost") && !host.equals("127.0.0.1")) {
                     return host;
                 }
@@ -87,33 +87,33 @@ public final class DiseinuNagusiaKontrolagailua {
         return "192.168.20.5";
     }
 
-    @FXML private void showDashboard() { loadScreen("laburpena.fxml", "Laburpena"); }
-    @FXML private void showStaff() { loadScreen("langileak.fxml", "Langileak"); }
-    @FXML private void showMenu() { loadScreen("menua.fxml", "Menua eta errezetak"); }
-    @FXML private void showIngredients() { loadScreen("osagaiak.fxml", "Osagaiak eta inbentarioa"); }
-    @FXML private void showTables() { loadScreen("mahaiak.fxml", "Mahaiak"); }
-    @FXML private void showInvoices() { loadScreen("fakturak.fxml", "Fakturak eta Finantzak"); }
-    @FXML private void showChat() { loadScreen("txata.fxml", "Barne Txata"); }
+    @FXML private void erakutsiLaburpena() { kargatuPantaila("laburpena.fxml", "Laburpena"); }
+    @FXML private void erakutsiLangileak() { kargatuPantaila("langileak.fxml", "Langileak"); }
+    @FXML private void erakutsiMenua() { kargatuPantaila("menua.fxml", "Menua eta errezetak"); }
+    @FXML private void erakutsiOsagaiak() { kargatuPantaila("osagaiak.fxml", "Osagaiak eta inbentarioa"); }
+    @FXML private void erakutsiMahaiak() { kargatuPantaila("mahaiak.fxml", "Mahaiak"); }
+    @FXML private void erakutsiFakturak() { kargatuPantaila("fakturak.fxml", "Fakturak eta Finantzak"); }
+    @FXML private void erakutsiTxata() { kargatuPantaila("txata.fxml", "Barne Txata"); }
 
     @FXML
-    private void refreshServiceStatus() {
+    private void eguneratuZerbitzuEgoera() {
         refreshStatusButton.setDisable(true);
         serviceStatusLabel.getStyleClass().setAll("status-warning");
-        session.setServiceState(false, "Zerbitzu-egoera egiaztatzen...");
-        EkintzaAsinkronoak.run(
-                apiClient::getServiceStatus,
-                status -> {
-                    boolean writable = !status.active() && status.openTables() == 0;
-                    String message = writable
+        session.ezarriZerbitzuEgoera(false, "Zerbitzu-egoera egiaztatzen...");
+        EkintzaAsinkronoak.exekutatu(
+                apiClient::lortuZerbitzuEgoera,
+                egoera -> {
+                    boolean aldagarria = !egoera.aktibo() && egoera.mahaiIrekiak() == 0;
+                    String mezua = aldagarria
                             ? "Zerbitzua itxita · konfigurazio-aldaketak baimenduta"
-                            : "Zerbitzua irekita (" + status.openTables()
+                            : "Zerbitzua irekita (" + egoera.mahaiIrekiak()
                                     + " mahai) · menuaren eta konfigurazio orokorraren aldaketak blokeatuta";
-                    session.setServiceState(writable, message);
-                    serviceStatusLabel.getStyleClass().setAll(writable ? "status-ok" : "status-warning");
+                    session.ezarriZerbitzuEgoera(aldagarria, mezua);
+                    serviceStatusLabel.getStyleClass().setAll(aldagarria ? "status-ok" : "status-warning");
                     refreshStatusButton.setDisable(false);
                 },
-                error -> {
-                    session.setServiceState(false,
+                errorea -> {
+                    session.ezarriZerbitzuEgoera(false,
                             "Ezin da zerbitzu-egoera egiaztatu. Konfigurazio-aldaketak blokeatuta daude.");
                     serviceStatusLabel.getStyleClass().setAll("status-error");
                     refreshStatusButton.setDisable(false);
@@ -121,30 +121,30 @@ public final class DiseinuNagusiaKontrolagailua {
     }
 
     @FXML
-    private void signOut() {
+    private void itxiSaioa() {
         try {
             if (activeController != null) {
                 activeController.garbitu();
                 activeController = null;
             }
             if (session != null) {
-                session.stopChatPresence();
+                session.geldituTxatPresentzia();
             }
-            application.showLogin();
+            application.erakutsiSaioHasiera();
         } catch (IOException ex) {
             serviceStatusLabel.setText("Ezin izan da saioa itxi: " + ex.getMessage());
             serviceStatusLabel.getStyleClass().setAll("status-error");
         }
     }
 
-    private void loadScreen(String fileName, String title) {
+    private void kargatuPantaila(String fitxategiIzena, String izenburua) {
         try {
             if (activeController != null) {
                 activeController.garbitu();
                 activeController = null;
             }
             FXMLLoader loader = new FXMLLoader(DiseinuNagusiaKontrolagailua.class.getResource(
-                    "/eus/goierri/jatetxea/admin/fxml/" + fileName));
+                    "/eus/goierri/jatetxea/admin/fxml/" + fitxategiIzena));
             loader.setControllerFactory(new KontrolagailuFabrika(apiClient, stage, session));
             Parent page = loader.load();
             Object controller = loader.getController();
@@ -152,7 +152,7 @@ public final class DiseinuNagusiaKontrolagailua {
                 activeController = freskagarria;
             }
             contentHost.getChildren().setAll(page);
-            titleLabel.setText(title);
+            titleLabel.setText(izenburua);
         } catch (IOException ex) {
             contentHost.getChildren().setAll(new Label("Ezin izan da pantaila kargatu: " + ex.getMessage()));
         }

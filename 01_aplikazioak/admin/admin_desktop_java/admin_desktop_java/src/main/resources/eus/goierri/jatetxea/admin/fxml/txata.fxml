@@ -25,16 +25,16 @@
         </VBox>
         <Label fx:id="chatStatusLabel" text="Egiaztatzen..." styleClass="status-warning" minWidth="130"/>
         <ComboBox fx:id="roomCombo" prefWidth="250" minWidth="220"/>
-        <Button text="Berritu" onAction="#refresh" styleClass="secondary-button" minWidth="85"/>
-        <Button text="Txat Osoa (TCP :5555)" onAction="#openSocketChat" styleClass="primary-button" minWidth="165"/>
+        <Button text="Berritu" onAction="#freskatu" styleClass="secondary-button" minWidth="85"/>
+        <Button text="Txat Osoa (TCP :5555)" onAction="#irekiSocketTxata" styleClass="primary-button" minWidth="165"/>
     </HBox>
     <VBox spacing="12" styleClass="card" VBox.vgrow="ALWAYS">
         <Label text="Mezuen elkarrizketa" styleClass="section-title"/>
         <ListView fx:id="messagesList" VBox.vgrow="ALWAYS"/>
         <HBox spacing="10" alignment="CENTER_LEFT">
             <TextField fx:id="messageField" promptText="Idatzi mezua hemen eta sakatu Enter edo Bidali..."
-                       onAction="#sendMessage" HBox.hgrow="ALWAYS"/>
-            <Button fx:id="sendButton" text="Bidali mezua" onAction="#sendMessage"
+                       onAction="#bidaliMezua" HBox.hgrow="ALWAYS"/>
+            <Button fx:id="sendButton" text="Bidali mezua" onAction="#bidaliMezua"
                     styleClass="primary-button" minWidth="130"/>
         </HBox>
         <Label fx:id="chatMessage" text="Txata prest." wrapText="true" styleClass="inline-message"/>
