@@ -79,6 +79,7 @@ kredentzialak_*.md
 *.env.local
 *.env.production
 /06_makina_birtual_sistema/
+/05_erronka_egin_beharrak/
 
 # 8. Sistema Eragilea eta Aldi Baterako Fitxategiak
 .vscode/
