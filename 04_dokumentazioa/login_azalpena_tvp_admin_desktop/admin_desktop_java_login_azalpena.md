@@ -11,14 +11,18 @@ Admin Desktop Java aplikazioak **ez du zuzenean MySQL datu-basera konektatzen** 
 ```mermaid
 sequenceDiagram
     actor Admin as Kudeatzailea / Admin
-    participant App as JatetxeaKudeaketaAplikazioa
-    participant UI as SaioHasieraKontrolagailua (FXML)
-    participant Async as EkintzaAsinkronoak (Task/Pool)
-    participant Client as ApiBezeroa (.java)
-    participant Backend as LangileakController (REST API)
-    participant Repo as LangileaRepository (NHibernate)
-    participant Sec as SegurtasunHelper / JwtHelper
-    participant Main as DiseinuNagusiaKontrolagailua
+    box AliceBlue Admin Desktop Java · JavaFX Bezeroa
+        participant App as JatetxeaKudeaketaAplikazioa (Admin)
+        participant UI as SaioHasieraKontrolagailua (Admin)
+        participant Main as DiseinuNagusiaKontrolagailua (Admin)
+        participant Async as EkintzaAsinkronoak (Admin)
+        participant Client as ApiBezeroa (Admin)
+    end
+    box LavenderBlush REST API · Backend ASP.NET Core
+        participant Backend as LangileakController (API)
+        participant Repo as LangileaRepository (API · NHibernate)
+        participant Sec as SegurtasunHelper / JwtHelper (API)
+    end
 
     Note over App,Client: 1. Abiaraztea eta API osasun-egiaztapena
     App->>App: start() -> ApiBezeroa.ingurunetikSortu() -> erakutsiSaioHasiera()

@@ -11,12 +11,16 @@ TPV C# aplikazioak **ez du zuzenean MySQL datu-basera konektatzen**. Autentifika
 ```mermaid
 sequenceDiagram
     actor Langilea as Langilea (TPV)
-    participant UI as LoginForm (WinForms)
-    participant API_Client as ApiService (.cs)
-    participant Backend as LangileakController (REST API)
-    participant Repo as LangileaRepository (NHibernate)
-    participant Sec as SegurtasunHelper / JwtHelper
-    participant Main as FormNagusia
+    box AliceBlue TPV · WinForms Bezeroa
+        participant UI as LoginForm (TPV)
+        participant Main as FormNagusia (TPV)
+        participant API_Client as ApiService (TPV)
+    end
+    box LavenderBlush REST API · Backend ASP.NET Core
+        participant Backend as LangileakController (API)
+        participant Repo as LangileaRepository (API · NHibernate)
+        participant Sec as SegurtasunHelper / JwtHelper (API)
+    end
 
     Note over UI,API_Client: 1. Abiaraztea eta API/DB egiaztapena
     UI->>API_Client: CheckHealthAsync() -> GET /health
