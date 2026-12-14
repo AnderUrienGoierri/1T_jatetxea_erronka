@@ -21,6 +21,9 @@ pub enum VlanFilter {
     Vlan30,
     Trunk,
     Wifi,
+    IntLan,
+    IntDmz,
+    Nat,
 }
 
 impl VlanFilter {
@@ -32,6 +35,9 @@ impl VlanFilter {
             Self::Vlan30 => Some("VLAN 30"),
             Self::Trunk => Some("TRUNK"),
             Self::Wifi => Some("WIFI"),
+            Self::IntLan => Some("intlan"),
+            Self::IntDmz => Some("intdmz"),
+            Self::Nat => Some("NAT"),
         }
     }
 }
@@ -611,6 +617,473 @@ pub fn draw_lab_topology_tab(
     }
 }
 
+pub fn draw_virtual_lab_topology_tab(
+    ui: &mut egui::Ui,
+    ctx: &Context,
+    p: Palette,
+    state: &SharedState,
+    rt: &Handle,
+    view: &mut TopologyViewState,
+) {
+    let (nodes, last_scan, ping_out, mysql_online, api_online, host_wifi, vbox_vms) = state
+        .read()
+        .map(|g| {
+            let mysql = g
+                .ports
+                .iter()
+                .any(|pt| pt.id == "virt_mysql_db" && pt.online)
+                || g.virtual_lab_nodes
+                    .iter()
+                    .any(|n| n.id == "v_win_server" && n.online);
+            let api = g
+                .ports
+                .iter()
+                .any(|pt| pt.id == "virt_rest_api" && pt.online)
+                || g.virtual_lab_nodes
+                    .iter()
+                    .any(|n| n.id == "v_ubuntu_dmz" && n.online);
+            (
+                g.virtual_lab_nodes.clone(),
+                g.lab_last_scan.clone(),
+                g.lab_ping_output.clone(),
+                mysql,
+                api,
+                g.host_wifi.clone(),
+                g.vbox_vms.clone(),
+            )
+        })
+        .unwrap_or_default();
+
+    let vm_running_count = vbox_vms.iter().filter(|v| v.running).count();
+    let vm_total_count = vbox_vms.len().max(4);
+    let online_nodes = nodes.iter().filter(|n| n.online).count();
+    let total_nodes = nodes.len();
+
+    // Header bar
+    ui.horizontal(|ui| {
+        ui.vertical(|ui| {
+            ui.horizontal(|ui| {
+                ui.label(
+                    RichText::new("Laborategi Birtuala — VirtualBox Topologia Interaktiboa")
+                        .size(16.0)
+                        .strong()
+                        .color(p.text_primary),
+                );
+                let (badge_txt, badge_col) = if vm_running_count > 0 {
+                    (format!("● VM-AK MARTXAN ({vm_running_count}/{vm_total_count})"), EMERALD)
+                } else {
+                    ("● VM-AK ITZALITA".into(), AMBER)
+                };
+                Frame::none()
+                    .fill(p.pill_bg)
+                    .stroke(Stroke::new(1.0_f32, badge_col))
+                    .rounding(Rounding::same(12.0))
+                    .inner_margin(Margin::symmetric(8.0, 2.0))
+                    .show(ui, |ui| {
+                        ui.label(RichText::new(badge_txt).size(10.5).strong().color(badge_col));
+                    });
+
+                let wifi_badge = if host_wifi.connected {
+                    format!("● WIFI: {} ({})", host_wifi.ssid, host_wifi.ip)
+                } else {
+                    format!("● SARE NAGUSIA ({})", host_wifi.ip)
+                };
+                let wifi_col = if host_wifi.connected { CYAN } else { AMBER };
+                Frame::none()
+                    .fill(Color32::from_rgba_unmultiplied(56, 189, 248, 25))
+                    .stroke(Stroke::new(1.0_f32, wifi_col))
+                    .rounding(Rounding::same(12.0))
+                    .inner_margin(Margin::symmetric(8.0, 2.0))
+                    .show(ui, |ui| {
+                        ui.label(RichText::new(wifi_badge).size(10.5).strong().color(wifi_col));
+                    });
+            });
+            ui.label(
+                RichText::new(format!(
+                    "Ostalariaren Wi-Fi sare nagusia eta VirtualBox VM-en egitura (NAT / intlan / intdmz) · Azken eskanerra: {last_scan}"
+                ))
+                .size(11.5)
+                .color(p.text_muted),
+            );
+        });
+
+        ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+            if ui
+                .add(
+                    egui::Button::new(RichText::new("Eskaneatu Orain").color(Color32::WHITE))
+                        .fill(BURGUNDY)
+                        .rounding(Rounding::same(8.0)),
+                )
+                .clicked()
+            {
+                let st = state.clone();
+                rt.spawn(async move {
+                    refresh_lab_topology(st).await;
+                });
+            }
+        });
+    });
+
+    ui.add_space(10.0);
+
+    let links: &[(&str, &str, &str, &str, Color32, f32)] = &[
+        ("v_internet", "v_host_wifi", "ISP · WAN", "WAN", EMERALD, 0.0),
+        ("v_host_wifi", "v_vbox_switch", "VBox NAT Bridge", "NAT", EMERALD, 0.0),
+        ("v_opnsense", "v_vbox_switch", "em0 WAN · NAT", "WAN", EMERALD, -22.0),
+        ("v_opnsense", "v_vbox_switch", "em1 intlan · .10.1", "intlan", CYAN, 0.0),
+        ("v_opnsense", "v_vbox_switch", "em2 intdmz · .20.1", "intdmz", AMBER, 22.0),
+        ("v_vbox_switch", "v_win_server", "intlan · .10.5", "intlan", CYAN, 0.0),
+        ("v_vbox_switch", "v_ubuntu_dmz", "intdmz · .20.5", "intdmz", AMBER, 0.0),
+        ("v_win_server", "v_ubuntu_dmz", "API :5050 -> MySQL :3306", "intdmz", EMERALD, 0.0),
+        ("v_vbox_switch", "v_admin_laptop", "Host NAT (:5001)", "NAT", PURPLE, 0.0),
+        ("v_vbox_switch", "v_win11_vm", "intlan · .10.10", "intlan", CYAN, 0.0),
+    ];
+
+    let active_links = links
+        .iter()
+        .filter(|(a, b, _, _, _, _)| {
+            nodes.iter().any(|n| n.id == *a && n.online)
+                && nodes.iter().any(|n| n.id == *b && n.online)
+        })
+        .count();
+
+    ui.columns(4, |cols| {
+        kpi_box(
+            &mut cols[0],
+            p,
+            "MAKINA BIRTUALAK ONLINE",
+            &format!("{online_nodes} / {total_nodes}"),
+            if vm_running_count > 0 { EMERALD } else { AMBER },
+        );
+        kpi_box(
+            &mut cols[1],
+            p,
+            "SARE BIRTUAL LOTURAK",
+            &format!("{active_links} / {}", links.len()),
+            CYAN,
+        );
+        kpi_box(
+            &mut cols[2],
+            p,
+            "VM API (:5051) -> MYSQL (:3309)",
+            if api_online && mysql_online {
+                "KONEKTATUTA"
+            } else {
+                "ZAIN / OFFLINE"
+            },
+            if api_online && mysql_online { EMERALD } else { AMBER },
+        );
+        let wifi_kpi = if host_wifi.connected {
+            format!("{} ({})", host_wifi.ssid, host_wifi.signal)
+        } else {
+            "DESKONEKTATUTA".into()
+        };
+        kpi_box(
+            &mut cols[3],
+            p,
+            "SARE NAGUSIA (WIFI)",
+            &wifi_kpi,
+            if host_wifi.connected { EMERALD } else { ROSE },
+        );
+    });
+
+    ui.add_space(10.0);
+
+    // Virtual Network Filter Bar
+    ui.horizontal(|ui| {
+        ui.label(RichText::new("Iragazi Sare Birtuala:").size(12.0).color(p.text_muted));
+        for (flt, label, col) in [
+            (VlanFilter::All, "Guztiak", p.text_primary),
+            (VlanFilter::IntLan, "● intlan (LAN)", CYAN),
+            (VlanFilter::IntDmz, "● intdmz (DMZ)", AMBER),
+            (VlanFilter::Wifi, "● Host Wi-Fi", CYAN),
+            (VlanFilter::Nat, "● VBox NAT", PURPLE),
+        ] {
+            let active = view.filter == flt;
+            let btn = egui::Button::new(RichText::new(label).size(11.5).color(if active {
+                Color32::WHITE
+            } else {
+                col
+            }))
+            .fill(if active { BURGUNDY } else { p.pill_bg })
+            .rounding(Rounding::same(14.0));
+            if ui.add(btn).clicked() {
+                view.filter = flt;
+            }
+        }
+    });
+
+    ui.add_space(10.0);
+
+    // Interactive GPU Virtual Topology Canvas
+    Frame::none()
+        .fill(Color32::from_rgb(13, 17, 23))
+        .stroke(Stroke::new(1.0_f32, p.card_border))
+        .rounding(Rounding::same(12.0))
+        .inner_margin(Margin::same(12.0))
+        .show(ui, |ui| {
+            let desired_width = ui.available_width().max(840.0);
+            let desired_height = 460.0_f32;
+            let (canvas_rect, _) =
+                ui.allocate_exact_size(Vec2::new(desired_width, desired_height), Sense::hover());
+
+            let painter = ui.painter_at(canvas_rect);
+            let t = ctx.input(|i| i.time) as f32;
+
+            let z0 = Rect::from_min_max(
+                Pos2::new(canvas_rect.left() + 8.0, canvas_rect.top() + 4.0),
+                Pos2::new(canvas_rect.right() - 8.0, canvas_rect.top() + 92.0),
+            );
+            let z1 = Rect::from_min_max(
+                Pos2::new(canvas_rect.left() + 8.0, canvas_rect.top() + 104.0),
+                Pos2::new(canvas_rect.right() - 8.0, canvas_rect.top() + 292.0),
+            );
+            let z2 = Rect::from_min_max(
+                Pos2::new(canvas_rect.left() + 8.0, canvas_rect.top() + 304.0),
+                Pos2::new(canvas_rect.right() - 8.0, canvas_rect.bottom() - 4.0),
+            );
+
+            let wifi_title = if host_wifi.connected {
+                format!(
+                    "SARE NAGUSIA · ORDENAGAILUAREN WIFI-A ETA INTERNET (WAN · {} · {})",
+                    host_wifi.ssid, host_wifi.ip
+                )
+            } else {
+                "SARE NAGUSIA · ORDENAGAILUAREN WIFI-A ETA INTERNET (WAN)".into()
+            };
+            draw_zone(&painter, z0, &wifi_title, EMERALD);
+            draw_zone(
+                &painter,
+                z1,
+                "VIRTUALBOX SARE BIRTUALA (ERRONKA-OPNSENSE + VBOX SWITCH + ZERBITZARI VM-AK)",
+                AMBER,
+            );
+            draw_zone(
+                &painter,
+                z2,
+                "OSTALARIA ETA BEZERO BIRTUALAK (ADMIN PORTATILA + ERRONKA-WINDOWS11-PRO)",
+                CYAN,
+            );
+
+            let node_rects: Vec<(&str, Rect, Color32)> = vec![
+                ("v_internet", rel_rect(z0, 0.10, 0.28, 0.24, 0.60), EMERALD),
+                ("v_host_wifi", rel_rect(z0, 0.60, 0.28, 0.28, 0.60), CYAN),
+                ("v_opnsense", rel_rect(z1, 0.02, 0.20, 0.23, 0.64), AMBER),
+                ("v_vbox_switch", rel_rect(z1, 0.39, 0.30, 0.22, 0.44), PURPLE),
+                ("v_win_server", rel_rect(z1, 0.74, 0.13, 0.24, 0.34), CYAN),
+                ("v_ubuntu_dmz", rel_rect(z1, 0.74, 0.59, 0.24, 0.34), AMBER),
+                ("v_admin_laptop", rel_rect(z2, 0.10, 0.24, 0.30, 0.58), CYAN),
+                ("v_win11_vm", rel_rect(z2, 0.60, 0.24, 0.30, 0.58), CYAN),
+            ];
+
+            for (from_id, to_id, label, vlan_tag, base_color, y_off) in links {
+                let Some((_, r_from, _)) = node_rects.iter().find(|(id, _, _)| id == from_id) else {
+                    continue;
+                };
+                let Some((_, r_to, _)) = node_rects.iter().find(|(id, _, _)| id == to_id) else {
+                    continue;
+                };
+
+                let from_on = nodes.iter().any(|n| n.id == *from_id && n.online);
+                let to_on = nodes.iter().any(|n| n.id == *to_id && n.online);
+                let both_on = from_on && to_on;
+
+                let matches_filter = view
+                    .filter
+                    .tag()
+                    .map(|tg| tg == *vlan_tag)
+                    .unwrap_or(true);
+
+                let alpha = if matches_filter { 220 } else { 45 };
+                let line_col = if both_on {
+                    Color32::from_rgba_unmultiplied(
+                        base_color.r(),
+                        base_color.g(),
+                        base_color.b(),
+                        alpha,
+                    )
+                } else {
+                    Color32::from_rgba_unmultiplied(
+                        120,
+                        125,
+                        140,
+                        if matches_filter { 130 } else { 35 },
+                    )
+                };
+
+                let (mut p1, mut p2) = edge_points(*r_from, *r_to);
+                p1.y += *y_off;
+                p2.y += *y_off;
+
+                let delta = p2 - p1;
+                let dist = delta.length().max(1.0);
+                let dir = delta / dist;
+                let dash_len = 10.0_f32;
+                let gap_len = 7.0_f32;
+                let step = dash_len + gap_len;
+                let offset = if both_on { (t * 38.0) % step } else { 0.0 };
+
+                let mut d = -step + offset;
+                while d < dist {
+                    let s0 = d.max(0.0);
+                    let s1 = (d + dash_len).min(dist);
+                    if s1 > s0 {
+                        painter.line_segment(
+                            [p1 + dir * s0, p1 + dir * s1],
+                            Stroke::new(if both_on { 2.3_f32 } else { 1.3_f32 }, line_col),
+                        );
+                    }
+                    d += step;
+                }
+
+                if both_on && matches_filter {
+                    let frac = (t * 0.55) % 1.0;
+                    let pulse_pos = Pos2::new(
+                        p1.x + (p2.x - p1.x) * frac,
+                        p1.y + (p2.y - p1.y) * frac,
+                    );
+                    let glow = Color32::from_rgba_unmultiplied(
+                        base_color.r(),
+                        base_color.g(),
+                        base_color.b(),
+                        90,
+                    );
+                    painter.circle_filled(pulse_pos, 7.0, glow);
+                    painter.circle_filled(pulse_pos, 3.6, *base_color);
+                }
+
+                if matches_filter {
+                    let mid = Pos2::new((p1.x + p2.x) * 0.5, (p1.y + p2.y) * 0.5);
+                    let pill_w = (label.len() as f32 * 5.6 + 14.0).clamp(62.0, 146.0);
+                    let pill = Rect::from_center_size(mid, Vec2::new(pill_w, 17.0));
+                    painter.rect(
+                        pill,
+                        Rounding::same(5.0),
+                        Color32::from_rgb(17, 22, 30),
+                        Stroke::new(1.0_f32, line_col),
+                    );
+                    painter.text(
+                        mid,
+                        Align2::CENTER_CENTER,
+                        *label,
+                        FontId::proportional(9.0),
+                        Color32::from_rgb(226, 232, 240),
+                    );
+                }
+            }
+
+            for (id, rect, accent) in &node_rects {
+                let Some(node) = nodes.iter().find(|n| n.id == *id) else {
+                    continue;
+                };
+                let matches_filter = view
+                    .filter
+                    .tag()
+                    .map(|tg| node.vlan_tags.iter().any(|t| t == tg))
+                    .unwrap_or(true);
+
+                let resp = ui.interact(*rect, ui.id().with(*id), Sense::click());
+                if resp.clicked() {
+                    view.selected_node_id = node.id.clone();
+                    view.custom_ping_host = node
+                        .ip
+                        .split(':')
+                        .next()
+                        .unwrap_or("127.0.0.1")
+                        .trim()
+                        .to_string();
+                    view.action_feedback = None;
+                }
+
+                let is_selected = view.selected_node_id == node.id;
+                let border_col = if is_selected {
+                    GOLD
+                } else if resp.hovered() {
+                    Color32::WHITE
+                } else if !matches_filter {
+                    Color32::from_rgb(45, 52, 66)
+                } else if node.online {
+                    *accent
+                } else {
+                    Color32::from_rgb(80, 86, 102)
+                };
+
+                let bg_col = if is_selected {
+                    Color32::from_rgb(30, 36, 48)
+                } else {
+                    Color32::from_rgb(20, 25, 34)
+                };
+
+                painter.rect(
+                    *rect,
+                    Rounding::same(9.0),
+                    bg_col,
+                    Stroke::new(if is_selected { 2.2_f32 } else { 1.3_f32 }, border_col),
+                );
+
+                draw_node_icon(
+                    &painter,
+                    &node.id,
+                    Pos2::new(rect.left() + 18.0, rect.top() + 18.0),
+                    if node.online { *accent } else { Color32::GRAY },
+                );
+
+                let text_col = if matches_filter {
+                    Color32::from_rgb(244, 244, 246)
+                } else {
+                    Color32::from_rgb(110, 118, 130)
+                };
+
+                painter.text(
+                    Pos2::new(rect.left() + 34.0, rect.top() + 13.0),
+                    Align2::LEFT_CENTER,
+                    &node.name,
+                    FontId::proportional(11.5),
+                    text_col,
+                );
+                painter.text(
+                    Pos2::new(rect.left() + 34.0, rect.top() + 27.0),
+                    Align2::LEFT_CENTER,
+                    &node.ip,
+                    FontId::monospace(10.0),
+                    if matches_filter { GOLD } else { Color32::GRAY },
+                );
+                if rect.height() > 64.0 {
+                    painter.text(
+                        Pos2::new(rect.left() + 10.0, rect.top() + 44.0),
+                        Align2::LEFT_CENTER,
+                        &node.subtitle,
+                        FontId::proportional(9.5),
+                        Color32::from_rgb(148, 163, 184),
+                    );
+                }
+
+                let (st_text, st_col) = if node.online {
+                    let lat = node
+                        .latency_ms
+                        .map(|ms| format!("● ONLINE · {ms}ms"))
+                        .unwrap_or_else(|| "● ONLINE".into());
+                    (lat, EMERALD)
+                } else {
+                    ("● OFFLINE".into(), ROSE)
+                };
+                painter.text(
+                    Pos2::new(rect.left() + 10.0, rect.bottom() - 10.0),
+                    Align2::LEFT_CENTER,
+                    st_text,
+                    FontId::proportional(9.5),
+                    st_col,
+                );
+            }
+        });
+
+    ui.add_space(12.0);
+
+    if let Some(selected) = nodes.iter().find(|n| n.id == view.selected_node_id) {
+        draw_node_inspector(ui, ctx, p, state, rt, selected, view, &ping_out);
+    }
+}
+
 fn draw_node_inspector(
     ui: &mut egui::Ui,
     ctx: &Context,
@@ -697,18 +1170,28 @@ fn draw_node_inspector(
                     }
                 }
 
-                if node.id == "ubuntu_dmz" {
+                if node.id == "ubuntu_dmz" || node.id == "v_ubuntu_dmz" {
+                    let api_url = if node.id == "v_ubuntu_dmz" {
+                        "http://127.0.0.1:5051/swagger"
+                    } else {
+                        "http://192.168.20.5:5050/swagger"
+                    };
+                    let btn_txt = if node.id == "v_ubuntu_dmz" {
+                        "API Swagger (:5051)"
+                    } else {
+                        "API /health (:5050)"
+                    };
                     if ui
                         .add(
                             egui::Button::new(
-                                RichText::new("API /health (:5050)").color(Color32::WHITE),
+                                RichText::new(btn_txt).color(Color32::WHITE),
                             )
                             .fill(Color32::from_rgb(14, 116, 144))
                             .rounding(Rounding::same(8.0)),
                         )
                         .clicked()
                     {
-                        ctx.open_url(egui::OpenUrl::new_tab("http://192.168.20.5:5050/"));
+                        ctx.open_url(egui::OpenUrl::new_tab(api_url));
                     }
                 }
 
@@ -805,18 +1288,28 @@ fn draw_node_inspector(
             }
 
             if !ping_out.is_empty() {
-                if node.id == "ubuntu_dmz" {
+                if node.id == "ubuntu_dmz" || node.id == "v_ubuntu_dmz" {
+                    let api_url = if node.id == "v_ubuntu_dmz" {
+                        "http://127.0.0.1:5051/swagger"
+                    } else {
+                        "http://192.168.20.5:5050/swagger"
+                    };
+                    let btn_txt = if node.id == "v_ubuntu_dmz" {
+                        "API Swagger (:5051)"
+                    } else {
+                        "API /health (:5050)"
+                    };
                     if ui
                         .add(
                             egui::Button::new(
-                                RichText::new("API /health (:5050)").color(Color32::WHITE),
+                                RichText::new(btn_txt).color(Color32::WHITE),
                             )
                             .fill(Color32::from_rgb(14, 116, 144))
                             .rounding(Rounding::same(8.0)),
                         )
                         .clicked()
                     {
-                        ctx.open_url(egui::OpenUrl::new_tab("http://192.168.20.5:5050/"));
+                        ctx.open_url(egui::OpenUrl::new_tab(api_url));
                     }
                 }
 
@@ -976,6 +1469,45 @@ fn draw_node_inspector(
 
 fn node_services_catalog(node_id: &str) -> Vec<(&'static str, &'static str, Option<&'static str>)> {
     match node_id {
+        "v_win_server" => vec![
+            ("MySQL 8.4 (VBox NAT)", "127.0.0.1:3309", None),
+            ("Control Remoto (RDP)", "127.0.0.1:3391", None),
+            ("OpenSSH (VBox NAT)", "127.0.0.1:2232", None),
+            ("Active Directory / DNS", "intlan", None),
+        ],
+        "v_ubuntu_dmz" => vec![
+            ("Web Bezero Publikoa (PHP)", ":8088", Some("http://127.0.0.1:8088/")),
+            ("REST API Swagger (.NET 10)", ":5051", Some("http://127.0.0.1:5051/swagger")),
+            ("Odoo 17 ERP", ":8069", Some("http://127.0.0.1:8069/")),
+            ("phpMyAdmin (MySQL UI)", ":8081", Some("http://127.0.0.1:8081/")),
+            ("Adminer (PostgreSQL UI)", ":8082", Some("http://127.0.0.1:8082/")),
+            ("TCP Txat Zerbitzaria", ":5555", None),
+            ("OpenSSH (VBox NAT)", "127.0.0.1:2230", None),
+        ],
+        "v_opnsense" => vec![
+            ("OPNsense WebGUI (NAT)", "127.0.0.1:8443", Some("http://127.0.0.1:8443")),
+            ("OpenSSH (VBox NAT)", "127.0.0.1:2231", None),
+            ("PF Suebakia", "WAN / intlan / intdmz", None),
+        ],
+        "v_admin_laptop" => vec![
+            ("IT Kontrol Zentrala (Rust)", ":5001", Some("http://localhost:5001")),
+            ("IT Kontrol Zentrala (.NET)", ":5000", Some("http://localhost:5000")),
+            ("Sukaldea KDS TV (Docker)", ":8086", Some("http://localhost:8086")),
+        ],
+        "v_win11_vm" => vec![
+            ("OpenSSH (VBox NAT)", "127.0.0.1:2222", None),
+            ("RDP Control Remoto", "127.0.0.1:3392", None),
+            ("Bridge Wi-Fi / intlan", "AD + Apps", None),
+        ],
+        "v_host_wifi" => vec![
+            ("Ostalariaren Wi-Fi Sarea", "DHCP / WAN", None),
+            ("VirtualBox NAT & Bridge", "VM Irteera", None),
+        ],
+        "v_vbox_switch" => vec![
+            ("intlan (Barne Sarea)", "192.168.10.0/24", None),
+            ("intdmz (DMZ Sarea)", "192.168.20.0/24", None),
+            ("NAT Port Forwarding", "127.0.0.1:*", None),
+        ],
         "win_server" => vec![
             ("MySQL 8.4 (jatetxea_db)", ":3306", None),
             ("Active Directory / LDAP", ":389", None),
@@ -1063,8 +1595,19 @@ fn draw_zone(painter: &egui::Painter, rect: Rect, title: &str, accent: Color32) 
 }
 
 pub fn draw_node_icon(painter: &egui::Painter, id: &str, c: Pos2, col: Color32) {
+    let norm_id = match id {
+        "v_internet" => "internet",
+        "v_host_wifi" => "cisco_ap",
+        "v_opnsense" => "opnsense",
+        "v_vbox_switch" => "rack_switch",
+        "v_win_server" => "win_server",
+        "v_ubuntu_dmz" => "ubuntu_dmz",
+        "v_admin_laptop" => "admin_laptop",
+        "v_win11_vm" => "win11_vm",
+        other => other,
+    };
     let stroke = Stroke::new(1.5_f32, col);
-    match id {
+    match norm_id {
         "internet" => {
             painter.circle_stroke(c, 8.0, stroke);
             painter.line_segment([Pos2::new(c.x - 8.0, c.y), Pos2::new(c.x + 8.0, c.y)], stroke);
@@ -1158,10 +1701,10 @@ pub fn draw_node_icon(painter: &egui::Painter, id: &str, c: Pos2, col: Color32) 
 
 fn vm_name_for_node(node_id: &str) -> Option<&'static str> {
     match node_id {
-        "opnsense" => Some("Erronka-OPNsense"),
-        "win_server" => Some("Erronka-WinServer2025"),
-        "ubuntu_dmz" => Some("Erronka-Ubuntu"),
-        "win11_vm" => Some("Erronka-Windows11-Pro"),
+        "opnsense" | "v_opnsense" => Some("Erronka-OPNsense"),
+        "win_server" | "v_win_server" => Some("Erronka-WinServer2025"),
+        "ubuntu_dmz" | "v_ubuntu_dmz" => Some("Erronka-Ubuntu"),
+        "win11_vm" | "v_win11_vm" => Some("Erronka-Windows11-Pro"),
         _ => None,
     }
 }

@@ -1,4 +1,4 @@
-use crate::state::{LabNode, SharedState};
+use crate::state::{HostWifiInfo, LabNode, SharedState};
 use chrono::Local;
 use std::net::IpAddr;
 use std::time::{Duration, Instant};
@@ -155,6 +155,202 @@ pub fn default_lab_nodes() -> Vec<LabNode> {
     ]
 }
 
+pub fn default_virtual_lab_nodes() -> Vec<LabNode> {
+    vec![
+        LabNode {
+            id: "v_internet".into(),
+            name: "Internet / ISP".into(),
+            ip: "8.8.8.8".into(),
+            subtitle: "DNS Publikoa · WAN Irteera".into(),
+            zone: 0,
+            vlan_tags: vec!["WAN".into()],
+            probe_ports: vec![53, 443],
+            ssh_target: None,
+            rdp_target: None,
+            web_url: None,
+            online: false,
+            latency_ms: None,
+        },
+        LabNode {
+            id: "v_host_wifi".into(),
+            name: "Ostalariaren Wi-Fi Sarea".into(),
+            ip: "DHCP".into(),
+            subtitle: "Sare Nagusia · NAT Bridge".into(),
+            zone: 0,
+            vlan_tags: vec!["WIFI".into(), "WAN".into()],
+            probe_ports: vec![],
+            ssh_target: None,
+            rdp_target: None,
+            web_url: None,
+            online: false,
+            latency_ms: None,
+        },
+        LabNode {
+            id: "v_opnsense".into(),
+            name: "Erronka-OPNsense".into(),
+            ip: "192.168.10.1".into(),
+            subtitle: "LAN .10.1 · DMZ .20.1 · NAT :8443 / SSH :2231".into(),
+            zone: 1,
+            vlan_tags: vec!["WAN".into(), "intlan".into(), "intdmz".into(), "NAT".into()],
+            probe_ports: vec![8443, 2231],
+            ssh_target: Some("root@127.0.0.1 -p 2231".into()),
+            rdp_target: None,
+            web_url: Some("http://127.0.0.1:8443".into()),
+            online: false,
+            latency_ms: None,
+        },
+        LabNode {
+            id: "v_vbox_switch".into(),
+            name: "VirtualBox Switch".into(),
+            ip: "192.168.10.0/24 · .20.0/24".into(),
+            subtitle: "intlan + intdmz · NAT Port Forwarding".into(),
+            zone: 1,
+            vlan_tags: vec!["intlan".into(), "intdmz".into(), "NAT".into()],
+            probe_ports: vec![],
+            ssh_target: None,
+            rdp_target: None,
+            web_url: None,
+            online: false,
+            latency_ms: None,
+        },
+        LabNode {
+            id: "v_win_server".into(),
+            name: "Erronka-WinServer2025".into(),
+            ip: "192.168.10.5".into(),
+            subtitle: "AD DC · MySQL :3306 · NAT RDP :3391 / SSH :2232".into(),
+            zone: 1,
+            vlan_tags: vec!["intlan".into(), "NAT".into()],
+            probe_ports: vec![3391, 3309, 2232],
+            ssh_target: Some("ander@127.0.0.1 -p 2232".into()),
+            rdp_target: Some("127.0.0.1:3391".into()),
+            web_url: None,
+            online: false,
+            latency_ms: None,
+        },
+        LabNode {
+            id: "v_ubuntu_dmz".into(),
+            name: "Erronka-Ubuntu (DMZ)".into(),
+            ip: "192.168.20.5".into(),
+            subtitle: "API :5050 · Web :80 · NAT :5051 / SSH :2230".into(),
+            zone: 1,
+            vlan_tags: vec!["intdmz".into(), "NAT".into()],
+            probe_ports: vec![5051, 8088, 2230],
+            ssh_target: Some("ander@127.0.0.1 -p 2230".into()),
+            rdp_target: None,
+            web_url: Some("http://127.0.0.1:5051/swagger".into()),
+            online: false,
+            latency_ms: None,
+        },
+        LabNode {
+            id: "v_admin_laptop".into(),
+            name: "Admin Portatila (Ostalaria)".into(),
+            ip: "127.0.0.1".into(),
+            subtitle: "IT Kontrol Zentrala (:5001) · VirtualBox Host".into(),
+            zone: 2,
+            vlan_tags: vec!["WIFI".into(), "NAT".into()],
+            probe_ports: vec![5001],
+            ssh_target: None,
+            rdp_target: None,
+            web_url: Some("http://localhost:5001".into()),
+            online: true,
+            latency_ms: Some(0),
+        },
+        LabNode {
+            id: "v_win11_vm".into(),
+            name: "Erronka-Windows11-Pro".into(),
+            ip: "192.168.10.10".into(),
+            subtitle: "intlan DHCP · NAT RDP :3392 / SSH :2222".into(),
+            zone: 2,
+            vlan_tags: vec!["intlan".into(), "WIFI".into(), "NAT".into()],
+            probe_ports: vec![2222, 3392],
+            ssh_target: Some("1t-jatetxea@127.0.0.1 -p 2222".into()),
+            rdp_target: Some("127.0.0.1:3392".into()),
+            web_url: None,
+            online: false,
+            latency_ms: None,
+        },
+    ]
+}
+
+async fn detect_host_wifi() -> HostWifiInfo {
+    let mut info = HostWifiInfo::default();
+
+    // Bilatu ostalariaren sare-IP aktiboa (Wi-Fi interfazea lehenetsiz)
+    let networks = Networks::new_with_refreshed_list();
+    let mut fallback_ip = String::new();
+    for (iface, data) in networks.iter() {
+        let iface_lower = iface.to_lowercase();
+        let is_wifi = iface_lower.contains("wi-fi") || iface_lower.contains("wifi") || iface_lower.contains("wlan");
+        let is_virtual = iface_lower.contains("virtualbox")
+            || iface_lower.contains("vethernet")
+            || iface_lower.contains("vmware")
+            || iface_lower.contains("tailscale")
+            || iface_lower.contains("loopback");
+        for ip_net in data.ip_networks() {
+            let IpAddr::V4(v4) = ip_net.addr else { continue };
+            let oct = v4.octets();
+            if oct[0] == 127 || (oct[0] == 169 && oct[1] == 254) || oct[0] == 100 {
+                continue;
+            }
+            let ip_str = v4.to_string();
+            if is_wifi && info.ip.is_empty() {
+                info.ip = ip_str;
+            } else if !is_virtual && fallback_ip.is_empty() {
+                fallback_ip = ip_str;
+            }
+        }
+    }
+    if info.ip.is_empty() {
+        info.ip = fallback_ip;
+    }
+
+    #[cfg(windows)]
+    {
+        let mut cmd = Command::new("netsh");
+        cmd.creation_flags(CREATE_NO_WINDOW);
+        cmd.args(["wlan", "show", "interfaces"]);
+        if let Ok(Ok(out)) = timeout(Duration::from_millis(1200), cmd.output()).await {
+            if out.status.success() {
+                let text = String::from_utf8_lossy(&out.stdout);
+                let mut state_connected = false;
+                for line in text.lines() {
+                    let Some((raw_k, raw_v)) = line.split_once(':') else { continue };
+                    let k = raw_k.trim().to_lowercase();
+                    let v = raw_v.trim().to_string();
+                    if v.is_empty() {
+                        continue;
+                    }
+                    if k == "ssid" {
+                        info.ssid = v;
+                    } else if k.starts_with("descrip") || k == "name" || k == "nombre" {
+                        if info.adapter.is_empty() || k.starts_with("descrip") {
+                            info.adapter = v;
+                        }
+                    } else if k.starts_with("signal") || k.starts_with("señal") {
+                        info.signal = v;
+                    } else if k == "state" || k == "estado" {
+                        let vl = v.to_lowercase();
+                        state_connected = vl.contains("connected") || vl.contains("conectado");
+                    }
+                }
+                if state_connected && !info.ssid.is_empty() {
+                    info.connected = true;
+                }
+            }
+        }
+    }
+
+    if info.ssid.is_empty() && !info.ip.is_empty() {
+        info.ssid = "Sare Nagusia".into();
+        info.connected = true;
+    }
+    if info.ip.is_empty() {
+        info.ip = "DHCP".into();
+    }
+
+    info
+}
+
 async fn probe_lab_node(mut node: LabNode) -> LabNode {
     if node.id == "admin_laptop" {
         node.online = true;
@@ -272,7 +468,7 @@ fn detect_local_lab_network() -> LocalLabNetInfo {
 }
 
 pub async fn refresh_lab_topology(state: SharedState) {
-    let (nodes, running_vms) = state
+    let (nodes, virtual_nodes, running_vms) = state
         .read()
         .map(|g| {
             let vms: Vec<String> = g
@@ -281,14 +477,16 @@ pub async fn refresh_lab_topology(state: SharedState) {
                 .filter(|v| v.running)
                 .map(|v| v.name.clone())
                 .collect();
-            (g.lab_nodes.clone(), vms)
+            (g.lab_nodes.clone(), g.virtual_lab_nodes.clone(), vms)
         })
-        .unwrap_or_else(|_| (default_lab_nodes(), Vec::new()));
+        .unwrap_or_else(|_| (default_lab_nodes(), default_virtual_lab_nodes(), Vec::new()));
 
     let ts_handle = tokio::spawn(detect_tailscale_ip());
+    let wifi_handle = tokio::spawn(detect_host_wifi());
     let local_net = detect_local_lab_network();
 
     let ts_ip = ts_handle.await.ok().flatten();
+    let host_wifi = wifi_handle.await.unwrap_or_default();
     let has_cable_lab =
         local_net.has_lan || local_net.has_dmz || local_net.has_wan || local_net.has_mgmt;
     let via_tailscale = ts_ip.is_some() && !local_net.has_lan && !local_net.has_dmz;
@@ -418,24 +616,96 @@ pub async fn refresh_lab_topology(state: SharedState) {
         }
     }
 
-    let _ = any_lab_vm_running;
+    let internet_node = updated.iter().find(|n| n.id == "internet").cloned();
+    let internet_online = internet_node.as_ref().map(|n| n.online).unwrap_or(false);
+    let internet_lat = internet_node.as_ref().and_then(|n| n.latency_ms);
 
-    // VirtualBox-en Erronka-Windows11-Pro martxan badago, ONLINE markatu
-    let w11_running = state
-        .read()
-        .map(|g| g.vbox_vms.iter().any(|v| v.name == "Erronka-Windows11-Pro" && v.running))
-        .unwrap_or(false);
-    if w11_running {
-        if let Some(w11) = updated.iter_mut().find(|n| n.id == "win11_vm") {
-            w11.online = true;
-            if w11.latency_ms.is_none() {
-                w11.latency_ms = Some(1);
+    let mut v_handles = Vec::with_capacity(virtual_nodes.len());
+    for mut vnode in virtual_nodes {
+        let vm_running = match vnode.id.as_str() {
+            "v_opnsense" => running_vms.iter().any(|v| v == "Erronka-OPNsense"),
+            "v_win_server" => running_vms.iter().any(|v| v == "Erronka-WinServer2025"),
+            "v_ubuntu_dmz" => running_vms.iter().any(|v| v == "Erronka-Ubuntu"),
+            "v_win11_vm" => running_vms.iter().any(|v| v == "Erronka-Windows11-Pro"),
+            _ => false,
+        };
+        let wifi_clone = host_wifi.clone();
+        v_handles.push(tokio::spawn(async move {
+            match vnode.id.as_str() {
+                "v_internet" => {
+                    vnode.online = internet_online;
+                    vnode.latency_ms = internet_lat;
+                    vnode
+                }
+                "v_host_wifi" => {
+                    if wifi_clone.connected {
+                        vnode.name = format!("Wi-Fi: {}", wifi_clone.ssid);
+                        vnode.ip = wifi_clone.ip.clone();
+                        let mut parts = Vec::new();
+                        if !wifi_clone.adapter.is_empty() {
+                            parts.push(wifi_clone.adapter.clone());
+                        }
+                        if !wifi_clone.signal.is_empty() {
+                            parts.push(format!("Seinalea: {}", wifi_clone.signal));
+                        }
+                        vnode.subtitle = if parts.is_empty() {
+                            "Ostalariaren Wi-Fi Sare Nagusia · NAT".into()
+                        } else {
+                            parts.join(" · ")
+                        };
+                        vnode.online = true;
+                        vnode.latency_ms = Some(1);
+                    } else {
+                        vnode.name = "Ostalariaren Wi-Fi Sarea".into();
+                        vnode.ip = wifi_clone.ip.clone();
+                        vnode.subtitle = "Deskonektatuta / Sare nagusirik gabe".into();
+                        vnode.online = internet_online;
+                        vnode.latency_ms = if internet_online { Some(1) } else { None };
+                    }
+                    vnode
+                }
+                "v_admin_laptop" => {
+                    vnode.online = true;
+                    vnode.latency_ms = Some(0);
+                    if !wifi_clone.ip.is_empty() && wifi_clone.ip != "DHCP" {
+                        vnode.ip = wifi_clone.ip;
+                    }
+                    vnode
+                }
+                "v_vbox_switch" => {
+                    vnode.online = any_lab_vm_running;
+                    vnode.latency_ms = if any_lab_vm_running { Some(0) } else { None };
+                    vnode
+                }
+                _ => {
+                    for &port in &vnode.probe_ports {
+                        let addr = format!("127.0.0.1:{port}");
+                        let started = Instant::now();
+                        if let Ok(Ok(_)) = timeout(Duration::from_millis(650), TcpStream::connect(&addr)).await {
+                            vnode.online = true;
+                            vnode.latency_ms = Some(started.elapsed().as_millis() as u64);
+                            return vnode;
+                        }
+                    }
+                    vnode.online = vm_running;
+                    vnode.latency_ms = if vm_running { Some(1) } else { None };
+                    vnode
+                }
             }
+        }));
+    }
+
+    let mut v_updated = Vec::with_capacity(v_handles.len());
+    for h in v_handles {
+        if let Ok(n) = h.await {
+            v_updated.push(n);
         }
     }
 
     if let Ok(mut guard) = state.write() {
         guard.lab_nodes = updated;
+        guard.virtual_lab_nodes = v_updated;
+        guard.host_wifi = host_wifi;
         guard.lab_last_scan = Local::now().format("%H:%M:%S").to_string();
         guard.tailscale_ip = ts_ip;
         guard.local_lab_ips = local_net.ips;
@@ -488,7 +758,13 @@ pub fn launch_ssh_for_node(state: &SharedState, node_id: &str) -> Result<String,
     let target = state
         .read()
         .ok()
-        .and_then(|g| g.lab_nodes.iter().find(|n| n.id == node_id).cloned())
+        .and_then(|g| {
+            g.lab_nodes
+                .iter()
+                .chain(g.virtual_lab_nodes.iter())
+                .find(|n| n.id == node_id)
+                .cloned()
+        })
         .and_then(|n| n.ssh_target);
 
     let Some(ssh_args) = target else {
@@ -517,7 +793,13 @@ pub fn launch_rdp_for_node(state: &SharedState, node_id: &str) -> Result<String,
     let target = state
         .read()
         .ok()
-        .and_then(|g| g.lab_nodes.iter().find(|n| n.id == node_id).cloned())
+        .and_then(|g| {
+            g.lab_nodes
+                .iter()
+                .chain(g.virtual_lab_nodes.iter())
+                .find(|n| n.id == node_id)
+                .cloned()
+        })
         .and_then(|n| n.rdp_target);
 
     let Some(rdp_addr) = target else {
