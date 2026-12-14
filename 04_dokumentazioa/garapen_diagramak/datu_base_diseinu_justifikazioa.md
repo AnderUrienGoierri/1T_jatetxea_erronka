@@ -1,0 +1,69 @@
+# Datu-Basearen Diseinuaren Berrikuspena eta Erabaki Teknikoen Justifikazioa
+
+Dokumentu honek **1T Jatetxea** proiektuko datu-basearen (`jatetxea_db`) diseinuaren inguruan irakaslearekin aztertutako proposamenak, hartutako erabakiak eta horien arrazoi teknikoak biltzen ditu.
+
+---
+
+## 1. Laburpen Exekutiboa
+
+| Proposamena / Aldaketa | Erabakia | Arrazoia labur |
+|---|---|---|
+| `langile_bajak`, `langile_kontratuak` eta `langile_fitxaketak` ER diagramatik ezkutatzea | **Onartua (diagramatik kenduta)** | Odoo ERP-k kudeatzen ditu (`odoo_employee_id` bidez lotuta); gure aplikazioek ez dituzte zuzenean kontsultatzen. |
+| `bezeroak` taula ezabatzea (bezeroen login-ik ez dagoelako) | **Mantentzea gomendatzen da** | Ez da autentifikazio-taula bat, `erreserbak`, `iritziak` eta `fakturak` normalizatzeko (3NF) kontaktu-taula baizik. |
+| `ordainketak` eta `fakturak` taulak bateratzea | **Bereizita mantentzea gomendatzen da** | `fakturak`-ek hornitzaileen erosketa-fakturak eta stocka ere kudeatzen ditu; batzeak NULL-ez betetako 35+ zutabeko taula desnormalizatua sortuko luke. |
+| `fakturak` eta `bezeroak` lerrokatzea (`bezeroa_id` + `nif`, `helbidea`) | **Aplikatua (SQL + API + DBak)** | `fakturak` taulako `bezero_nif`, `bezero_izena` eta `bezero_helbidea` testu-zutabe errepikatuak kendu dira, eta `bezeroa_id` FK bidez lotu da `bezeroak` taularekin. |
+
+---
+
+## 2. Proposamenen Azterketa Xehatua
+
+### 2.1. HR Taulak (`langile_bajak`, `langile_kontratuak`, `langile_fitxaketak`) ER Diagramatik Ezkutatzea
+
+* **Erabakia:** **Aplikatzea (ER diagramatik ezkutatu, datu-basean mantenduz).**
+* **Justifikazioa:**
+  * Gure garapeneko aplikazio operatiboek (ASP.NET Core REST API, C# TPV, Android Komandera, Java Desktop, Flutter eta Web PHP) **ez dute inon erabiltzen** hiru taula horietako bat ere.
+  * Giza Baliabideen (HR) kudeaketa osoa (kontratuak, lan-orduak, fitxaketak eta bajak/oporrak) **Odoo 17 ERP** sistematik kudeatzen da, `langileak.odoo_employee_id` eremuaren bidez lotuta.
+  * Horregatik, aplikazioen garapen-diagramatik hiru entitate horiek ezkutatzeak diagrama garbiagoa, irakurgarriagoa eta aplikazioen benetako irismenarekin zehatzago lerrokatua bihurtzen du.
+
+---
+
+### 2.2. `bezeroak` Taula Mantentzea (Bezeroen Login-ik Gabe)
+
+* **Erabakia:** **`bezeroak` taula mantentzea.**
+* **Justifikazioa:**
+  1. **Ez da autentifikazio-taula bat:** `bezeroak` taulak ez dauka erabiltzaile/pasahitzik (`izena`, `abizena`, `nif`, `helbidea`, `telefonoa`, `emaila`). Bere helburua ez da login-a ematea, baizik eta bezeroen kontaktu- eta fakturazio-datuak zentralizatzea.
+  2. **Normalizazioa (3NF) eta datu-errepikapena saihestea:** Gaur egun **hiru taula** daude `bezeroa_id` gako arrotzaren (FK) bidez lotuta:
+     * `erreserbak` (mahai-erreserbak)
+     * `iritziak` (bezeroen balorazioak)
+     * `fakturak` (faktura osoak eskatzen dituzten bezero edo enpresak)
+     
+     Bezero berak hainbat erreserba, iritzi edo faktura egiten baditu, APIak automatikoki identifikatzen du (`emaila` edo `nif` bidez) eta ez ditu bere datuak erregistro bakoitzean errepikatzen.
+  3. **Inplementazioaren koherentzia:** `bezeroak` ezabatzeak `erreserbak`, `iritziak` eta `fakturak` desnormalizatzea ekarriko luke, eta REST APIan zein bezero-aplikazioetan (Web PHP, Flutter, TPV, Android) ~50 erreferentzia berregituratzea.
+
+---
+
+### 2.3. `ordainketak` eta `fakturak` Taulak Bereizita Mantentzea
+
+* **Erabakia:** **Bi taulak bereizita mantentzea.**
+* **Zergatik dirudien bateragarria lehen begiratuan:**
+  * Jatetxeko salmenta batean (`OrdainketakController`), eskaera bat kobratzean `ordainketak` erregistroa (TPV tiketa) eta `fakturak` erregistroa (`Salmenta` / `Sinplifikatua`) sortzen dira, zenbait eremu partekatuz (`eskaera_id`, `data`, zenbatekoa, metodoa).
+* **Zergatik EZ den egokia taula bakarrean batzea:**
+  1. **`fakturak` taulak bi domeinu ezberdin biltzen ditu (Salmentak + Erosketak):** `fakturak` ez da soilik bezeroen kobrantzetarako; **hornitzaileen erosketa- eta gastu-fakturak** ere kudeatzen ditu (`mota = 'Erosketa'`, `hornitzailea_id`, `epemuga_data`), eta zuzenean lotuta dago biltegiko sarrerekin (`stock_mugimenduak.faktura_id`). Kasu horietan `eskaera_id` NULL da eta ez dago TPV ordainketarik.
+  2. **Taula erraldoia eta NULL-ez betea sortuko litzateke:** Bi taulak batuz gero, 35 zutabe baino gehiagoko taula bakarra geratuko litzateke:
+     * Hornitzaileen erosketa-fakturetan NULL izango lirateke TPV zutabe guztiak (`tiket_zenbakia`, `jasotakoa`, `itzulitakoa`, `txartel_maskaratua`, `txartel_marka`, `operazio_kodea`, `token_zifratua`, `tiket_testua`...).
+     * Bezeroen TPV tiketetan NULL izango lirateke hornitzaileen eta epemugen zutabeak (`hornitzailea_id`, `hornitzailea`, `hornitzaile_cif`, `epemuga_data`...).
+  3. **Kontzeptu bereiziak dira negozio-logikan eta kontabilitatean:**
+     * **`fakturak`:** dokumentu fiskal eta kontablea (oinarri zergagarria, BEZ likidazioa, `Ordaindua`/`Zain`/`Ezeztatua` egoerak, epemugak).
+     * **`ordainketak`:** TPV transakzio teknikoa (eskudiruaren kanbioa, txartelaren PCI-DSS maskaraketa, Bizum/Wallet operazio-kodea, 80mm-ko inprimagailu termikoaren tiketa eta ordainketa zatituak).
+
+---
+
+## 3. Egindako Hobekuntza Gehigarria (Eskema + API + Diagrama Lerrokatzea)
+
+Berrikuspenean antzeman zen `fakturak` taulan bezeroaren datuak testu lau gisa errepikatuta zeudela (`bezero_nif`, `bezero_izena`, `bezero_helbidea`), ER diagraman `bezeroa_id (FK)` agertzen zen bitartean.
+
+Desadostasun hori konpondu eta normalizazioa indartzeko, honako aldaketa hauek aplikatu dira **SQL eskeman, hasierako datuetan, REST APIan (NHibernate) eta zerbitzari fisiko zein birtualeko MySQL datu-baseetan**:
+
+1. **`bezeroak` taulan gehituta:** `nif VARCHAR(20) NULL` eta `helbidea VARCHAR(200) NULL`.
+2. **`fakturak` taulan aldatuta:** `bezero_nif`, `bezero_izena` eta `bezero_helbidea` kendu, eta `bezeroa_id INT NULL` gehitu (`fk_faktura_bezeroa` gako arrotzarekin `bezeroak(id)` taulara, `ON DELETE SET NULL ON UPDATE CASCADE`).
+3. **REST APIaren bateragarritasuna:** `FakturaMap` eta `FakturaRepository` eguneratu dira `bezeroa_id` erabiltzeko, eta `FakturaDTO`-k bezeroaren izena/NIF/helbidea harremanetik ebazten ditu, bezero-aplikazioekin bateragarritasun osoa mantenduz.
