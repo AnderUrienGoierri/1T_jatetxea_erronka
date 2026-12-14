@@ -3,6 +3,10 @@ use crate::services::docker::{
     docker_compose_all, docker_container_action, fetch_docker_logs, refresh_docker_status,
 };
 use crate::services::health::refresh_all_ports;
+use crate::services::setup::{
+    find_project_root, import_all_missing_vms, import_single_vm, install_all_missing_tools,
+    install_tool_via_winget, prepare_project_environment, run_setup_scan,
+};
 use crate::services::vbox::{refresh_vbox_status, vbox_infra_group_action, vbox_vm_action};
 use crate::state::{PortStatus, ServiceGroup, SharedState, WebServerState};
 use crate::ui::theme::{self, Palette, AMBER, BURGUNDY, CRIMSON, EMERALD, GOLD, ROSE};
@@ -19,6 +23,7 @@ use tokio::runtime::Handle;
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum NavTab {
     Dashboard,
+    Setup,
     Topology,
     VirtualTopology,
     Docker,
@@ -196,6 +201,17 @@ impl AdminZentralaApp {
                 ui.add_space(6.0);
 
                 self.nav_button(ui, p, NavTab::Dashboard, "Aginte-panela");
+                let setup_alert = self
+                    .state
+                    .read()
+                    .map(|g| g.setup.scanned && g.setup.needs_attention)
+                    .unwrap_or(false);
+                let setup_label = if setup_alert {
+                    "Instalazioa & Azterketa (!)"
+                } else {
+                    "Instalazioa & Azterketa"
+                };
+                self.nav_button(ui, p, NavTab::Setup, setup_label);
                 self.nav_button(ui, p, NavTab::Topology, "Laborategi Fisikoa & Cisco");
                 self.nav_button(ui, p, NavTab::VirtualTopology, "Laborategi Birtuala (VM)");
                 self.nav_button(ui, p, NavTab::Docker, "Docker Edukiontziak");
@@ -330,6 +346,7 @@ impl AdminZentralaApp {
 
                     let title = match self.active_tab {
                         NavTab::Dashboard => "Aginte-panela",
+                        NavTab::Setup => "Hasierako Azterketa eta Instalazio Morroia",
                         NavTab::Topology => "Laborategi Fisikoa & Cisco Topologia Interaktiboa",
                         NavTab::VirtualTopology => "Laborategi Birtuala & VirtualBox Topologia Interaktiboa",
                         NavTab::Docker => "Docker Edukiontziak eta Compose",
@@ -2062,10 +2079,553 @@ impl AdminZentralaApp {
                 }
             });
     }
+    fn draw_setup_tab(&mut self, ui: &mut egui::Ui, ctx: &Context, p: Palette) {
+        let setup = match self.state.read() {
+            Ok(g) => g.setup.clone(),
+            Err(_) => return,
+        };
+
+        let missing_req = setup.tools.iter().filter(|t| t.required && !t.installed).count();
+        let missing_all_tools = setup.tools.iter().filter(|t| !t.installed).count();
+        let missing_vms = setup.vms.iter().filter(|v| !v.installed).count();
+        let importable_vms = setup
+            .vms
+            .iter()
+            .filter(|v| !v.installed && v.ova_path.is_some())
+            .count();
+
+        // 1. Goiburuko laburpen txartela
+        Frame::none()
+            .fill(p.card_bg)
+            .stroke(Stroke::new(
+                1.2_f32,
+                if setup.needs_attention { AMBER } else { EMERALD },
+            ))
+            .rounding(Rounding::same(10.0))
+            .inner_margin(Margin::same(16.0))
+            .show(ui, |ui| {
+                ui.horizontal_wrapped(|ui| {
+                    let (badge_txt, badge_col) = if setup.scanning {
+                        ("AZTERTZEN...", GOLD)
+                    } else if setup.busy {
+                        ("INSTALAZIOA MARTXAN...", GOLD)
+                    } else if !setup.needs_attention {
+                        ("SISTEMA GUZTIZ PREST", EMERALD)
+                    } else {
+                        ("INSTALAZIOA BEHARREZKOA", AMBER)
+                    };
+                    ui.label(RichText::new(badge_txt).size(15.0).strong().color(badge_col));
+                    ui.add_space(12.0);
+                    ui.label(
+                        RichText::new(format!(
+                            "Tresna beharrezkoak falta: {missing_req} · VM falta: {missing_vms} · Azken azterketa: {}",
+                            setup.last_scan
+                        ))
+                        .size(12.0)
+                        .color(p.text_muted),
+                    );
+
+                    ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                        let scan_btn = egui::Button::new(
+                            RichText::new(if setup.scanning {
+                                "Aztertzen..."
+                            } else {
+                                "Berriro aztertu"
+                            })
+                            .color(Color32::WHITE),
+                        )
+                        .fill(BURGUNDY)
+                        .rounding(Rounding::same(8.0));
+                        if ui.add_enabled(!setup.scanning && !setup.busy, scan_btn).clicked() {
+                            let st = self.state.clone();
+                            self.rt.spawn(async move {
+                                run_setup_scan(st).await;
+                            });
+                        }
+                    });
+                });
+
+                ui.add_space(6.0);
+                ui.label(
+                    RichText::new(format!("Proiektuaren karpeta: {}", setup.project_root))
+                        .size(11.5)
+                        .monospace()
+                        .color(p.text_muted),
+                );
+                if !setup.winget_available {
+                    ui.add_space(4.0);
+                    ui.label(
+                        RichText::new(
+                            "OHARRA: 'winget' ez da aurkitu ordenagailu honetan. Instalazio automatikorako Windows App Installer (winget) behar da, edo erabili Web botoiak.",
+                        )
+                        .size(11.5)
+                        .color(ROSE),
+                    );
+                }
+            });
+
+        ui.add_space(14.0);
+
+        // 2. Beharrezko Programak eta SDK-ak
+        Frame::none()
+            .fill(p.card_bg)
+            .stroke(Stroke::new(1.0_f32, p.card_border))
+            .rounding(Rounding::same(10.0))
+            .inner_margin(Margin::same(16.0))
+            .show(ui, |ui| {
+                ui.horizontal_wrapped(|ui| {
+                    ui.label(
+                        RichText::new("1. BEHARREZKO PROGRAMAK ETA SDK-AK")
+                            .size(13.0)
+                            .strong()
+                            .color(GOLD),
+                    );
+                    ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                        if missing_all_tools > 0 && setup.winget_available {
+                            if ui
+                                .add_enabled(
+                                    !setup.busy,
+                                    egui::Button::new(
+                                        RichText::new(format!(
+                                            "Instalatu Falta diren Guztiak ({missing_all_tools})"
+                                        ))
+                                        .size(12.0)
+                                        .color(Color32::WHITE),
+                                    )
+                                    .fill(p.pill_bg)
+                                    .stroke(Stroke::new(1.0_f32, GOLD))
+                                    .rounding(Rounding::same(7.0)),
+                                )
+                                .clicked()
+                            {
+                                let st = self.state.clone();
+                                self.rt.spawn(async move {
+                                    install_all_missing_tools(st, true).await;
+                                });
+                            }
+                            ui.add_space(6.0);
+                        }
+
+                        if missing_req > 0 && setup.winget_available {
+                            if ui
+                                .add_enabled(
+                                    !setup.busy,
+                                    egui::Button::new(
+                                        RichText::new(format!(
+                                            "Instalatu Beharrezkoak ({missing_req})"
+                                        ))
+                                        .size(12.0)
+                                        .strong()
+                                        .color(Color32::WHITE),
+                                    )
+                                    .fill(BURGUNDY)
+                                    .rounding(Rounding::same(7.0)),
+                                )
+                                .clicked()
+                            {
+                                let st = self.state.clone();
+                                self.rt.spawn(async move {
+                                    install_all_missing_tools(st, false).await;
+                                });
+                            }
+                        }
+                    });
+                });
+
+                ui.add_space(8.0);
+                for tool in &setup.tools {
+                    Frame::none()
+                        .fill(p.pill_bg)
+                        .stroke(Stroke::new(1.0_f32, p.card_border))
+                        .rounding(Rounding::same(8.0))
+                        .inner_margin(Margin::symmetric(12.0, 8.0))
+                        .show(ui, |ui| {
+                            ui.horizontal(|ui| {
+                                let (st_txt, st_col) = if tool.installed {
+                                    ("[OK]", EMERALD)
+                                } else if tool.required {
+                                    ("[FALTA]", ROSE)
+                                } else {
+                                    ("[AUKERAKOA]", AMBER)
+                                };
+                                ui.label(
+                                    RichText::new(st_txt)
+                                        .size(11.5)
+                                        .monospace()
+                                        .strong()
+                                        .color(st_col),
+                                );
+                                ui.add_space(6.0);
+                                ui.vertical(|ui| {
+                                    ui.horizontal(|ui| {
+                                        ui.label(
+                                            RichText::new(&tool.name)
+                                                .size(13.0)
+                                                .strong()
+                                                .color(p.text_primary),
+                                        );
+                                        if tool.id == "docker" && tool.installed {
+                                            let (d_txt, d_col) = if setup.docker_daemon_running {
+                                                ("· Daemon martxan", EMERALD)
+                                            } else {
+                                                ("· Docker Desktop itzalita dago", AMBER)
+                                            };
+                                            ui.label(RichText::new(d_txt).size(11.0).color(d_col));
+                                        }
+                                    });
+                                    ui.label(
+                                        RichText::new(format!(
+                                            "{} — {}",
+                                            tool.description, tool.version
+                                        ))
+                                        .size(11.0)
+                                        .color(p.text_muted),
+                                    );
+                                });
+
+                                ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                                    if ui
+                                        .add(
+                                            egui::Button::new(
+                                                RichText::new("Web").size(11.0).color(p.text_primary),
+                                            )
+                                            .fill(Color32::TRANSPARENT)
+                                            .stroke(Stroke::new(1.0_f32, p.card_border))
+                                            .rounding(Rounding::same(6.0)),
+                                        )
+                                        .on_hover_text(&tool.download_url)
+                                        .clicked()
+                                    {
+                                        ctx.open_url(egui::OpenUrl::new_tab(&tool.download_url));
+                                    }
+
+                                    if !tool.installed && setup.winget_available {
+                                        ui.add_space(6.0);
+                                        if ui
+                                            .add_enabled(
+                                                !setup.busy,
+                                                egui::Button::new(
+                                                    RichText::new("Instalatu")
+                                                        .size(11.5)
+                                                        .color(Color32::WHITE),
+                                                )
+                                                .fill(BURGUNDY)
+                                                .rounding(Rounding::same(6.0)),
+                                            )
+                                            .clicked()
+                                        {
+                                            let st = self.state.clone();
+                                            let name = tool.name.clone();
+                                            let wid = tool.winget_id.clone();
+                                            self.rt.spawn(async move {
+                                                install_tool_via_winget(st, name, wid).await;
+                                            });
+                                        }
+                                    }
+                                });
+                            });
+                        });
+                    ui.add_space(4.0);
+                }
+            });
+
+        ui.add_space(14.0);
+
+        // 3. VirtualBox 4 Makina Birtualak (.ova inportazioa)
+        Frame::none()
+            .fill(p.card_bg)
+            .stroke(Stroke::new(1.0_f32, p.card_border))
+            .rounding(Rounding::same(10.0))
+            .inner_margin(Margin::same(16.0))
+            .show(ui, |ui| {
+                ui.horizontal_wrapped(|ui| {
+                    ui.label(
+                        RichText::new("2. VIRTUALBOX 4 MAKINA BIRTUALAK (.OVA INPORTAZIOA)")
+                            .size(13.0)
+                            .strong()
+                            .color(GOLD),
+                    );
+                    ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                        if importable_vms > 0 {
+                            if ui
+                                .add_enabled(
+                                    !setup.busy,
+                                    egui::Button::new(
+                                        RichText::new(format!(
+                                            "Inportatu Falta diren VM Guztiak ({importable_vms})"
+                                        ))
+                                        .size(12.0)
+                                        .strong()
+                                        .color(Color32::WHITE),
+                                    )
+                                    .fill(BURGUNDY)
+                                    .rounding(Rounding::same(7.0)),
+                                )
+                                .clicked()
+                            {
+                                let st = self.state.clone();
+                                self.rt.spawn(async move {
+                                    import_all_missing_vms(st).await;
+                                });
+                            }
+                        }
+                    });
+                });
+
+                ui.add_space(8.0);
+                ui.horizontal(|ui| {
+                    ui.label(
+                        RichText::new(".ova karpeta:")
+                            .size(12.0)
+                            .color(p.text_muted),
+                    );
+                    let mut ova_dir_edit = setup.ova_folder.clone();
+                    let resp = ui.add(
+                        egui::TextEdit::singleline(&mut ova_dir_edit)
+                            .desired_width(360.0)
+                            .font(FontId::monospace(12.0)),
+                    );
+                    if resp.changed() {
+                        if let Ok(mut g) = self.state.write() {
+                            g.setup.ova_folder = ova_dir_edit;
+                        }
+                    }
+                    if ui
+                        .add_enabled(
+                            !setup.scanning && !setup.busy,
+                            egui::Button::new("Egiaztatu .ova fitxategiak"),
+                        )
+                        .clicked()
+                    {
+                        let st = self.state.clone();
+                        self.rt.spawn(async move {
+                            run_setup_scan(st).await;
+                        });
+                    }
+                });
+
+                ui.add_space(8.0);
+                for vm in &setup.vms {
+                    Frame::none()
+                        .fill(p.pill_bg)
+                        .stroke(Stroke::new(1.0_f32, p.card_border))
+                        .rounding(Rounding::same(8.0))
+                        .inner_margin(Margin::symmetric(12.0, 8.0))
+                        .show(ui, |ui| {
+                            ui.horizontal(|ui| {
+                                let (st_txt, st_col) = if vm.installed {
+                                    ("[INSTALATUTA]", EMERALD)
+                                } else {
+                                    ("[FALTA]", ROSE)
+                                };
+                                ui.label(
+                                    RichText::new(st_txt)
+                                        .size(11.5)
+                                        .monospace()
+                                        .strong()
+                                        .color(st_col),
+                                );
+                                ui.add_space(6.0);
+                                ui.vertical(|ui| {
+                                    ui.label(
+                                        RichText::new(format!("{} ({})", vm.name, vm.os))
+                                            .size(13.0)
+                                            .strong()
+                                            .color(p.text_primary),
+                                    );
+                                    let ova_info = match &vm.ova_path {
+                                        Some(path) => format!(
+                                            "{} · .ova prest: {:.2} GB ({path})",
+                                            vm.role, vm.ova_size_gb
+                                        ),
+                                        None => format!(
+                                            "{} · Ez da {}.ova aurkitu hautatutako karpetan",
+                                            vm.role, vm.name
+                                        ),
+                                    };
+                                    ui.label(RichText::new(ova_info).size(11.0).color(p.text_muted));
+                                });
+
+                                ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                                    if !vm.installed {
+                                        if let Some(ova_path) = &vm.ova_path {
+                                            if ui
+                                                .add_enabled(
+                                                    !setup.busy,
+                                                    egui::Button::new(
+                                                        RichText::new("Inportatu .ova")
+                                                            .size(11.5)
+                                                            .color(Color32::WHITE),
+                                                    )
+                                                    .fill(BURGUNDY)
+                                                    .rounding(Rounding::same(6.0)),
+                                                )
+                                                .clicked()
+                                            {
+                                                let st = self.state.clone();
+                                                let name = vm.name.clone();
+                                                let path = ova_path.clone();
+                                                self.rt.spawn(async move {
+                                                    import_single_vm(st, name, path).await;
+                                                });
+                                            }
+                                        }
+                                    }
+                                });
+                            });
+                        });
+                    ui.add_space(4.0);
+                }
+            });
+
+        ui.add_space(14.0);
+
+        // 4. Proiektuaren prestaketa + Mahaigaineko lasterbidea
+        Frame::none()
+            .fill(p.card_bg)
+            .stroke(Stroke::new(1.0_f32, p.card_border))
+            .rounding(Rounding::same(10.0))
+            .inner_margin(Margin::same(16.0))
+            .show(ui, |ui| {
+                ui.label(
+                    RichText::new("3. PROIEKTUAREN PRESTAKETA ETA MAHAIGAINEKO LASTERBIDEA")
+                        .size(13.0)
+                        .strong()
+                        .color(GOLD),
+                );
+                ui.add_space(6.0);
+                ui.horizontal_wrapped(|ui| {
+                    let sc_col = if setup.shortcut_exists { EMERALD } else { AMBER };
+                    let sc_txt = if setup.shortcut_exists {
+                        "[OK] Mahaigaineko lasterbidea sortuta"
+                    } else {
+                        "[FALTA] Mahaigaineko lasterbidea falta da"
+                    };
+                    ui.label(RichText::new(sc_txt).size(12.0).color(sc_col));
+                    ui.add_space(16.0);
+                    let cfg_col = if setup.machine_configured { EMERALD } else { AMBER };
+                    let cfg_txt = if setup.machine_configured {
+                        "[OK] Ordenagailu hau konfiguratuta"
+                    } else {
+                        "[PENDIENTE] Ordenagailu berria detektatua"
+                    };
+                    ui.label(RichText::new(cfg_txt).size(12.0).color(cfg_col));
+                });
+
+                ui.add_space(10.0);
+                ui.horizontal_wrapped(|ui| {
+                    if ui
+                        .add_enabled(
+                            !setup.busy,
+                            egui::Button::new(
+                                RichText::new("Sortu Lasterbidea eta Markatu Prest")
+                                    .size(12.0)
+                                    .strong()
+                                    .color(Color32::WHITE),
+                            )
+                            .fill(BURGUNDY)
+                            .rounding(Rounding::same(7.0)),
+                        )
+                        .clicked()
+                    {
+                        let st = self.state.clone();
+                        self.rt.spawn(async move {
+                            prepare_project_environment(st, false).await;
+                        });
+                    }
+
+                    ui.add_space(8.0);
+                    if ui
+                        .add_enabled(
+                            !setup.busy && setup.docker_daemon_running,
+                            egui::Button::new(
+                                RichText::new("Prestatu Docker (Build) + Lasterbidea")
+                                    .size(12.0)
+                                    .color(p.text_primary),
+                            )
+                            .fill(p.pill_bg)
+                            .stroke(Stroke::new(1.0_f32, GOLD))
+                            .rounding(Rounding::same(7.0)),
+                        )
+                        .on_hover_text("Docker Desktop martxan egon behar da")
+                        .clicked()
+                    {
+                        let st = self.state.clone();
+                        self.rt.spawn(async move {
+                            prepare_project_environment(st, true).await;
+                        });
+                    }
+                });
+            });
+
+        ui.add_space(14.0);
+
+        // 5. Instalazio Kontsola (denbora errealeko log-a)
+        Frame::none()
+            .fill(p.card_bg)
+            .stroke(Stroke::new(1.0_f32, p.card_border))
+            .rounding(Rounding::same(10.0))
+            .inner_margin(Margin::same(16.0))
+            .show(ui, |ui| {
+                ui.horizontal(|ui| {
+                    ui.label(
+                        RichText::new("4. INSTALAZIO KONTSOLA (LOG-AK)")
+                            .size(12.5)
+                            .strong()
+                            .color(GOLD),
+                    );
+                    ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                        if ui.button("Garbitu").clicked() {
+                            if let Ok(mut g) = self.state.write() {
+                                g.setup.log_output.clear();
+                            }
+                        }
+                    });
+                });
+                ui.add_space(6.0);
+                Frame::none()
+                    .fill(Color32::from_rgb(12, 12, 16))
+                    .stroke(Stroke::new(1.0_f32, p.card_border))
+                    .rounding(Rounding::same(6.0))
+                    .inner_margin(Margin::same(10.0))
+                    .show(ui, |ui| {
+                        ScrollArea::vertical()
+                            .id_salt("setup_console_scroll")
+                            .max_height(200.0)
+                            .stick_to_bottom(true)
+                            .show(ui, |ui| {
+                                let text = if setup.log_output.is_empty() {
+                                    "Oraindik ez da instalazio-ekintzarik abiarazi. Sakatu goiko botoiak behar diren osagaiak instalatzeko edo inportatzeko."
+                                } else {
+                                    &setup.log_output
+                                };
+                                ui.add(
+                                    egui::Label::new(
+                                        RichText::new(text)
+                                            .monospace()
+                                            .size(11.5)
+                                            .color(Color32::from_rgb(215, 225, 235)),
+                                    )
+                                    .wrap(),
+                                );
+                            });
+                    });
+            });
+    }
 }
 
 impl eframe::App for AdminZentralaApp {
     fn update(&mut self, ctx: &Context, _frame: &mut eframe::Frame) {
+        // Lehen abiaraztean: tresna edo VM beharrezkoren bat falta bada, automatikoki ireki Instalazioa & Azterketa fitxa
+        if let Ok(mut g) = self.state.write() {
+            if g.setup.scanned && !g.setup.auto_prompted {
+                g.setup.auto_prompted = true;
+                if g.setup.needs_attention {
+                    self.active_tab = NavTab::Setup;
+                }
+            }
+        }
+
         // Topologia pantailan 60 FPS animazio leuna; besteetan 500ms-ro CPU aurrezteko
         if self.active_tab == NavTab::Topology || self.active_tab == NavTab::VirtualTopology {
             ctx.request_repaint();
@@ -2082,6 +2642,7 @@ impl eframe::App for AdminZentralaApp {
             .show(ctx, |ui| {
                 ScrollArea::vertical().show(ui, |ui| match self.active_tab {
                     NavTab::Dashboard => self.draw_dashboard(ui, ctx, p),
+                    NavTab::Setup => self.draw_setup_tab(ui, ctx, p),
                     NavTab::Topology => draw_lab_topology_tab(
                         ui,
                         ctx,
@@ -2255,9 +2816,8 @@ async fn launch_dotnet_server_and_open(state: &SharedState, ctx: &Context) {
         if let Ok(mut g) = state.write() {
             g.push_audit("Web", ".NET IT Kontrol Zentrala (:5000) abiarazten...");
         }
-        let server_dir = std::path::PathBuf::from(
-            r"C:\Dev\GoierriEskola\1T_jatetxea_erronka\01_aplikazioak\admin\admin_IT_zentrala\server\Jatetxea.AdminZentrala",
-        );
+        let server_dir = find_project_root()
+            .join(r"01_aplikazioak\admin\admin_IT_zentrala\server\Jatetxea.AdminZentrala");
         let dll = server_dir.join(r"bin\Debug\net11.0\Jatetxea.AdminZentrala.dll");
         let mut cmd = tokio::process::Command::new("dotnet");
         #[cfg(windows)]
