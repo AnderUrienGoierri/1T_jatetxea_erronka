@@ -64,7 +64,7 @@
 - [x] **Stockik ez badago, komanda ezin da burutu** → `EskaerakController.cs`-k stocka balidatzen du eskaera baieztatzean.
 - [x] **TPV-ak komandak bukatzen ditu** → `OrdainketaForm.cs` + `OrdainketakController.cs` (mahaia libratu eta eskaera itxi).
 - [x] **TPV-ak tiketa sortzen du (inprimatzeko aukera)** → `TiketIkusteaForm.cs` (`btnInprimatu` eta `btnGorde` `.txt` esportazioarekin).
-- [x] **Eragiketa bakoitza `.log` fitxategi batean erregistratzen da (egunean fitxategi bat)** → `Services/TpvLogger.cs` (`logs/tpv_yyyy-MM-dd.log`) gehitu da TPV C# aplikazioan (`Program.cs`, `ApiService.cs` eta `TiketIkusteaForm.cs` eragiketa guztiekin).
+- [x] **Eragiketa bakoitza `.log` fitxategi batean erregistratzen da (egunean fitxategi bat)** → Sistema osoko log zentrala REST APIan (`AplikazioMonitoreZerbitzua.cs` → `logs/jatetxea_yyyy-MM-dd.log`, `./logs:/data/logs` Docker bolumenarekin + `GET /api/v1/api-logak/fitxategiak` eta `/fitxategia`: Jantokia, Barra, Sukaldea, Biltokia, Admin JavaFX, TPV C#, Android eta Web ekintza guztiak) + TPV C# tokiko erregistroa (`Services/TpvLogger.cs` → `logs/tpv_yyyy-MM-dd.log`).
 - [x] **Aplikazioa resizable da** → `IDpiEgokigarria.cs`, `Theme.AttachModalDpiAdaptation` eta `08_responsive_800x500.png` egiaztatuta.
 - [x] **Form-zatiak (erabiltzaile-kontrolak) erabili dira kodea ez errepikatzeko** → `Controls/TpvEgoeraBarraControl.cs` (`System.Windows.Forms.UserControl`) sortu da eta `FormNagusia.cs` zein `TxataForm.cs`-n integratu da (`BaseTpvForm.cs` eta modal berrerabilgarriekin batera).
 - [x] **Mugikorretik eta Javatik API bera erabiltzen da (positiboki baloratuko da)** → Android Komandera (`zerbitzaria_komandera_android`), Gerente JavaFX (`admin_desktop_java`) eta TPV C#-k API bera (`:5050/api/v1`) kontsumitzen dute.

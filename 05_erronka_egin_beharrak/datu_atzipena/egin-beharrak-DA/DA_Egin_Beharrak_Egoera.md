@@ -35,7 +35,7 @@
 - [x] **TPV-ak tiketa sortzen du (inprimatzeko aukera)**
   - **Ebidentzia:** `Forms/TiketIkustea/TiketIkusteaForm.cs` (`btnInprimatu` eta `btnGorde` `.txt` esportazioarekin).
 - [x] **Eragiketa bakoitza `.log` fitxategi batean erregistratzen da (egunean fitxategi bat)**
-  - **Ebidentzia:** `Services/TpvLogger.cs` (`logs/tpv_yyyy-MM-dd.log`) gehitu da TPV C# aplikazioan (`Program.cs`, `ApiService.cs` eta `TiketIkusteaForm.cs` eragiketa guztiekin).
+  - **Ebidentzia:** Sistema osoko log zentrala REST APIan (`AplikazioMonitoreZerbitzua.cs` → `logs/jatetxea_yyyy-MM-dd.log`, `./logs:/data/logs` bolumenarekin + `GET /api/v1/api-logak/fitxategiak` eta `/fitxategia`: Jantokia, Barra, Sukaldea, Biltokia, Admin JavaFX, TPV C#, Android eta Web ekintza guztiak biltzen ditu) + TPV C# tokiko erregistroa (`Services/TpvLogger.cs` → `logs/tpv_yyyy-MM-dd.log`).
 - [x] **Aplikazioa resizable da**
   - **Ebidentzia:** `UI/IDpiEgokigarria.cs`, `Theme.AttachModalDpiAdaptation` eta `docs/img/08_responsive_800x500.png`.
 - [x] **Form-zatiak (erabiltzaile-kontrolak) erabili dira kodea ez errepikatzeko**
