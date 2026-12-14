@@ -5,37 +5,6 @@
     <img alt="1T Jatetxea logotipoa" src="01_aplikazioak/admin/admin_IT_zentrala/server/Jatetxea.AdminZentrala/wwwroot/icons/t1_logo_light.svg" width="120">
   </picture>
 
-  <h1>1T Jatetxea</h1>
-
-  <p>
-    <strong>Osteria &amp; Parrilla · Jatetxe baten ekosistema digital integratua</strong><br>
-    Bezeroen webgunetik hasi, TPV, Android komandera, sukalde, barra, biltegi, barne-txat, ERP, IT Kontrol Zentral eta sare-azpiegituraraino.
-  </p>
-
-  <p>
-    <img src="https://img.shields.io/badge/.NET_10-512BD4?style=flat-square&logo=dotnet&logoColor=white" alt=".NET 10">
-    <img src="https://img.shields.io/badge/Rust_egui-000000?style=flat-square&logo=rust&logoColor=white" alt="Rust egui">
-    <img src="https://img.shields.io/badge/JavaFX-007396?style=flat-square&logo=openjdk&logoColor=white" alt="JavaFX">
-    <img src="https://img.shields.io/badge/Kotlin_Compose-7F52FF?style=flat-square&logo=kotlin&logoColor=white" alt="Kotlin Compose">
-    <img src="https://img.shields.io/badge/PHP_8.2-777BB4?style=flat-square&logo=php&logoColor=white" alt="PHP 8.2">
-    <img src="https://img.shields.io/badge/Odoo_17-714B67?style=flat-square&logo=odoo&logoColor=white" alt="Odoo 17">
-    <img src="https://img.shields.io/badge/MySQL_8.4-4479A1?style=flat-square&logo=mysql&logoColor=white" alt="MySQL 8.4">
-    <img src="https://img.shields.io/badge/Docker_Compose-2496ED?style=flat-square&logo=docker&logoColor=white" alt="Docker Compose">
-    <img src="https://img.shields.io/badge/OPNsense-D94F00?style=flat-square&logo=opnsense&logoColor=white" alt="OPNsense">
-  </p>
-
-  <p>
-    <a href="#proiektua">Proiektua</a> ·
-    <a href="#arkitektura">Arkitektura</a> ·
-    <a href="#aplikazioak-eta-zerbitzuak">Aplikazioak</a> ·
-    <a href="#iruditan">Iruditan</a> ·
-    <a href="#azpiegitura-duala">Azpiegitura Duala</a> ·
-    <a href="#abiarazte-azkarra">Abiarazte Azkarra</a> ·
-    <a href="#biltegiaren-egitura">Egitura</a> ·
-    <a href="#dokumentazioa">Dokumentazioa</a>
-  </p>
-</div>
-
 ---
 
 ## Proiektua
@@ -126,19 +95,19 @@ flowchart TB
 
 ## Aplikazioak eta Zerbitzuak
 
-| Eremua | Osagaia | Teknologia | Ataka / Helbidea | Dokumentazioa |
-| :--- | :--- | :--- | :---: | :--- |
-| **Bezeroak** | Web publikoa | PHP 8.2, Apache | `:80` / `:8085` | [Webaren gida](01_aplikazioak/bezeroak/web_php_bezeroak/README.md) |
-| **Jantokia eta barra** | TPV mahaigaina | C#, .NET WinForms | API `:5050` | [TPV dokumentazioa](01_aplikazioak/zerbitzari_langileak/desktop_tpv_csharp/docs/README.md) |
-| **Jantokia eta barra** | Android komandera | Kotlin, Jetpack Compose | API `:5050` | [Komanderaren gida](01_aplikazioak/zerbitzari_langileak/zerbitzaria_komandera_android/README.md) |
-| **Sukaldea** | KDS telebista | Kotlin, Android TV | API `:5050` | [Android TV gida](01_aplikazioak/sukalde_langileak/sukaldea_kds_android_tv/README.md) |
-| **Sukaldea, barra, biltegia** | Mahaigaineko aplikazioak | JavaFX, Maven | API `:5050` | [Sukaldea](01_aplikazioak/sukalde_langileak/desktop_sukaldea_kds/) · [Barra](01_aplikazioak/zerbitzari_langileak/desktop_barra_bds/) · [Biltegia](01_aplikazioak/biltegi_langileak/desktop_biltegia_stock/) |
-| **Komunikazioa** | Barne Txata (Bezeroa + Zerbitzaria) | JavaFX · C# TCP (`TxatZerb`) | `:5555` | [Txat dokumentazioa](01_aplikazioak/txat_java_app/TxatAplikazioa/doc/TXAT_APLIKAZIOA_DOKUMENTAZIOA.md) · [TxatZerb](TxatZerb/) |
-| **Administrazioa** | Kudeaketa mahaigaina | JavaFX, Maven | API `:5050` | [Java kudeaketa gida](01_aplikazioak/admin/admin_desktop_java/README.md) |
-| **Administrazioa** | IT Kontrol Zentrala (Rust) | Rust (`egui` / `eframe` / `axum`) | `:5001` | [Rust IT Zentrala gida](01_aplikazioak/admin/admin_IT_zentrala_rust/README.md) |
-| **Administrazioa** | IT Kontrol Zentrala (Web / .NET) | ASP.NET Core, Web UI | `:5000` | [.NET Kontrol-panelaren gida](01_aplikazioak/admin/admin_IT_zentrala/README.md) |
-| **Administrazioa** | Odoo 17 ERP (`jatetxea_hr`) | Odoo 17, PostgreSQL 15 | `:8069` / `:8070` | [Odoo gida](01_aplikazioak/admin/odoo_erp/README.md) |
-| **Zerbitzuak** | REST API nagusia | ASP.NET Core (.NET 10), NHibernate | `:5050` | [API bilduma eta probak](postman/README.md) |
+| Eremua                        | Osagaia                             | Teknologia                         | Ataka / Helbidea  | Dokumentazioa                                                                                                                                                                                               |
+| :---------------------------- | :---------------------------------- | :--------------------------------- | :---------------: | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Bezeroak**                  | Web publikoa                        | PHP 8.2, Apache                    |  `:80` / `:8085`  | [Webaren gida](01_aplikazioak/bezeroak/web_php_bezeroak/README.md)                                                                                                                                          |
+| **Jantokia eta barra**        | TPV mahaigaina                      | C#, .NET WinForms                  |    API `:5050`    | [TPV dokumentazioa](01_aplikazioak/zerbitzari_langileak/desktop_tpv_csharp/docs/README.md)                                                                                                                  |
+| **Jantokia eta barra**        | Android komandera                   | Kotlin, Jetpack Compose            |    API `:5050`    | [Komanderaren gida](01_aplikazioak/zerbitzari_langileak/zerbitzaria_komandera_android/README.md)                                                                                                            |
+| **Sukaldea**                  | KDS telebista                       | Kotlin, Android TV                 |    API `:5050`    | [Android TV gida](01_aplikazioak/sukalde_langileak/sukaldea_kds_android_tv/README.md)                                                                                                                       |
+| **Sukaldea, barra, biltegia** | Mahaigaineko aplikazioak            | JavaFX, Maven                      |    API `:5050`    | [Sukaldea](01_aplikazioak/sukalde_langileak/desktop_sukaldea_kds/) · [Barra](01_aplikazioak/zerbitzari_langileak/desktop_barra_bds/) · [Biltegia](01_aplikazioak/biltegi_langileak/desktop_biltegia_stock/) |
+| **Komunikazioa**              | Barne Txata (Bezeroa + Zerbitzaria) | JavaFX · C# TCP (`TxatZerb`)       |      `:5555`      | [Txat dokumentazioa](01_aplikazioak/txat_java_app/TxatAplikazioa/doc/TXAT_APLIKAZIOA_DOKUMENTAZIOA.md) · [TxatZerb](TxatZerb/)                                                                              |
+| **Administrazioa**            | Kudeaketa mahaigaina                | JavaFX, Maven                      |    API `:5050`    | [Java kudeaketa gida](01_aplikazioak/admin/admin_desktop_java/README.md)                                                                                                                                    |
+| **Administrazioa**            | IT Kontrol Zentrala (Rust)          | Rust (`egui` / `eframe` / `axum`)  |      `:5001`      | [Rust IT Zentrala gida](01_aplikazioak/admin/admin_IT_zentrala_rust/README.md)                                                                                                                              |
+| **Administrazioa**            | IT Kontrol Zentrala (Web / .NET)    | ASP.NET Core, Web UI               |      `:5000`      | [.NET Kontrol-panelaren gida](01_aplikazioak/admin/admin_IT_zentrala/README.md)                                                                                                                             |
+| **Administrazioa**            | Odoo 17 ERP (`jatetxea_hr`)         | Odoo 17, PostgreSQL 15             | `:8069` / `:8070` | [Odoo gida](01_aplikazioak/admin/odoo_erp/README.md)                                                                                                                                                        |
+| **Zerbitzuak**                | REST API nagusia                    | ASP.NET Core (.NET 10), NHibernate |      `:5050`      | [API bilduma eta probak](postman/README.md)                                                                                                                                                                 |
 
 ---
 
@@ -148,37 +117,37 @@ Ekosistemako aplikazio nagusien eta azpiegituraren pantaila-irudi eguneratuak:
 
 ### TPV Mahaigaina (C# WinForms)
 
-| Mahai-mapa eta egoerak | Komanda berria eta produktuak |
-| :---: | :---: |
-| ![TPV mahai-mapa](01_aplikazioak/zerbitzari_langileak/desktop_tpv_csharp/docs/img/02_mahaiak_diseinua.png) | ![TPV eskaera berria](01_aplikazioak/zerbitzari_langileak/desktop_tpv_csharp/docs/img/04_eskaera_diseinua.png) |
-| *Areto, terrazen eta VIP gelen egoera denbora errealean* | *Platerak, oharrak eta bilaketa azkarra* |
-| **Ordainketa eta tiketa** | **Erreserben kudeaketa** |
-| ![TPV ordainketa](01_aplikazioak/zerbitzari_langileak/desktop_tpv_csharp/docs/img/06_ordainketa_diseinua.png) | ![TPV erreserbak](01_aplikazioak/zerbitzari_langileak/desktop_tpv_csharp/docs/img/05_erreserbak_diseinua.png) |
-| *Eskudirua, txartela, Bizum eta bueltaren kalkulua* | *Mahaien erreserbak eta bezeroen egutegia* |
+|                                            Mahai-mapa eta egoerak                                             |                                         Komanda berria eta produktuak                                          |
+| :-----------------------------------------------------------------------------------------------------------: | :------------------------------------------------------------------------------------------------------------: |
+|  ![TPV mahai-mapa](01_aplikazioak/zerbitzari_langileak/desktop_tpv_csharp/docs/img/02_mahaiak_diseinua.png)   | ![TPV eskaera berria](01_aplikazioak/zerbitzari_langileak/desktop_tpv_csharp/docs/img/04_eskaera_diseinua.png) |
+|                           _Areto, terrazen eta VIP gelen egoera denbora errealean_                            |                                    _Platerak, oharrak eta bilaketa azkarra_                                    |
+|                                           **Ordainketa eta tiketa**                                           |                                            **Erreserben kudeaketa**                                            |
+| ![TPV ordainketa](01_aplikazioak/zerbitzari_langileak/desktop_tpv_csharp/docs/img/06_ordainketa_diseinua.png) | ![TPV erreserbak](01_aplikazioak/zerbitzari_langileak/desktop_tpv_csharp/docs/img/05_erreserbak_diseinua.png)  |
+|                              _Eskudirua, txartela, Bizum eta bueltaren kalkulua_                              |                                   _Mahaien erreserbak eta bezeroen egutegia_                                   |
 
 ### Android Komandera (Kotlin · Jetpack Compose)
 
-| Aretoko mahaiak | Jantokiko eskaera | Barra modua |
-| :---: | :---: | :---: |
-| <img src="01_aplikazioak/zerbitzari_langileak/zerbitzaria_komandera_android/img/03_mahaiak_screen.png" width="230" alt="Android komandera: aretoko mahaiak"> | <img src="01_aplikazioak/zerbitzari_langileak/zerbitzaria_komandera_android/img/05_eskaera_maite.png" width="230" alt="Android komandera: eskaera berria"> | <img src="01_aplikazioak/zerbitzari_langileak/zerbitzaria_komandera_android/img/06_barra_gorka.png" width="230" alt="Android komandera: barra modua"> |
-| *Mahaien egoera eta gunekako iragazkia* | *Karta, stocka eta alergenoak* | *Edari, kafe eta koktailen ikuspegi azkarra* |
+|             Aretoko mahaiak             |       Jantokiko eskaera        |                 Barra modua                  |
+| :-------------------------------------: | :----------------------------: | :------------------------------------------: |
+|                                         |                                |                                              |
+| _Mahaien egoera eta gunekako iragazkia_ | _Karta, stocka eta alergenoak_ | _Edari, kafe eta koktailen ikuspegi azkarra_ |
 
 ### Sukaldea KDS (Android TV) eta Barne Txata (JavaFX · TCP `:5555`)
 
-| Sukaldeko KDS pantaila (Android TV) | Komanda-txartelak sukaldean |
-| :---: | :---: |
+|                                     Sukaldeko KDS pantaila (Android TV)                                      |                                        Komanda-txartelak sukaldean                                         |
+| :----------------------------------------------------------------------------------------------------------: | :--------------------------------------------------------------------------------------------------------: |
 | ![Sukaldea KDS Android TV](01_aplikazioak/sukalde_langileak/sukaldea_kds_android_tv/img/20261116_143038.jpg) | ![Sukaldea KDS komandak](01_aplikazioak/sukalde_langileak/sukaldea_kds_android_tv/img/20261116_143122.jpg) |
-| *Telebistan martxan dagoen komanda-monitorea* | *Plateren egoera eta prestaketa-denborak* |
-| **Barne Txata · Modu argia / iluna** | **Barne Txata · Elkarrizketa eta taldeak** |
-| ![Barne Txata 1](01_aplikazioak/txat_java_app/TxatAplikazioa/doc/txat_app_1_0.png) | ![Barne Txata 2](01_aplikazioak/txat_java_app/TxatAplikazioa/doc/txat_app.png) |
-| *Langileen eta sailen arteko TCP socket bezeroa* | *Mezuak denbora errealean (`TxatZerb :5555`)* |
+|                                _Telebistan martxan dagoen komanda-monitorea_                                 |                                 _Plateren egoera eta prestaketa-denborak_                                  |
+|                                     **Barne Txata · Modu argia / iluna**                                     |                                 **Barne Txata · Elkarrizketa eta taldeak**                                 |
+|              ![Barne Txata 1](01_aplikazioak/txat_java_app/TxatAplikazioa/doc/txat_app_1_0.png)              |               ![Barne Txata 2](01_aplikazioak/txat_java_app/TxatAplikazioa/doc/txat_app.png)               |
+|                               _Langileen eta sailen arteko TCP socket bezeroa_                               |                               _Mezuak denbora errealean (`TxatZerb :5555`)_                                |
 
 ### Odoo 17 ERP (Giza Baliabideak eta Web Ataria)
 
-| Web atari korporatiboa | Langileen kanban taula eta sailak |
-| :---: | :---: |
+|                                Web atari korporatiboa                                 |                                  Langileen kanban taula eta sailak                                  |
+| :-----------------------------------------------------------------------------------: | :-------------------------------------------------------------------------------------------------: |
 | ![Odoo web ataria](01_aplikazioak/admin/odoo_erp/docs/img/01_web_portala_hasiera.png) | ![Odoo langileak kanban](01_aplikazioak/admin/odoo_erp/docs/img/04_langileak_kanban_eta_sailak.png) |
-| *1T Jatetxea Osteria &amp; Parrilla atari nagusia* | *15 langile, 6 sail, txandak eta etiketak* |
+|                  _1T Jatetxea Osteria &amp; Parrilla atari nagusia_                   |                             _15 langile, 6 sail, txandak eta etiketak_                              |
 
 <details>
   <summary><strong>Ikusi irudi gehiago (IT Kontrol Zentrala, Odoo organigrama, Sare Fisikoa eta WinServer MySQL 8.4)</strong></summary>
@@ -213,12 +182,12 @@ Ekosistemako aplikazio nagusien eta azpiegituraren pantaila-irudi eguneratuak:
 
 Bi inguruneek (**Goierri Eskolako laborategi fisikoa** eta **VirtualBox laborategi birtuala**) IP eskema bateratu bera erabiltzen dute, aplikazioen konfigurazioa eta administrazioa bateratzeko:
 
-| Makina / Nodoa | Sarea / VLAN | IP Bateratua | Ostalaritik NAT (VBox) | Zerbitzu Nagusiak |
-| :--- | :--- | :---: | :---: | :--- |
-| **`Erronka-OPNsense`** | `intlan` / `intdmz` | `192.168.10.1` · `192.168.20.1` | Web `:8443` · SSH `:2231` | Suebakia, routing, NAT eta WebGUI (`http://192.168.10.1:8443/`) |
-| **`Erronka-WinServer2025`** | Barne-sarea (VLAN 10 / `intlan`) | `192.168.10.5` | RDP `:3391` · MySQL `:3309` · SSH `:2232` | Active Directory (`jatetxea.local`), DNS, DHCP, MySQL 8.4 (`:3306`) |
-| **`Erronka-Ubuntu` (DMZ)** | DMZ (VLAN 20 / `intdmz`) | `192.168.20.5` | API `:5051` · Web `:8088` · SSH `:2230` | Docker: REST API (`:5050`), Web (`:80`), phpMyAdmin (`:8081`), Adminer (`:8082`), Odoo (`:8069`), TxatZerb (`:5555`) |
-| **`Erronka-Windows11-Pro`** | Barne-sarea (VLAN 10 / `intlan`) | `192.168.10.10` | RDP `:3392` · SSH `:2222` | Bezero appak + IT administratzaileentzako OPNsense WebGUI/SSH eta Ubuntu SSH lasterbideak |
+| Makina / Nodoa              | Sarea / VLAN                     |          IP Bateratua           |          Ostalaritik NAT (VBox)           | Zerbitzu Nagusiak                                                                                                    |
+| :-------------------------- | :------------------------------- | :-----------------------------: | :---------------------------------------: | :------------------------------------------------------------------------------------------------------------------- |
+| **`Erronka-OPNsense`**      | `intlan` / `intdmz`              | `192.168.10.1` · `192.168.20.1` |         Web `:8443` · SSH `:2231`         | Suebakia, routing, NAT eta WebGUI (`http://192.168.10.1:8443/`)                                                      |
+| **`Erronka-WinServer2025`** | Barne-sarea (VLAN 10 / `intlan`) |         `192.168.10.5`          | RDP `:3391` · MySQL `:3309` · SSH `:2232` | Active Directory (`jatetxea.local`), DNS, DHCP, MySQL 8.4 (`:3306`)                                                  |
+| **`Erronka-Ubuntu` (DMZ)**  | DMZ (VLAN 20 / `intdmz`)         |         `192.168.20.5`          |  API `:5051` · Web `:8088` · SSH `:2230`  | Docker: REST API (`:5050`), Web (`:80`), phpMyAdmin (`:8081`), Adminer (`:8082`), Odoo (`:8069`), TxatZerb (`:5555`) |
+| **`Erronka-Windows11-Pro`** | Barne-sarea (VLAN 10 / `intlan`) |         `192.168.10.10`         |         RDP `:3392` · SSH `:2222`         | Bezero appak + IT administratzaileentzako OPNsense WebGUI/SSH eta Ubuntu SSH lasterbideak                            |
 
 ---
 
@@ -240,6 +209,7 @@ Lehen abioan irudiak eraiki eta datu-baseak hasieratu behar dira; prozesu honek 
 ### 2. IT Kontrol Zentrala (Rust Edizioa — Windows)
 
 Erroko [`Admin_IT_Zentrala.exe`](Admin_IT_Zentrala.exe) abiarazle natiboak (`egui` / `eframe` + `axum`) **eskolako laborategi fisikoa** eta **VirtualBox laborategi birtuala** aldi berean kudeatzen ditu:
+
 - Aginte-panela bi bloketan banatuta (Fisikoa eta Birtuala + osagai partekatuak).
 - Laborategi Fisikoko eta Laborategi Birtualeko topologia-mapa interaktiboak (`SSH`, `RDP`, `WebGUI`, `Ping`).
 - TCP ataken osasun-matrizea, denbora errealeko REST API log-ak (`/health` eta bezeroen jarraipena) eta Docker edukiontzi fisiko/birtualen kontrola.
@@ -250,18 +220,18 @@ Erroko [`Admin_IT_Zentrala.exe`](Admin_IT_Zentrala.exe) abiarazle natiboak (`egu
 
 ### 4. Tokiko Helbideak eta Atakak
 
-| Zerbitzua | Helbidea (Lokala) | Ataka (Docker / VM) | Oharrak |
-| :--- | :--- | :---: | :--- |
-| **IT Kontrol Zentrala (Rust)** | [http://localhost:5001](http://localhost:5001/) | *Ostalaria* | `Admin_IT_Zentrala.exe` |
-| **IT Kontrol Zentrala (.NET)** | [http://localhost:5000](http://localhost:5000/) | *Ostalaria* | Web / .NET bertsioa |
-| **REST API nagusia** | [http://localhost:5050](http://localhost:5050/) | `5000` (`:5051` VBox) | ASP.NET Core (.NET 10) · Swagger `/swagger` |
-| **Web publikoa** | [http://localhost:8085](http://localhost:8085/) | `80` (`:8088` VBox) | PHP 8.2 / Apache |
-| **Odoo 17 ERP** | [http://localhost:8070](http://localhost:8070/) | `8069` | HR ERP &amp; Web ataria |
-| **KDS Web (TV)** | [http://localhost:8086](http://localhost:8086/) | `80` | Sukaldeko pantaila |
-| **Barne TCP Txata** | `localhost:5555` | `5555` | C# `TxatZerb` socket zerbitzaria |
-| **phpMyAdmin** | [http://localhost:8081](http://localhost:8081/) | `80` | MySQL 8.4 administrazioa |
-| **Adminer** | [http://localhost:8082](http://localhost:8082/) | `8080` | PostgreSQL 15 administrazioa |
-| **MySQL / PostgreSQL** | `localhost:3308` · `localhost:5432` | `3306` · `5432` | Datu-baseen atakak |
+| Zerbitzua                      | Helbidea (Lokala)                               |  Ataka (Docker / VM)  | Oharrak                                     |
+| :----------------------------- | :---------------------------------------------- | :-------------------: | :------------------------------------------ |
+| **IT Kontrol Zentrala (Rust)** | [http://localhost:5001](http://localhost:5001/) |      _Ostalaria_      | `Admin_IT_Zentrala.exe`                     |
+| **IT Kontrol Zentrala (.NET)** | [http://localhost:5000](http://localhost:5000/) |      _Ostalaria_      | Web / .NET bertsioa                         |
+| **REST API nagusia**           | [http://localhost:5050](http://localhost:5050/) | `5000` (`:5051` VBox) | ASP.NET Core (.NET 10) · Swagger `/swagger` |
+| **Web publikoa**               | [http://localhost:8085](http://localhost:8085/) |  `80` (`:8088` VBox)  | PHP 8.2 / Apache                            |
+| **Odoo 17 ERP**                | [http://localhost:8070](http://localhost:8070/) |        `8069`         | HR ERP &amp; Web ataria                     |
+| **KDS Web (TV)**               | [http://localhost:8086](http://localhost:8086/) |         `80`          | Sukaldeko pantaila                          |
+| **Barne TCP Txata**            | `localhost:5555`                                |        `5555`         | C# `TxatZerb` socket zerbitzaria            |
+| **phpMyAdmin**                 | [http://localhost:8081](http://localhost:8081/) |         `80`          | MySQL 8.4 administrazioa                    |
+| **Adminer**                    | [http://localhost:8082](http://localhost:8082/) |        `8080`         | PostgreSQL 15 administrazioa                |
+| **MySQL / PostgreSQL**         | `localhost:3308` · `localhost:5432`             |    `3306` · `5432`    | Datu-baseen atakak                          |
 
 > [!TIP]
 > `5001` (Rust) eta `5000` (.NET) atakak ostalarian **IT Kontrol Zentralarenak** dira; REST APIarena `5050` (edo `5051` VirtualBox NAT bidez). Android emuladoreetan `10.0.2.2:5050` (edo `:5051`) erabili behar da.
@@ -270,15 +240,15 @@ Erroko [`Admin_IT_Zentrala.exe`](Admin_IT_Zentrala.exe) abiarazle natiboak (`egu
 
 ## Biltegiaren Egitura
 
-| Karpeta | Edukia |
-| :--- | :--- |
-| [`01_aplikazioak/`](01_aplikazioak/) | Bezero, langile, sukalde, barra, biltegi, API, barne-txat eta administrazio aplikazioak |
-| [`02_azpiegitura_birtuala/`](02_azpiegitura_birtuala/) | Docker fitxategiak, sare-profilak eta makina birtualen konfigurazioa |
-| [`03_laborategi_fisikoa/`](03_laborategi_fisikoa/) | Hardware inbentarioa, kableatua, Cisco Packet Tracer eta sare fisikoa |
-| [`04_dokumentazioa/`](04_dokumentazioa/) | Espezifikazioak, klase/ER diagramak eta garapen-faseak |
-| [`05_erronka_egin_beharrak/`](05_erronka_egin_beharrak/) | Ikasgaietako erronkak, mugarriak eta entrega indibidualak |
-| [`TxatZerb/`](TxatZerb/) | C# TCP socket barne-txat zerbitzaria (`:5555`) |
-| [`db/`](db/) · [`postman/`](postman/) | MySQL 8.4 eskema/hasierako datuak eta APIa probatzeko Postman bilduma |
+| Karpeta                                                  | Edukia                                                                                  |
+| :------------------------------------------------------- | :-------------------------------------------------------------------------------------- |
+| [`01_aplikazioak/`](01_aplikazioak/)                     | Bezero, langile, sukalde, barra, biltegi, API, barne-txat eta administrazio aplikazioak |
+| [`02_azpiegitura_birtuala/`](02_azpiegitura_birtuala/)   | Docker fitxategiak, sare-profilak eta makina birtualen konfigurazioa                    |
+| [`03_laborategi_fisikoa/`](03_laborategi_fisikoa/)       | Hardware inbentarioa, kableatua, Cisco Packet Tracer eta sare fisikoa                   |
+| [`04_dokumentazioa/`](04_dokumentazioa/)                 | Espezifikazioak, klase/ER diagramak eta garapen-faseak                                  |
+| [`05_erronka_egin_beharrak/`](05_erronka_egin_beharrak/) | Ikasgaietako erronkak, mugarriak eta entrega indibidualak                               |
+| [`TxatZerb/`](TxatZerb/)                                 | C# TCP socket barne-txat zerbitzaria (`:5555`)                                          |
+| [`db/`](db/) · [`postman/`](postman/)                    | MySQL 8.4 eskema/hasierako datuak eta APIa probatzeko Postman bilduma                   |
 
 ---
 
@@ -295,5 +265,5 @@ Erroko [`Admin_IT_Zentrala.exe`](Admin_IT_Zentrala.exe) abiarazle natiboak (`egu
 
 <div align="center">
   <strong>1T Jatetxea</strong> · Goierri Eskola<br>
-  <sub>Erronka integratua · Osteria &amp; Parrilla</sub>
+  <sub>Erronka integratua · Osteria & Parrilla</sub>
 </div>
