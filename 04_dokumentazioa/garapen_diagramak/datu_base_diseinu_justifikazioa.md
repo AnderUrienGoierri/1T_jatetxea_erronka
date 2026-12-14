@@ -11,7 +11,9 @@ Dokumentu honek **1T Jatetxea** proiektuko datu-basearen (`jatetxea_db`) diseinu
 | `langile_bajak`, `langile_kontratuak` eta `langile_fitxaketak` ER diagramatik ezkutatzea | **Onartua (diagramatik kenduta)** | Odoo ERP-k kudeatzen ditu (`odoo_employee_id` bidez lotuta); gure aplikazioek ez dituzte zuzenean kontsultatzen. |
 | `bezeroak` taula ezabatzea (bezeroen login-ik ez dagoelako) | **Mantentzea gomendatzen da** | Ez da autentifikazio-taula bat, `erreserbak`, `iritziak` eta `fakturak` normalizatzeko (3NF) kontaktu-taula baizik. |
 | `ordainketak` eta `fakturak` taulak bateratzea | **Bereizita mantentzea gomendatzen da** | `fakturak`-ek hornitzaileen erosketa-fakturak eta stocka ere kudeatzen ditu; batzeak NULL-ez betetako 35+ zutabeko taula desnormalizatua sortuko luke. |
-| `fakturak` eta `bezeroak` lerrokatzea (`bezeroa_id` + `nif`, `helbidea`) | **Aplikatua (SQL + API + DBak)** | `fakturak` taulako `bezero_nif`, `bezero_izena` eta `bezero_helbidea` testu-zutabe errepikatuak kendu dira, eta `bezeroa_id` FK bidez lotu da `bezeroak` taularekin. |
+| `fakturak` eta `bezeroak` lerrokatzea (`bezeroa_id` + `nif`, `helbidea`) | **Aplikatua (SQL + API + DBak + ER)** | `fakturak` taulako `bezero_nif`, `bezero_izena` eta `bezero_helbidea` testu-zutabe errepikatuak kendu dira, eta `bezeroa_id` FK bidez lotu da `bezeroak` taularekin. |
+| Iritzien egiaztapena tiket-kode bidez (`iritziak.tiket_zenbakia`) | **Aplikatua (SQL + API + Web + Flutter + DBak + ER)** | Login-ik jarri gabe spam eta iritzi faltsuak saihesteko, ordaindutako tiket baliodun batek (`ordainketak.tiket_zenbakia`) behin bakarrik utzi dezake iritzia. |
+| DBA kalitate-hobekuntzak (osotasuna + errendimendua) | **Aplikatua (SQL + DB fisikoa + DB birtuala)** | `erreserbak.slot_aktiboa` UNIQUE hobetua, `fk_ordainketak_langileak` FK, finantza `CHECK`ak eta 3 errendimendu-indize berri. |
 
 ---
 
@@ -67,3 +69,26 @@ Desadostasun hori konpondu eta normalizazioa indartzeko, honako aldaketa hauek a
 1. **`bezeroak` taulan gehituta:** `nif VARCHAR(20) NULL` eta `helbidea VARCHAR(200) NULL`.
 2. **`fakturak` taulan aldatuta:** `bezero_nif`, `bezero_izena` eta `bezero_helbidea` kendu, eta `bezeroa_id INT NULL` gehitu (`fk_faktura_bezeroa` gako arrotzarekin `bezeroak(id)` taulara, `ON DELETE SET NULL ON UPDATE CASCADE`).
 3. **REST APIaren bateragarritasuna:** `FakturaMap` eta `FakturaRepository` eguneratu dira `bezeroa_id` erabiltzeko, eta `FakturaDTO`-k bezeroaren izena/NIF/helbidea harremanetik ebazten ditu, bezero-aplikazioekin bateragarritasun osoa mantenduz.
+
+---
+
+## 4. Tiket-Kode Bidezko Iritzien Egiaztapena (Login-ik Gabe)
+
+Bezeroei login derrigorrezkoa ezarri gabe (jatetxeko erabiltzaile-esperientzia ez zailtzeko) baina iritzi faltsuak eta spam-a guztiz kontrolatzeko, **ordainagiriaren tiket-kode bidezko egiaztapena** inplementatu da:
+
+1. **Datu-basea (`iritziak`):** `tiket_zenbakia VARCHAR(50) NULL UNIQUE` zutabea eta `fk_iritziak_tiketa` gako arrotza (`REFERENCES ordainketak(tiket_zenbakia)`) gehitu dira.
+2. **Negozio-logika (REST API):** `POST /api/v1/iritziak` egitean, APIak egiaztatzen du `tiketZenbakia` benetan ordaindutako ordainketa bati dagokiola (`ordainketak.egoera = 'Arrakastatsua'`) eta oraindik erabili gabe dagoela (`409 Conflict` berriz saiatuz gero).
+3. **Bezero-aplikazioak:** Web PHP eta Flutter aplikazioetan `Tiket-kodea (*)` eremua eta `✓ Egiaztatua` bereizgarria gehitu dira.
+4. **Bezero arruntak (*walk-in*):** Eskaera edo faktura sinplifikatu batean bezeroak ez baditu datuak eman, `bezeroa_id` **`NULL`** uzten da (ez da bezero faltsurik sortzen `bezeroak` taulan).
+
+---
+
+## 5. DBA Kalitate- eta Errendimendu-Hobekuntzak
+
+Datu-basearen auditoria teknikoaren ondoren, ondorengo hobekuntzak aplikatu dira `db/01_egitura_schema.sql`-en eta zerbitzari fisiko zein birtualeko MySQL 8.4 instantzietan:
+
+1. **Erreserba ezeztatuek mahaia ez blokeatzea (`erreserbak`):** `slot_aktiboa` zutabe birtuala (`GENERATED ALWAYS AS (IF(ezabatua = 0 AND egoera <> 'Ezeztatua', 1, NULL)) VIRTUAL`) gehitu da `uq_erreserba_mahaia_data_txanda (mahaia_id, data, txanda, slot_aktiboa)` murrizketan. Horrela, erreserba bat ezeztatzean mahaia libre geratzen da berriro erreserbatzeko.
+2. **Erreferentzia-osotasun osoa (`ordainketak`):** `fk_ordainketak_langileak` gako arrotza (`langilea_id -> langileak(id)`) eta `idx_ordainketa_langilea` indizea gehitu dira.
+3. **Finantza-balidazioak (`CHECK`):** `fakturak` taulan (`oinarri_zergagarria >= 0`, `bez_ehunekoa BETWEEN 0 AND 100`, `bez_zenbatekoa >= 0`, `guztira >= 0`) eta `ordainketak` taulan (`jasotakoa >= zenbatekoa`, `itzulitakoa >= 0`).
+4. **Errendimendu-indizeak:** `bezeroak(nif)` (fakturen bilaketetarako), `eskaera_lerroak(egoera)` (sukaldeko KDS pantailarako) eta `stock_mugimenduak(lehengaia_id, data)` (auditoria historikorako).
+

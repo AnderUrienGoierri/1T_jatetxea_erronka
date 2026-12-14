@@ -1144,6 +1144,30 @@
         <mxCell id="attr_bez_helbidea" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.5;fontColor=#000000;fontSize=11;fontFamily=Helvetica;" value="helbidea" vertex="1">
           <mxGeometry height="34" width="92" x="2505" y="505" as="geometry" />
         </mxCell>
+        <mxCell id="edge_attr_iritzi_tiket" value="" style="endArrow=none;html=1;rounded=0;strokeColor=#000000;strokeWidth=1.3;" edge="1" parent="1" source="ent_iritziak" target="attr_iritzi_tiket">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="attr_iritzi_tiket" value="&lt;i&gt;tiket_zenbakia (FK)&lt;/i&gt;" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.5;dashed=1;dashPattern=6 3;fontColor=#000000;fontSize=11;fontFamily=Helvetica;" vertex="1" parent="1">
+          <mxGeometry x="1855" y="525" width="140" height="34" as="geometry" />
+        </mxCell>
+        <mxCell id="edge_rel_ord_iritzi_1" value="(0,1)" style="endArrow=none;html=1;rounded=0;strokeColor=#000000;strokeWidth=3.5;fontColor=#000000;fontSize=13;fontStyle=1;fontFamily=Helvetica;labelBackgroundColor=#FFFFFF;labelBorderColor=none;" edge="1" parent="1" source="ent_ordainketak" target="rel_ord_iritzi">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge_rel_ord_iritzi_2" value="(0,1)" style="endArrow=none;html=1;rounded=0;strokeColor=#000000;strokeWidth=3.5;fontColor=#000000;fontSize=13;fontStyle=1;fontFamily=Helvetica;labelBackgroundColor=#FFFFFF;labelBorderColor=none;" edge="1" parent="1" source="rel_ord_iritzi" target="ent_iritziak">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="rel_ord_iritzi" value="EGIAZTATU" style="rhombus;whiteSpace=wrap;html=1;fillColor=#DDF7E3;gradientColor=#2D9D5B;gradientDirection=radial;strokeColor=#000000;strokeWidth=3;fontColor=#000000;fontSize=12;fontStyle=1;fontFamily=Georgia;" vertex="1" parent="1">
+          <mxGeometry x="1730" y="1660" width="130" height="66" as="geometry" />
+        </mxCell>
+        <mxCell id="edge_rel_bez_fakt_1" value="(0,n)" style="endArrow=none;html=1;rounded=0;strokeColor=#000000;strokeWidth=3.5;fontColor=#000000;fontSize=13;fontStyle=1;fontFamily=Helvetica;labelBackgroundColor=#FFFFFF;labelBorderColor=none;" edge="1" parent="1" source="ent_bezeroak" target="rel_bez_fakt">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge_rel_bez_fakt_2" value="(0,1)" style="endArrow=none;html=1;rounded=0;strokeColor=#000000;strokeWidth=3.5;fontColor=#000000;fontSize=13;fontStyle=1;fontFamily=Helvetica;labelBackgroundColor=#FFFFFF;labelBorderColor=none;" edge="1" parent="1" source="rel_bez_fakt" target="ent_fakturak">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="rel_bez_fakt" value="JASO" style="rhombus;whiteSpace=wrap;html=1;fillColor=#DDF7E3;gradientColor=#2D9D5B;gradientDirection=radial;strokeColor=#000000;strokeWidth=3;fontColor=#000000;fontSize=12;fontStyle=1;fontFamily=Georgia;" vertex="1" parent="1">
+          <mxGeometry x="2700" y="1660" width="120" height="66" as="geometry" />
+        </mxCell>
       </root>
     </mxGraphModel>
   </diagram>
