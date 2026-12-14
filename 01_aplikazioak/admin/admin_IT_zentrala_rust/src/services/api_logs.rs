@@ -29,7 +29,7 @@ async fn http_get(host: &str, port: u16, path: &str, timeout_ms: u64) -> Result<
         .map_err(|e| format!("Konexio errorea ({addr}): {e}"))?;
 
     let req = format!(
-        "GET {path} HTTP/1.1\r\nHost: {host}:{port}\r\nUser-Agent: AdminIT-Zentrala-Rust/1.0\r\nAccept: application/json\r\nConnection: close\r\n\r\n"
+        "GET {path} HTTP/1.1\r\nHost: {host}:{port}\r\nUser-Agent: AdminIT-Zentrala-Rust/1.0\r\nX-App-Id: admin_it\r\nX-App-Name: Admin IT Zentrala (Rust)\r\nAccept: application/json\r\nConnection: close\r\n\r\n"
     );
 
     tokio::time::timeout(Duration::from_millis(timeout_ms), stream.write_all(req.as_bytes()))
