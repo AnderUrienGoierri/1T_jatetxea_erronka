@@ -152,17 +152,21 @@ CREATE TABLE langileak (
     INDEX idx_langile_saila (saila)
 ) ENGINE=InnoDB;
 
--- 2.3.1 BARNE TXAT MEZUAK (GERENTE <-> TPV KOMUNIKAZIOA)
+-- 2.3.1 BARNE TXAT MEZUAK (TALDEKOAK ETA PRIBATUAK)
 CREATE TABLE txat_mezuak (
     id INT AUTO_INCREMENT PRIMARY KEY,
     langilea_id INT NOT NULL,
-    gela VARCHAR(40) NOT NULL DEFAULT 'Orokorra',
+    hartzailea_id INT NULL,
+    gela VARCHAR(40) NOT NULL DEFAULT 'OROKORRA',
     testua TEXT NOT NULL,
     sortze_data DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
     CONSTRAINT fk_txat_mezu_langilea FOREIGN KEY (langilea_id)
         REFERENCES langileak(id) ON DELETE RESTRICT ON UPDATE CASCADE,
-    INDEX idx_txat_gela_data (gela, sortze_data)
+    CONSTRAINT fk_txat_mezu_hartzailea FOREIGN KEY (hartzailea_id)
+        REFERENCES langileak(id) ON DELETE RESTRICT ON UPDATE CASCADE,
+    INDEX idx_txat_gela_data (gela, sortze_data),
+    INDEX idx_txat_pribatua (langilea_id, hartzailea_id, sortze_data)
 ) ENGINE=InnoDB;
 
 -- 2.4 LANGILEEN KONTRATUAK (HR)

@@ -15,6 +15,10 @@ public class TxatMezuaMap : ClassMap<TxatMezua>
             .Column("langilea_id")
             .Not.Nullable();
 
+        References(x => x.Hartzailea)
+            .Column("hartzailea_id")
+            .Nullable();
+
         Map(x => x.Gela).Column("gela").Length(40).Not.Nullable();
         Map(x => x.Testua).Column("testua").CustomSqlType("TEXT").Not.Nullable();
         Map(x => x.SortzeData).Column("sortze_data").Not.Nullable();

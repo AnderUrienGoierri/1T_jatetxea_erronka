@@ -139,7 +139,8 @@ public class TxatMezua
 {
     public virtual int Id { get; set; }
     public virtual Langilea Langilea { get; set; } = null!;
-    public virtual string Gela { get; set; } = "Orokorra";
+    public virtual Langilea? Hartzailea { get; set; }
+    public virtual string Gela { get; set; } = "OROKORRA";
     public virtual string Testua { get; set; } = string.Empty;
     public virtual DateTime SortzeData { get; set; } = DateTime.Now;
 }

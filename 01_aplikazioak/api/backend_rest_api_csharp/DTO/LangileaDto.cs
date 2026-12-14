@@ -96,9 +96,11 @@ public class TxatMezuaDto
     public int Id { get; set; }
     public int LangileaId { get; set; }
     public string LangileIzena { get; set; } = string.Empty;
+    public int? HartzaileaId { get; set; }
+    public string? HartzaileIzena { get; set; }
     public string Erabiltzailea { get; set; } = string.Empty;
     public string Rola { get; set; } = string.Empty;
-    public string Gela { get; set; } = "Orokorra";
+    public string Gela { get; set; } = "OROKORRA";
     public string Testua { get; set; } = string.Empty;
     public string SortzeData { get; set; } = string.Empty;
 }
@@ -108,8 +110,10 @@ public class TxatMezuaSortuDto
     [Required]
     public int LangileaId { get; set; }
 
+    public int? HartzaileaId { get; set; }
+
     [StringLength(40)]
-    public string Gela { get; set; } = "Orokorra";
+    public string Gela { get; set; } = "OROKORRA";
 
     [Required]
     [StringLength(1000, MinimumLength = 1)]

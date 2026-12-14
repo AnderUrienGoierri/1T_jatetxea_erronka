@@ -64,13 +64,14 @@ public class TxataController : BaseApiKontroladorea
     }
 
     /// <summary>
-    /// Gela bateko azken txat mezuak itzultzen ditu (langilearen txat-baimena egiaztatuz).
+    /// Gela bateko edo bi langileren arteko azken txat mezuak itzultzen ditu.
     /// </summary>
     [HttpGet("mezuak")]
     public async Task<IActionResult> LortuMezuak(
-        [FromQuery] string gela = "Orokorra",
+        [FromQuery] string gela = "OROKORRA",
         [FromQuery] int limit = 60,
-        [FromQuery] int? langileaId = null)
+        [FromQuery] int? langileaId = null,
+        [FromQuery] int? hartzaileaId = null)
     {
         string gelaGarbia = NormalizatuGela(gela);
         int muga = Math.Clamp(limit, 1, 200);
@@ -86,9 +87,25 @@ public class TxataController : BaseApiKontroladorea
                 return StatusCode(403, new { status = "error", code = 403, message = "Txata desaktibatuta daukazu. Jarri harremanetan kudeatzailearekin." });
         }
 
-        var mezuak = await session.Query<TxatMezua>()
+        IQueryable<TxatMezua> kontsulta = session.Query<TxatMezua>()
             .Fetch(m => m.Langilea)
-            .Where(m => m.Gela == gelaGarbia)
+            .Fetch(m => m.Hartzailea);
+
+        if (hartzaileaId.HasValue && langileaId.HasValue)
+        {
+            int a = langileaId.Value;
+            int b = hartzaileaId.Value;
+            kontsulta = kontsulta.Where(m =>
+                m.Hartzailea != null &&
+                ((m.Langilea.Id == a && m.Hartzailea.Id == b) ||
+                 (m.Langilea.Id == b && m.Hartzailea.Id == a)));
+        }
+        else
+        {
+            kontsulta = kontsulta.Where(m => m.Hartzailea == null && m.Gela == gelaGarbia);
+        }
+
+        var mezuak = await kontsulta
             .OrderByDescending(m => m.Id)
             .Take(muga)
             .ToListAsync();
@@ -100,7 +117,7 @@ public class TxataController : BaseApiKontroladorea
     }
 
     /// <summary>
-    /// Txat mezu berria gordetzen du (soilik langilea aktibo eta txataAktibo == true bada).
+    /// Txat mezu berria gordetzen du (taldekoa hartzaileaId == null bada, pribatua bestela).
     /// </summary>
     [HttpPost("mezuak")]
     public async Task<IActionResult> BidaliMezua([FromBody] TxatMezuaSortuDto dto)
@@ -108,7 +125,7 @@ public class TxataController : BaseApiKontroladorea
         if (!ModelState.IsValid || string.IsNullOrWhiteSpace(dto.Testua))
             return BadRequestError("Mezuaren testua eta langilea beharrezkoak dira.");
 
-        string gelaGarbia = NormalizatuGela(dto.Gela);
+        string gelaGarbia = dto.HartzaileaId.HasValue ? "PRIBATUA" : NormalizatuGela(dto.Gela);
         string testuGarbia = dto.Testua.Trim();
 
         using var session = IrekiSaioa();
@@ -127,9 +144,26 @@ public class TxataController : BaseApiKontroladorea
             return StatusCode(403, new { status = "error", code = 403, message = "Txata desaktibatuta daukazu. Kudeatzaileak aktibatu behar dizu." });
         }
 
+        Langilea? hartzailea = null;
+        if (dto.HartzaileaId.HasValue)
+        {
+            if (dto.HartzaileaId.Value == dto.LangileaId)
+            {
+                await RollbackSeguruaAsync(tx);
+                return BadRequestError("Ezin diozu mezu pribaturik bidali zure buruari.");
+            }
+            hartzailea = await session.GetAsync<Langilea>(dto.HartzaileaId.Value);
+            if (hartzailea == null || hartzailea.Ezabatua || !hartzailea.Aktibo)
+            {
+                await RollbackSeguruaAsync(tx);
+                return NotFoundError($"Ez da aurkitu {dto.HartzaileaId.Value} ID-a duen hartzailerik.");
+            }
+        }
+
         var mezua = new TxatMezua
         {
             Langilea = langilea,
+            Hartzailea = hartzailea,
             Gela = gelaGarbia,
             Testua = testuGarbia,
             SortzeData = DateTime.Now
@@ -153,6 +187,12 @@ public class TxataController : BaseApiKontroladorea
         LangileIzena = string.IsNullOrWhiteSpace(m.Langilea.Abizena)
             ? m.Langilea.Izena
             : $"{m.Langilea.Izena} {m.Langilea.Abizena}".Trim(),
+        HartzaileaId = m.Hartzailea?.Id,
+        HartzaileIzena = m.Hartzailea == null
+            ? null
+            : (string.IsNullOrWhiteSpace(m.Hartzailea.Abizena)
+                ? m.Hartzailea.Izena
+                : $"{m.Hartzailea.Izena} {m.Hartzailea.Abizena}".Trim()),
         Erabiltzailea = m.Langilea.Erabiltzailea,
         Rola = m.Langilea.Rola,
         Gela = m.Gela,

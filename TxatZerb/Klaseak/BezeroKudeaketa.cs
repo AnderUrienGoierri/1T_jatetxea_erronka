@@ -147,7 +147,7 @@ namespace _2MG3_1Erronka_TxatZerbitzaria.Klaseak
                     : "";
 
                 Console.WriteLine(
-                    "Saioa hasita: " + izena
+                    "Txat apliakzioan saioa hasita: " + izena
                     + (bezeroa.Rola.Length > 0
                         ? " (rola: " + bezeroa.Rola + ")"
                         : ""));
