@@ -127,7 +127,9 @@ CREATE TABLE bezeroak (
     emaila VARCHAR(120) NOT NULL UNIQUE,
     ezabatua TINYINT(1) NOT NULL DEFAULT 0,
     ezabatze_data DATETIME NULL,
-    sortze_data DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+    sortze_data DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    INDEX idx_bezero_nif (nif)
 ) ENGINE=InnoDB;
 
 -- 2.3 LANGILEAK (BCrypt pasahitzekin eta Odoo HR loturarekin)
@@ -243,9 +245,10 @@ CREATE TABLE erreserbak (
     ezabatua TINYINT(1) NOT NULL DEFAULT 0,
     ezabatze_data DATETIME NULL,
     sortze_data DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    slot_aktiboa TINYINT(1) GENERATED ALWAYS AS (IF(ezabatua = 0 AND egoera <> 'Ezeztatua', 1, NULL)) VIRTUAL,
 
     CONSTRAINT chk_erreserba_pertsona_kopurua CHECK (pertsona_kopurua > 0),
-    CONSTRAINT uq_erreserba_mahaia_data_txanda UNIQUE (mahaia_id, data, txanda),
+    CONSTRAINT uq_erreserba_mahaia_data_txanda UNIQUE (mahaia_id, data, txanda, slot_aktiboa),
     CONSTRAINT fk_erreserbak_bezeroak FOREIGN KEY (bezeroa_id)
         REFERENCES bezeroak(id) ON DELETE RESTRICT ON UPDATE CASCADE,
     CONSTRAINT fk_erreserbak_mahaiak FOREIGN KEY (mahaia_id)
@@ -287,7 +290,8 @@ CREATE TABLE eskaera_lerroak (
     CONSTRAINT fk_lerroak_eskaerak FOREIGN KEY (eskaera_id)
         REFERENCES eskaerak(id) ON DELETE RESTRICT ON UPDATE CASCADE,
     CONSTRAINT fk_lerroak_platerak FOREIGN KEY (platera_id)
-        REFERENCES platerak(id) ON DELETE RESTRICT ON UPDATE CASCADE
+        REFERENCES platerak(id) ON DELETE RESTRICT ON UPDATE CASCADE,
+    INDEX idx_eskaera_lerro_egoera (egoera)
 ) ENGINE=InnoDB;
 
 -- 3.4 STOCK MUGIMENDUAK (AUDITORIA ETA TRAZABILITATEA)
@@ -307,7 +311,8 @@ CREATE TABLE stock_mugimenduak (
         REFERENCES lehengaiak(id) ON DELETE RESTRICT ON UPDATE CASCADE,
     CONSTRAINT fk_mugimendu_eskaera FOREIGN KEY (eskaera_id)
         REFERENCES eskaerak(id) ON DELETE RESTRICT ON UPDATE CASCADE,
-    INDEX idx_mugimendu_faktura (faktura_id)
+    INDEX idx_mugimendu_faktura (faktura_id),
+    INDEX idx_mugimendu_lehengaia_data (lehengaia_id, data)
 ) ENGINE=InnoDB;
 
 -- 3.5 IRITZIAK (BEZEROEN BALORAZIOAK, 0-5 IZAR — TIKET BIDEZ EGIAZTATUA)
@@ -352,9 +357,14 @@ CREATE TABLE ordainketak (
     data DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
     CONSTRAINT chk_ordainketa_zenbatekoa CHECK (zenbatekoa > 0),
+    CONSTRAINT chk_ordainketa_jasotakoa CHECK (jasotakoa IS NULL OR jasotakoa >= zenbatekoa),
+    CONSTRAINT chk_ordainketa_itzulitakoa CHECK (itzulitakoa IS NULL OR itzulitakoa >= 0),
     CONSTRAINT fk_ordainketak_eskaerak FOREIGN KEY (eskaera_id)
         REFERENCES eskaerak(id) ON DELETE RESTRICT ON UPDATE CASCADE,
+    CONSTRAINT fk_ordainketak_langileak FOREIGN KEY (langilea_id)
+        REFERENCES langileak(id) ON DELETE SET NULL ON UPDATE CASCADE,
     INDEX idx_ordainketa_eskaera (eskaera_id),
+    INDEX idx_ordainketa_langilea (langilea_id),
     INDEX idx_ordainketa_tiket (tiket_zenbakia)
 ) ENGINE=InnoDB;
 
@@ -383,6 +393,10 @@ CREATE TABLE fakturak (
     ezabatze_data DATETIME NULL,
     sortze_data DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
+    CONSTRAINT chk_faktura_oinarria CHECK (oinarri_zergagarria >= 0),
+    CONSTRAINT chk_faktura_bez_ehunekoa CHECK (bez_ehunekoa >= 0 AND bez_ehunekoa <= 100),
+    CONSTRAINT chk_faktura_bez_zenbatekoa CHECK (bez_zenbatekoa >= 0),
+    CONSTRAINT chk_faktura_guztira CHECK (guztira >= 0),
     CONSTRAINT fk_faktura_eskaera FOREIGN KEY (eskaera_id)
         REFERENCES eskaerak(id) ON DELETE SET NULL ON UPDATE CASCADE,
     CONSTRAINT fk_faktura_hornitzailea FOREIGN KEY (hornitzailea_id)
