@@ -43,6 +43,7 @@ public class ApiService : IApiService
 
     public void EzarriUnekoLangilea(string? izena, string? erabiltzailea, string? rola)
     {
+        TpvLogger.EzarriLangilea(izena);
         _http.DefaultRequestHeaders.Remove("X-Langilea");
         _http.DefaultRequestHeaders.Remove("X-Erabiltzailea");
         _http.DefaultRequestHeaders.Remove("X-Rola");
@@ -199,6 +200,7 @@ public class ApiService : IApiService
             
             if (!response.IsSuccessStatusCode)
             {
+                TpvLogger.Errorea("LOGIN", $"Erabiltzailea={erabiltzailea} Status={(int)response.StatusCode}");
                 try
                 {
                     var apiErr = await response.Content.ReadFromJsonAsync<ApiResponse<object>>(JsonOptions);
@@ -216,6 +218,7 @@ public class ApiService : IApiService
             if (apiRes?.Data != null && apiRes.Data.Arrakasta && apiRes.Data.Langilea != null)
             {
                 UnekoPina = pasahitza;
+                TpvLogger.Info("LOGIN", $"Saioa hasita: {apiRes.Data.Langilea.Izena} ({apiRes.Data.Langilea.Rola})");
                 return (true, apiRes.Data.Mezua, apiRes.Data.Langilea);
             }
 
@@ -280,6 +283,7 @@ public class ApiService : IApiService
             }
 
             var apiRes = await response.Content.ReadFromJsonAsync<ApiResponse<object>>(JsonOptions);
+            TpvLogger.Info("MAHAIA_EGOERA", $"MahaiaId={mahaiaId} Egoera={egoera}");
             return (true, apiRes?.Message ?? "Mahaiaren egoera eguneratu da.");
         }
         catch (Exception ex)
@@ -314,6 +318,7 @@ public class ApiService : IApiService
             }
 
             var apiRes = await response.Content.ReadFromJsonAsync<ApiResponse<object>>(JsonOptions);
+            TpvLogger.Info("ESKAERA_LERROA_EZABATU", $"LerroId={lerroId}");
             return (true, apiRes?.Message ?? "Platera eskaritik ezabatu da.");
         }
         catch (Exception ex)
@@ -348,6 +353,7 @@ public class ApiService : IApiService
             }
 
             var apiRes = await response.Content.ReadFromJsonAsync<ApiResponse<object>>(JsonOptions);
+            TpvLogger.Info("ESKAERA_EZABATU", $"EskaeraId={eskaeraId}");
             return (true, apiRes?.Message ?? "Eskaera arrakastaz ezabatu da.");
         }
         catch (Exception ex)
@@ -447,6 +453,7 @@ public class ApiService : IApiService
             var res = await _http.PostAsync($"eskaerak/{eskaeraId}/sukaldera", null);
             if (res.IsSuccessStatusCode)
             {
+                TpvLogger.Info("SUKALDERA_BIDALI", $"EskaeraId={eskaeraId}");
                 return (true, "Platerak sukaldera bidali dira eta martxan daude.");
             }
 
@@ -521,6 +528,7 @@ public class ApiService : IApiService
             }
 
             var apiRes = await response.Content.ReadFromJsonAsync<ApiResponse<EskaeraDto>>(JsonOptions);
+            TpvLogger.Info("ESKAERA_SORTU", $"MahaiaId={mahaiaId} EskaeraId={apiRes?.Data?.Id} Pertsonak={pertsonaKopurua}");
             return (true, apiRes?.Message ?? "Eskaera ireki da.", apiRes?.Data);
         }
         catch (Exception ex)
@@ -542,9 +550,11 @@ public class ApiService : IApiService
             if (!response.IsSuccessStatusCode)
             {
                 var err = await response.Content.ReadAsStringAsync();
+                TpvLogger.Errorea("PLATERA_GEHITU", $"EskaeraId={eskaeraId} PlateraId={plateraId} Kantitatea={kantitatea} -> {err}");
                 return (false, $"Errorea platera gehitzean: {err}");
             }
 
+            TpvLogger.Info("PLATERA_GEHITU", $"EskaeraId={eskaeraId} PlateraId={plateraId} Kantitatea={kantitatea}");
             return (true, "Platera ondo gehitu da.");
         }
         catch (Exception ex)
@@ -596,6 +606,7 @@ public class ApiService : IApiService
             }
 
             var apiRes = await response.Content.ReadFromJsonAsync<ApiResponse<OrdainketaErantzunaDto>>(JsonOptions);
+            TpvLogger.Info("ORDAINKETA", $"EskaeraId={dto.EskaeraId} Mota={dto.Mota} Tiketa={apiRes?.Data?.TiketZenbakia} Zenbatekoa={apiRes?.Data?.Zenbatekoa:F2}");
             return (true, apiRes?.Message ?? "Ordainketa arrakastaz burutu da.", apiRes?.Data);
         }
         catch (Exception ex)
@@ -649,6 +660,7 @@ public class ApiService : IApiService
             }
 
             var apiRes = await response.Content.ReadFromJsonAsync<ApiResponse<ErreserbaDto>>(JsonOptions);
+            TpvLogger.Info("ERRESERBA_SORTU", $"ErreserbaId={apiRes?.Data?.Id} Bezeroa={dto.BezeroIzena} Pertsonak={dto.PertsonaKopurua}");
             return (true, apiRes?.Message ?? "Erreserba arrakastaz gorde da.", apiRes?.Data);
         }
         catch (Exception ex)
@@ -670,6 +682,7 @@ public class ApiService : IApiService
                 var raw = await response.Content.ReadAsStringAsync();
                 return (false, !string.IsNullOrWhiteSpace(raw) ? raw : "Ezin izan da erreserba ezeztatu.");
             }
+            TpvLogger.Info("ERRESERBA_EZEZTATU", $"ErreserbaId={id}");
             return (true, "Erreserba ezeztatu da.");
         }
         catch (Exception ex)
@@ -750,6 +763,7 @@ public class ApiService : IApiService
                 catch { }
                 return (false, "Ezin izan da mezua bidali.");
             }
+            TpvLogger.Info("TXAT_BIDALI", $"LangileaId={langileaId} Gela={gela}");
             return (true, "Mezua bidali da.");
         }
         catch (Exception ex)

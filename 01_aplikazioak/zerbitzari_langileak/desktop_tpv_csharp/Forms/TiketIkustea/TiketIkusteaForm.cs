@@ -76,6 +76,7 @@ public partial class TiketIkusteaForm : BaseTpvForm
             if (sfd.ShowDialog() == DialogResult.OK)
             {
                 File.WriteAllText(sfd.FileName, _ordainketa.TiketTestua);
+                Services.TpvLogger.Info("TIKET_GORDE", $"Tiketa={_ordainketa.TiketZenbakia} Fitxategia={sfd.FileName}");
                 MessageBox.Show(
                     $"Tiket fiskala arrakastaz gorde da:\n{sfd.FileName}",
                     "Tiketa Gordeta",
@@ -91,6 +92,7 @@ public partial class TiketIkusteaForm : BaseTpvForm
 
     private void InprimatuSimulazioa(object? sender, EventArgs e)
     {
+        Services.TpvLogger.Info("TIKET_INPRIMATU", $"Tiketa={_ordainketa.TiketZenbakia} Kodea={_ordainketa.OperazioKodea} Zenbatekoa={_ordainketa.Zenbatekoa:F2}");
         // ESC/POS termiko inprimagailura bidalitako agindua simulatu
         MessageBox.Show(
             $"Tiketa arrakastaz bidali da 80mm-ko ESC/POS inprimagailura (Portua: USB-PRN01):\n\n" +
