@@ -2,6 +2,7 @@ using System.Drawing.Drawing2D;
 using System.Net.Sockets;
 using System.Text;
 using System.Text.Json;
+using Jatetxea.Desktop.Controls;
 using Jatetxea.Desktop.Models;
 using Jatetxea.Desktop.Services;
 using Jatetxea.Desktop.UI;
@@ -31,6 +32,7 @@ public sealed class TxataForm : BaseTpvForm
 
     private readonly TxatPresentziaZerbitzua _presentzia;
     private readonly bool _ownsPresentzia;
+    private readonly TpvEgoeraBarraControl _egoeraBarra;
 
     private bool _txataBaimenduta;
     private string _unekoGela = "OROKORRA";
@@ -210,8 +212,12 @@ public sealed class TxataForm : BaseTpvForm
         tblBottom.Controls.Add(_lblInfo, 0, 1);
         _pnlBottom.Controls.Add(tblBottom);
 
+        _egoeraBarra = new TpvEgoeraBarraControl();
+        _egoeraBarra.EguneratuEgoera(_langilea.Izena, _langilea.Rola, _api.BaseUrl, "TCP :5555");
+
         Controls.Add(_pnlCenter);
         Controls.Add(_pnlBottom);
+        Controls.Add(_egoeraBarra);
         Controls.Add(_pnlTop);
 
         AplikatuGaiKomuna();

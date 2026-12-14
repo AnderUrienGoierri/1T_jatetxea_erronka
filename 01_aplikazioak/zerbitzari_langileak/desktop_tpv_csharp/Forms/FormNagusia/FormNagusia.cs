@@ -1,3 +1,4 @@
+using Jatetxea.Desktop.Controls;
 using Jatetxea.Desktop.Models;
 using Jatetxea.Desktop.Services;
 using Jatetxea.Desktop.UI;
@@ -14,6 +15,7 @@ public partial class FormNagusia : BaseTpvForm
     private readonly LangileaDto _langilea;
     private readonly ApiService _api;
     private readonly TxatPresentziaZerbitzua _txatPresentzia;
+    private readonly TpvEgoeraBarraControl _egoeraBarra;
 
     private MahaiakForm? _mahaiakView;
     private ErreserbakForm? _erreserbakView;
@@ -37,8 +39,10 @@ public partial class FormNagusia : BaseTpvForm
         menuStrip.BackColor = Theme.MarbleWhite;
         menuStrip.ForeColor = Theme.EspressoInk;
         menuStrip.Font = Theme.BodyFont(9.5f, bold: false);
-        statusStrip.BackColor = Theme.MarbleWhite;
-        statusStrip.ForeColor = Theme.WarmSlate;
+        statusStrip.Visible = false;
+        _egoeraBarra = new TpvEgoeraBarraControl();
+        _egoeraBarra.EguneratuEgoera(_langilea.Izena, _langilea.Rola, _api.BaseUrl);
+        Controls.Add(_egoeraBarra);
         pnlEdukia.BackColor = Theme.WarmLinen;
         pnlEdukia.BringToFront();
 
