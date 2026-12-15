@@ -335,57 +335,37 @@ CREATE TABLE iritziak (
 ) ENGINE=InnoDB;
 
 -- =====================================================================
--- 4. FINANTZAK: ORDAINKETAK (TPV TIKETAK) ETA FAKTURAK
+-- 4. FINANTZAK: FAKTURAK (SALMENTA / TPV TIKETAK ETA HORNITZAILEEN EROSKETAK)
 -- =====================================================================
 
--- 4.1 ORDAINKETAK ETA TIKET FISKALAK (PCI-DSS maskaratua + token zifratua)
-CREATE TABLE ordainketak (
-    id INT AUTO_INCREMENT PRIMARY KEY,
-    eskaera_id INT NOT NULL,
-    tiket_zenbakia VARCHAR(50) NOT NULL UNIQUE,
-    mota ENUM('Eskudirua', 'Txartela', 'Bizum', 'GooglePay', 'ApplePay') NOT NULL,
-    zenbatekoa DECIMAL(8,2) NOT NULL,
-    jasotakoa DECIMAL(8,2) NULL,
-    itzulitakoa DECIMAL(8,2) NULL,
-    txartel_maskaratua VARCHAR(30) NULL,
-    txartel_marka VARCHAR(30) NULL,
-    operazio_kodea VARCHAR(60) NOT NULL,
-    token_zifratua VARCHAR(120) NULL,
-    egoera ENUM('Arrakastatsua', 'Ezeztatua', 'Itzulita') NOT NULL DEFAULT 'Arrakastatsua',
-    langilea_id INT NULL,
-    tiket_testua MEDIUMTEXT NULL,
-    data DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-
-    CONSTRAINT chk_ordainketa_zenbatekoa CHECK (zenbatekoa > 0),
-    CONSTRAINT chk_ordainketa_jasotakoa CHECK (jasotakoa IS NULL OR jasotakoa >= zenbatekoa),
-    CONSTRAINT chk_ordainketa_itzulitakoa CHECK (itzulitakoa IS NULL OR itzulitakoa >= 0),
-    CONSTRAINT fk_ordainketak_eskaerak FOREIGN KEY (eskaera_id)
-        REFERENCES eskaerak(id) ON DELETE RESTRICT ON UPDATE CASCADE,
-    CONSTRAINT fk_ordainketak_langileak FOREIGN KEY (langilea_id)
-        REFERENCES langileak(id) ON DELETE SET NULL ON UPDATE CASCADE,
-    INDEX idx_ordainketa_eskaera (eskaera_id),
-    INDEX idx_ordainketa_langilea (langilea_id),
-    INDEX idx_ordainketa_tiket (tiket_zenbakia)
-) ENGINE=InnoDB;
-
--- 4.2 FAKTURAK (SALMENTA ETA HORNITZAILEEN EROSKETA / GASTU FAKTURAK)
+-- 4.1 FAKTURAK (IGORLEA / HARTZAILEA + TPV TIKET FISKALAK ETA HORNITZAILEEN EROSKETAK)
 CREATE TABLE fakturak (
     id INT AUTO_INCREMENT PRIMARY KEY,
     eskaera_id INT NULL,
     hornitzailea_id INT NULL,
     bezeroa_id INT NULL,
+    langilea_id INT NULL,
     faktura_zenbakia VARCHAR(50) NOT NULL UNIQUE,
+    tiket_zenbakia VARCHAR(50) NULL UNIQUE,
     mota ENUM('Salmenta', 'Erosketa') NOT NULL DEFAULT 'Salmenta',
     azpimota ENUM('Sinplifikatua', 'Osoa') NOT NULL DEFAULT 'Sinplifikatua',
+    igorlea VARCHAR(120) NOT NULL,
+    hartzailea VARCHAR(120) NOT NULL,
     kontzeptua VARCHAR(255) NOT NULL,
-    hornitzailea VARCHAR(120) NULL,
     hornitzaile_cif VARCHAR(20) NULL,
     oinarri_zergagarria DECIMAL(10,2) NOT NULL DEFAULT 0.00,
     bez_ehunekoa DECIMAL(4,2) NOT NULL DEFAULT 10.00,
     bez_zenbatekoa DECIMAL(10,2) NOT NULL DEFAULT 0.00,
     guztira DECIMAL(10,2) NOT NULL DEFAULT 0.00,
     ordainketa_metodoa VARCHAR(50) NOT NULL DEFAULT 'Txartela',
-    egoera ENUM('Ordaindua', 'Zain', 'Ezeztatua') NOT NULL DEFAULT 'Ordaindua',
+    jasotakoa DECIMAL(8,2) NULL,
+    itzulitakoa DECIMAL(8,2) NULL,
+    txartel_maskaratua VARCHAR(30) NULL,
+    txartel_marka VARCHAR(30) NULL,
+    operazio_kodea VARCHAR(60) NULL,
+    token_zifratua VARCHAR(120) NULL,
+    tiket_testua MEDIUMTEXT NULL,
+    egoera ENUM('Ordaindua', 'Zain', 'Ezeztatua', 'Itzulita') NOT NULL DEFAULT 'Ordaindua',
     data DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     epemuga_data DATE NULL,
     oharrak TEXT NULL,
@@ -397,16 +377,23 @@ CREATE TABLE fakturak (
     CONSTRAINT chk_faktura_bez_ehunekoa CHECK (bez_ehunekoa >= 0 AND bez_ehunekoa <= 100),
     CONSTRAINT chk_faktura_bez_zenbatekoa CHECK (bez_zenbatekoa >= 0),
     CONSTRAINT chk_faktura_guztira CHECK (guztira >= 0),
+    CONSTRAINT chk_faktura_jasotakoa CHECK (jasotakoa IS NULL OR jasotakoa >= guztira),
+    CONSTRAINT chk_faktura_itzulitakoa CHECK (itzulitakoa IS NULL OR itzulitakoa >= 0),
     CONSTRAINT fk_faktura_eskaera FOREIGN KEY (eskaera_id)
         REFERENCES eskaerak(id) ON DELETE SET NULL ON UPDATE CASCADE,
     CONSTRAINT fk_faktura_hornitzailea FOREIGN KEY (hornitzailea_id)
         REFERENCES hornitzaileak(id) ON DELETE SET NULL ON UPDATE CASCADE,
     CONSTRAINT fk_faktura_bezeroa FOREIGN KEY (bezeroa_id)
         REFERENCES bezeroak(id) ON DELETE SET NULL ON UPDATE CASCADE,
+    CONSTRAINT fk_faktura_langilea FOREIGN KEY (langilea_id)
+        REFERENCES langileak(id) ON DELETE SET NULL ON UPDATE CASCADE,
     INDEX idx_faktura_mota (mota, egoera, data),
+    INDEX idx_faktura_eskaera (eskaera_id),
     INDEX idx_faktura_hornitzailea (hornitzailea_id),
     INDEX idx_faktura_bezeroa (bezeroa_id),
+    INDEX idx_faktura_langilea (langilea_id),
     INDEX idx_faktura_zenbakia (faktura_zenbakia),
+    INDEX idx_faktura_tiket (tiket_zenbakia),
     INDEX idx_faktura_data (data)
 ) ENGINE=InnoDB;
 
@@ -416,7 +403,7 @@ ALTER TABLE stock_mugimenduak
 
 ALTER TABLE iritziak
     ADD CONSTRAINT fk_iritziak_tiketa FOREIGN KEY (tiket_zenbakia)
-        REFERENCES ordainketak(tiket_zenbakia) ON DELETE SET NULL ON UPDATE CASCADE;
+        REFERENCES fakturak(tiket_zenbakia) ON DELETE SET NULL ON UPDATE CASCADE;
 
 -- =====================================================================
 -- 5. IKUSPEGIAK (VIEWS) — STOCK ETA BALORAZIO KALKULU DINAMIKOAK
