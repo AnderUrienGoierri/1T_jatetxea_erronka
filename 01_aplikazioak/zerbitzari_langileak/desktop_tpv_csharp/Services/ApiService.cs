@@ -595,7 +595,7 @@ public class ApiService : IApiService
     {
         try
         {
-            var response = await _http.PostAsJsonAsync("ordainketak", dto);
+            var response = await _http.PostAsJsonAsync("fakturak/kobratu", dto);
             if (!response.IsSuccessStatusCode)
             {
                 try
