@@ -152,51 +152,41 @@ public class OrdainketakController : BaseApiKontroladorea
                 tokenZifratua: tokenZifratua
             );
 
-            // 7. Gorde ordainketa NHibernate bidez
-            var ordainketa = new Ordainketa
+            // 7. Gorde salmenta-faktura / TPV tiketa fakturak taulan (taula bakarra)
+            var langileaKobratu = dto.LangileaId.HasValue
+                ? await session.GetAsync<Langilea>(dto.LangileaId.Value) ?? langilea
+                : langilea;
+
+            var salmentaFaktura = new Faktura
             {
                 Eskaera = eskaera,
+                Langilea = langileaKobratu,
+                FakturaZenbakia = $"F{orain.Year}-S{dto.EskaeraId:D5}",
                 TiketZenbakia = tiketZenbakia,
-                Mota = motaNormalizatua,
-                Zenbatekoa = ordainduBeharrekoa,
+                Mota = "Salmenta",
+                Azpimota = "Sinplifikatua",
+                Igorlea = "1T Jatetxea S.L.",
+                Hartzailea = "Bezero Arrunta",
+                Kontzeptua = $"Jatetxe zerbitzua - Mahaia {mahaiZenbakia} (Eskaera #{dto.EskaeraId})",
+                OinarriZergagarria = subtotal,
+                BezEhunekoa = 10.00m,
+                BezZenbatekoa = bez,
+                Guztira = ordainduBeharrekoa,
+                OrdainketaMetodoa = motaNormalizatua,
                 Jasotakoa = jasotakoa,
                 Itzulitakoa = itzulitakoa,
                 TxartelMaskaratua = txartelMaskaratua,
                 TxartelMarka = txartelMarka,
                 OperazioKodea = operazioKodea,
                 TokenZifratua = tokenZifratua,
-                Egoera = "Arrakastatsua",
-                LangileaId = langileaId,
                 TiketTestua = tiketTestua,
-                Data = orain
+                Egoera = "Ordaindua",
+                Data = orain,
+                Oharrak = $"TPV tiketa: {tiketZenbakia}",
+                Ezabatua = false,
+                SortzeData = orain
             };
-            await session.SaveAsync(ordainketa);
-
-            // 7.5 Kontabilitatea: Salmenta-faktura sinplifikatua automatikoki sortu (fakturak taulan)
-            bool badagoFaktura = await session.Query<Faktura>()
-                .AnyAsync(f => f.Eskaera != null && f.Eskaera.Id == eskaera.Id && f.Mota == "Salmenta" && !f.Ezabatua);
-            if (!badagoFaktura)
-            {
-                var salmentaFaktura = new Faktura
-                {
-                    Eskaera = eskaera,
-                    FakturaZenbakia = $"F{orain.Year}-S{dto.EskaeraId:D5}",
-                    Mota = "Salmenta",
-                    Azpimota = "Sinplifikatua",
-                    Kontzeptua = $"Jatetxe zerbitzua - Mahaia {mahaiZenbakia} (Eskaera #{dto.EskaeraId})",
-                    OinarriZergagarria = subtotal,
-                    BezEhunekoa = 10.00m,
-                    BezZenbatekoa = bez,
-                    Guztira = ordainduBeharrekoa,
-                    OrdainketaMetodoa = motaNormalizatua,
-                    Egoera = "Ordaindua",
-                    Data = orain,
-                    Oharrak = $"TPV tiketa: {tiketZenbakia}",
-                    Ezabatua = false,
-                    SortzeData = orain
-                };
-                await session.SaveAsync(salmentaFaktura);
-            }
+            await session.SaveAsync(salmentaFaktura);
 
             // 8. Eskaera 'Kobratua' moduan markatu
             eskaera.Egoera = "Kobratua";
@@ -223,7 +213,7 @@ public class OrdainketakController : BaseApiKontroladorea
 
             var erantzuna = new OrdainketaErantzunaDto
             {
-                Id = ordainketa.Id,
+                Id = salmentaFaktura.Id,
                 EskaeraId = dto.EskaeraId,
                 TiketZenbakia = tiketZenbakia,
                 Mota = motaNormalizatua,
@@ -319,8 +309,41 @@ public class OrdainketakController : BaseApiKontroladorea
 
             DateTime orain = DateTime.Now;
             var sortutakoOrdainketak = new List<OrdainketaErantzunaDto>();
+            var langileaKobratu = dto.LangileaId.HasValue
+                ? await session.GetAsync<Langilea>(dto.LangileaId.Value) ?? langilea
+                : langilea;
 
-            // 2. Zati bakoitza balidatu eta ordainketak taulan gorde
+            Bezeroa? fakturaBezeroa = null;
+            if (!string.IsNullOrWhiteSpace(dto.BezeroNif) ||
+                (!string.IsNullOrWhiteSpace(dto.BezeroIzena) && !dto.BezeroIzena.Trim().Equals("Bezero Arrunta", StringComparison.OrdinalIgnoreCase)))
+            {
+                string? nifNorm = string.IsNullOrWhiteSpace(dto.BezeroNif) ? null : dto.BezeroNif.Trim().ToUpperInvariant();
+                string izenaNorm = string.IsNullOrWhiteSpace(dto.BezeroIzena) ? "Bezeroa" : dto.BezeroIzena.Trim();
+
+                if (nifNorm != null)
+                    fakturaBezeroa = await session.Query<Bezeroa>().FirstOrDefaultAsync(b => b.Nif == nifNorm && !b.Ezabatua);
+
+                if (fakturaBezeroa == null)
+                {
+                    fakturaBezeroa = new Bezeroa
+                    {
+                        Izena = izenaNorm.Length > 80 ? izenaNorm[..80] : izenaNorm,
+                        Abizena = "-",
+                        Nif = nifNorm,
+                        Helbidea = string.IsNullOrWhiteSpace(dto.BezeroHelbidea) ? null : dto.BezeroHelbidea.Trim(),
+                        Telefonoa = "-",
+                        Emaila = $"bezeroa_{Guid.NewGuid():N}@faktura.local",
+                        Ezabatua = false,
+                        SortzeData = orain
+                    };
+                    await session.SaveAsync(fakturaBezeroa);
+                }
+            }
+
+            string hartzaileIzena = fakturaBezeroa?.Izena ?? "Bezero Arrunta";
+            Faktura? azkenFaktura = null;
+
+            // 2. Zati bakoitza balidatu eta fakturak taulan gorde (salmenta-faktura/tiket gisa)
             for (int i = 0; i < dto.Zatiak.Count; i++)
             {
                 var zatia = dto.Zatiak[i];
@@ -368,6 +391,7 @@ public class OrdainketakController : BaseApiKontroladorea
                 }
 
                 string tiketZenbakia = $"TK-{orain:yyyyMMdd}-{dto.EskaeraId:D4}-P{i + 1}";
+                string fakturaZenbakia = $"F{orain.Year}-S{dto.EskaeraId:D5}-P{i + 1}";
                 decimal zatiSubtotal = Math.Round(zatia.Zenbatekoa / 1.10m, 2);
                 decimal zatiBez = zatia.Zenbatekoa - zatiSubtotal;
 
@@ -376,28 +400,41 @@ public class OrdainketakController : BaseApiKontroladorea
                     lerroak, zatiSubtotal, zatiBez, zatia.Zenbatekoa, motaNorm, jasotakoa, itzulitakoa,
                     txartelMask, txartelMarka, zatia.BizumTelefonoa, operazioKodea, tokenZifratua);
 
-                var ordainketa = new Ordainketa
+                var zatiFaktura = new Faktura
                 {
                     Eskaera = eskaera,
+                    Bezeroa = fakturaBezeroa,
+                    Langilea = langileaKobratu,
+                    FakturaZenbakia = fakturaZenbakia,
                     TiketZenbakia = tiketZenbakia,
-                    Mota = motaNorm,
-                    Zenbatekoa = zatia.Zenbatekoa,
+                    Mota = "Salmenta",
+                    Azpimota = string.IsNullOrWhiteSpace(dto.BezeroNif) ? "Sinplifikatua" : "Osoa",
+                    Igorlea = "1T Jatetxea S.L.",
+                    Hartzailea = hartzaileIzena,
+                    Kontzeptua = $"#{dto.EskaeraId} eskaera (Mahaia {mahaiZenbakia}) — Ordainketa zatitua ({i + 1}/{dto.Zatiak.Count})",
+                    OinarriZergagarria = zatiSubtotal,
+                    BezEhunekoa = 10.00m,
+                    BezZenbatekoa = zatiBez,
+                    Guztira = zatia.Zenbatekoa,
+                    OrdainketaMetodoa = motaNorm,
                     Jasotakoa = jasotakoa,
                     Itzulitakoa = itzulitakoa,
                     TxartelMaskaratua = txartelMask,
                     TxartelMarka = txartelMarka,
                     OperazioKodea = operazioKodea,
                     TokenZifratua = tokenZifratua,
-                    Egoera = "Arrakastatsua",
-                    LangileaId = langileaId,
                     TiketTestua = tiketTestua,
-                    Data = orain
+                    Egoera = "Ordaindua",
+                    Data = orain,
+                    Ezabatua = false,
+                    SortzeData = orain
                 };
-                await session.SaveAsync(ordainketa);
+                await session.SaveAsync(zatiFaktura);
+                azkenFaktura = zatiFaktura;
 
                 sortutakoOrdainketak.Add(new OrdainketaErantzunaDto
                 {
-                    Id = ordainketa.Id,
+                    Id = zatiFaktura.Id,
                     EskaeraId = dto.EskaeraId,
                     TiketZenbakia = tiketZenbakia,
                     Mota = motaNorm,
@@ -416,52 +453,32 @@ public class OrdainketakController : BaseApiKontroladorea
                 });
             }
 
-            // 3. Salmenta-faktura ofiziala automatikoki sortu (aukerakoa, lehenetsita true)
+            // 3. Laburpen DTOa eraiki
             decimal oinarriaOsoa = Math.Round(ordaindutakoaGuztira / 1.10m, 2);
             decimal bezOsoa = ordaindutakoaGuztira - oinarriaOsoa;
             FakturaDTO? fakturaDto = null;
 
-            if (dto.SortuFaktura)
+            if (dto.SortuFaktura && azkenFaktura != null)
             {
-                string fakturaZenbakia = $"F{orain.Year}-S{dto.EskaeraId:D5}-{Random.Shared.Next(10, 99)}";
                 string metodoLaburpena = string.Join(" + ", sortutakoOrdainketak.Select(o => o.Mota).Distinct());
                 if (metodoLaburpena.Length > 50) metodoLaburpena = metodoLaburpena[..50];
 
-                Bezeroa? fakturaBezeroa = null;
-                if (!string.IsNullOrWhiteSpace(dto.BezeroNif) ||
-                    (!string.IsNullOrWhiteSpace(dto.BezeroIzena) && !dto.BezeroIzena.Trim().Equals("Bezero Arrunta", StringComparison.OrdinalIgnoreCase)))
+                fakturaDto = new FakturaDTO
                 {
-                    string? nifNorm = string.IsNullOrWhiteSpace(dto.BezeroNif) ? null : dto.BezeroNif.Trim().ToUpperInvariant();
-                    string izenaNorm = string.IsNullOrWhiteSpace(dto.BezeroIzena) ? "Bezeroa" : dto.BezeroIzena.Trim();
-
-                    if (nifNorm != null)
-                        fakturaBezeroa = await session.Query<Bezeroa>().FirstOrDefaultAsync(b => b.Nif == nifNorm && !b.Ezabatua);
-
-                    if (fakturaBezeroa == null)
-                    {
-                        fakturaBezeroa = new Bezeroa
-                        {
-                            Izena = izenaNorm.Length > 80 ? izenaNorm[..80] : izenaNorm,
-                            Abizena = "-",
-                            Nif = nifNorm,
-                            Helbidea = string.IsNullOrWhiteSpace(dto.BezeroHelbidea) ? null : dto.BezeroHelbidea.Trim(),
-                            Telefonoa = "-",
-                            Emaila = $"bezeroa_{Guid.NewGuid():N}@faktura.local",
-                            Ezabatua = false,
-                            SortzeData = orain
-                        };
-                        await session.SaveAsync(fakturaBezeroa);
-                    }
-                }
-
-                var faktura = new Faktura
-                {
-                    Eskaera = eskaera,
-                    Bezeroa = fakturaBezeroa,
-                    FakturaZenbakia = fakturaZenbakia,
+                    Id = azkenFaktura.Id,
+                    EskaeraId = eskaera.Id,
+                    BezeroaId = fakturaBezeroa?.Id,
+                    LangileaId = langileaKobratu?.Id,
+                    FakturaZenbakia = azkenFaktura.FakturaZenbakia,
+                    TiketZenbakia = azkenFaktura.TiketZenbakia,
                     Mota = "Salmenta",
-                    Azpimota = string.IsNullOrWhiteSpace(dto.BezeroNif) ? "Sinplifikatua" : "Osoa",
-                    Kontzeptua = $"#{dto.EskaeraId} eskaera (Mahaia {mahaiZenbakia}) — Ordainketa zatitua ({dto.Zatiak.Count} zati)",
+                    Azpimota = azkenFaktura.Azpimota,
+                    Igorlea = "1T Jatetxea S.L.",
+                    Hartzailea = hartzaileIzena,
+                    Kontzeptua = azkenFaktura.Kontzeptua,
+                    BezeroNif = fakturaBezeroa?.Nif,
+                    BezeroIzena = hartzaileIzena,
+                    BezeroHelbidea = fakturaBezeroa?.Helbidea,
                     OinarriZergagarria = oinarriaOsoa,
                     BezEhunekoa = 10.00m,
                     BezZenbatekoa = bezOsoa,
@@ -469,30 +486,6 @@ public class OrdainketakController : BaseApiKontroladorea
                     OrdainketaMetodoa = metodoLaburpena,
                     Egoera = "Ordaindua",
                     Data = orain,
-                    Ezabatua = false,
-                    SortzeData = orain
-                };
-                await session.SaveAsync(faktura);
-
-                fakturaDto = new FakturaDTO
-                {
-                    Id = faktura.Id,
-                    EskaeraId = eskaera.Id,
-                    BezeroaId = fakturaBezeroa?.Id,
-                    FakturaZenbakia = faktura.FakturaZenbakia,
-                    Mota = faktura.Mota,
-                    Azpimota = faktura.Azpimota,
-                    Kontzeptua = faktura.Kontzeptua,
-                    BezeroNif = fakturaBezeroa?.Nif,
-                    BezeroIzena = fakturaBezeroa?.Izena,
-                    BezeroHelbidea = fakturaBezeroa?.Helbidea,
-                    OinarriZergagarria = faktura.OinarriZergagarria,
-                    BezEhunekoa = faktura.BezEhunekoa,
-                    BezZenbatekoa = faktura.BezZenbatekoa,
-                    Guztira = faktura.Guztira,
-                    OrdainketaMetodoa = faktura.OrdainketaMetodoa,
-                    Egoera = faktura.Egoera,
-                    Data = faktura.Data,
                     Ezabatua = false
                 };
             }
@@ -555,34 +548,32 @@ public class OrdainketakController : BaseApiKontroladorea
     public async Task<IActionResult> LortuEskaerarenOrdainketa(int eskaeraId)
     {
         using var session = IrekiSaioa();
-        var o = await session.Query<Ordainketa>()
-            .Where(x => x.Eskaera.Id == eskaeraId)
+        var f = await session.Query<Faktura>()
+            .Where(x => x.Eskaera != null && x.Eskaera.Id == eskaeraId && x.Mota == "Salmenta" && !x.Ezabatua)
             .OrderByDescending(x => x.Id)
             .FirstOrDefaultAsync();
 
-        if (o == null)
+        if (f == null)
             return NotFoundError($"Ez da aurkitu #{eskaeraId} eskaeraren ordainketarik.");
-
-        decimal subtotal = Math.Round(o.Zenbatekoa / 1.10m, 2);
 
         var dto = new OrdainketaErantzunaDto
         {
-            Id = o.Id,
+            Id = f.Id,
             EskaeraId = eskaeraId,
-            TiketZenbakia = o.TiketZenbakia,
-            Mota = o.Mota,
-            Zenbatekoa = o.Zenbatekoa,
-            Jasotakoa = o.Jasotakoa,
-            Itzulitakoa = o.Itzulitakoa,
-            TxartelMaskaratua = o.TxartelMaskaratua,
-            TxartelMarka = o.TxartelMarka,
-            OperazioKodea = o.OperazioKodea,
-            TokenZifratua = o.TokenZifratua,
-            Egoera = o.Egoera,
-            Data = o.Data.ToString("yyyy-MM-dd HH:mm:ss"),
-            TiketTestua = o.TiketTestua ?? "",
-            Azpitotala = subtotal,
-            Bez = o.Zenbatekoa - subtotal
+            TiketZenbakia = f.TiketZenbakia ?? f.FakturaZenbakia,
+            Mota = f.OrdainketaMetodoa,
+            Zenbatekoa = f.Guztira,
+            Jasotakoa = f.Jasotakoa,
+            Itzulitakoa = f.Itzulitakoa,
+            TxartelMaskaratua = f.TxartelMaskaratua,
+            TxartelMarka = f.TxartelMarka,
+            OperazioKodea = f.OperazioKodea ?? string.Empty,
+            TokenZifratua = f.TokenZifratua,
+            Egoera = f.Egoera == "Ordaindua" ? "Arrakastatsua" : f.Egoera,
+            Data = f.Data.ToString("yyyy-MM-dd HH:mm:ss"),
+            TiketTestua = f.TiketTestua ?? "",
+            Azpitotala = f.OinarriZergagarria,
+            Bez = f.BezZenbatekoa
         };
 
         return Success(dto, 200, "Ordainketa eta tiketa ondo berreskuratu dira.");
@@ -596,11 +587,11 @@ public class OrdainketakController : BaseApiKontroladorea
     public async Task<IActionResult> InprimatuTiketa(int id)
     {
         using var session = IrekiSaioa();
-        var ordainketa = await session.GetAsync<Ordainketa>(id);
-        if (ordainketa == null || ordainketa.TiketTestua == null)
+        var faktura = await session.GetAsync<Faktura>(id);
+        if (faktura == null || faktura.TiketTestua == null)
             return NotFoundError($"Ez da aurkitu {id} ID-a duen tiketarik.");
 
-        return Content(ordainketa.TiketTestua, "text/plain", Encoding.UTF8);
+        return Content(faktura.TiketTestua, "text/plain", Encoding.UTF8);
     }
 
     // =========================================================================

@@ -24,6 +24,10 @@ public class LangileakController : BaseApiKontroladorea
         _repo = repo;
     }
 
+    /// <summary>
+    /// Datu-baseko langileen zerrenda itzultzen du (TPV login pantailako avatarrak
+    /// eta kudeaketa-aplikazioko langile-taula betetzeko erabiltzen da).
+    /// </summary>
     [HttpGet]
     public async Task<IActionResult> LortuGuztiak([FromQuery] bool barneEzabatuak = false)
     {
@@ -42,6 +46,13 @@ public class LangileakController : BaseApiKontroladorea
         return Success(DtoraBihurtu(l), 200, "Langilea ondo aurkitu da.");
     }
 
+    /// <summary>
+    /// Langilearen autentifikazioa (POST /api/v1/langileak/login):
+    /// 1) Sarrera balidatzen du (erabiltzailea/ID + pasahitza/PIN).
+    /// 2) MySQL-en langilea bilatzen du (LangileaRepository.BilatuLoginAsync) eta aktibo dagoela egiaztatzen du.
+    /// 3) PIN/pasahitza BCrypt bidez egiaztatzen du (SegurtasunHelper.EgiaztatuPin) eta behar bada hash-era migratzen du.
+    /// 4) HS256 JWT tokena sortu (JwtHelper.SortuTokena) eta LoginEmaitzaDto itzultzen du.
+    /// </summary>
     [HttpPost("login")]
     public async Task<IActionResult> SaioaHasi([FromBody] LangileLoginDto dto)
     {

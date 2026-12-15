@@ -77,13 +77,26 @@ public class FakturakController : BaseApiKontroladorea
 
         try
         {
+            bool daErosketa = string.Equals(dto.Mota, "Erosketa", StringComparison.OrdinalIgnoreCase);
+            string igorlea = !string.IsNullOrWhiteSpace(dto.Igorlea)
+                ? dto.Igorlea.Trim()
+                : (daErosketa
+                    ? (!string.IsNullOrWhiteSpace(dto.Hornitzailea) ? dto.Hornitzailea.Trim() : "Hornitzailea")
+                    : "1T Jatetxea S.L.");
+            string hartzailea = !string.IsNullOrWhiteSpace(dto.Hartzailea)
+                ? dto.Hartzailea.Trim()
+                : (daErosketa
+                    ? "1T Jatetxea S.L."
+                    : (!string.IsNullOrWhiteSpace(dto.BezeroIzena) ? dto.BezeroIzena.Trim() : "Bezero Arrunta"));
+
             var faktura = new Faktura
             {
                 FakturaZenbakia = zenbakia,
                 Mota = dto.Mota,
                 Azpimota = dto.Azpimota,
+                Igorlea = igorlea,
+                Hartzailea = hartzailea,
                 Kontzeptua = dto.Kontzeptua.Trim(),
-                Hornitzailea = dto.Hornitzailea,
                 HornitzaileCif = dto.HornitzaileCif,
                 OinarriZergagarria = oinarria,
                 BezEhunekoa = bezEhunekoa,
@@ -139,18 +152,22 @@ public class FakturakController : BaseApiKontroladorea
         EskaeraId = f.Eskaera?.Id,
         HornitzaileaId = f.HornitzaileaEntitatea?.Id,
         BezeroaId = f.Bezeroa?.Id,
+        LangileaId = f.Langilea?.Id,
         FakturaZenbakia = f.FakturaZenbakia,
+        TiketZenbakia = f.TiketZenbakia,
         Mota = f.Mota,
         Azpimota = f.Azpimota,
+        Igorlea = f.Igorlea,
+        Hartzailea = f.Hartzailea,
         Kontzeptua = f.Kontzeptua,
-        Hornitzailea = f.Hornitzailea,
+        Hornitzailea = f.Mota == "Erosketa" ? f.Igorlea : null,
         HornitzaileCif = f.HornitzaileCif,
         BezeroNif = f.Bezeroa?.Nif,
-        BezeroIzena = f.Bezeroa == null
-            ? null
-            : (string.IsNullOrWhiteSpace(f.Bezeroa.Abizena) || f.Bezeroa.Abizena == "-"
+        BezeroIzena = f.Bezeroa != null
+            ? (string.IsNullOrWhiteSpace(f.Bezeroa.Abizena) || f.Bezeroa.Abizena == "-"
                 ? f.Bezeroa.Izena
-                : $"{f.Bezeroa.Izena} {f.Bezeroa.Abizena}"),
+                : $"{f.Bezeroa.Izena} {f.Bezeroa.Abizena}")
+            : (f.Mota == "Salmenta" ? f.Hartzailea : null),
         BezeroHelbidea = f.Bezeroa?.Helbidea,
         OinarriZergagarria = f.OinarriZergagarria,
         BezEhunekoa = f.BezEhunekoa,

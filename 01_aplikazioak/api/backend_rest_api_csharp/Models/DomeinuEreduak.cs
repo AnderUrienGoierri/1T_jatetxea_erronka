@@ -175,7 +175,7 @@ public class Eskaera
     public virtual DateTime SortzeData { get; set; } = DateTime.Now;
 
     public virtual IList<EskaeraLerroa> Lerroak { get; set; } = new List<EskaeraLerroa>();
-    public virtual IList<Ordainketa> Ordainketak { get; set; } = new List<Ordainketa>();
+    public virtual IList<Faktura> Fakturak { get; set; } = new List<Faktura>();
 }
 
 public class EskaeraLerroa
@@ -215,42 +215,33 @@ public class Iritzia
     public virtual DateTime SortzeData { get; set; } = DateTime.Now;
 }
 
-public class Ordainketa
-{
-    public virtual int Id { get; set; }
-    public virtual Eskaera Eskaera { get; set; } = null!;
-    public virtual string TiketZenbakia { get; set; } = string.Empty;
-    public virtual string Mota { get; set; } = "Txartela";
-    public virtual decimal Zenbatekoa { get; set; }
-    public virtual decimal? Jasotakoa { get; set; }
-    public virtual decimal? Itzulitakoa { get; set; }
-    public virtual string? TxartelMaskaratua { get; set; }
-    public virtual string? TxartelMarka { get; set; }
-    public virtual string OperazioKodea { get; set; } = string.Empty;
-    public virtual string? TokenZifratua { get; set; }
-    public virtual string Egoera { get; set; } = "Arrakastatsua";
-    public virtual int? LangileaId { get; set; }
-    public virtual string? TiketTestua { get; set; }
-    public virtual DateTime Data { get; set; } = DateTime.Now;
-}
-
 public class Faktura
 {
     public virtual int Id { get; set; }
     public virtual Eskaera? Eskaera { get; set; }
     public virtual Hornitzailea? HornitzaileaEntitatea { get; set; }
     public virtual Bezeroa? Bezeroa { get; set; }
+    public virtual Langilea? Langilea { get; set; }
     public virtual string FakturaZenbakia { get; set; } = string.Empty;
+    public virtual string? TiketZenbakia { get; set; }
     public virtual string Mota { get; set; } = "Salmenta";
     public virtual string Azpimota { get; set; } = "Sinplifikatua";
+    public virtual string Igorlea { get; set; } = "1T Jatetxea S.L.";
+    public virtual string Hartzailea { get; set; } = "Bezero Arrunta";
     public virtual string Kontzeptua { get; set; } = string.Empty;
-    public virtual string? Hornitzailea { get; set; }
     public virtual string? HornitzaileCif { get; set; }
     public virtual decimal OinarriZergagarria { get; set; }
     public virtual decimal BezEhunekoa { get; set; } = 10.00m;
     public virtual decimal BezZenbatekoa { get; set; }
     public virtual decimal Guztira { get; set; }
     public virtual string OrdainketaMetodoa { get; set; } = "Txartela";
+    public virtual decimal? Jasotakoa { get; set; }
+    public virtual decimal? Itzulitakoa { get; set; }
+    public virtual string? TxartelMaskaratua { get; set; }
+    public virtual string? TxartelMarka { get; set; }
+    public virtual string? OperazioKodea { get; set; }
+    public virtual string? TokenZifratua { get; set; }
+    public virtual string? TiketTestua { get; set; }
     public virtual string Egoera { get; set; } = "Ordaindua";
     public virtual DateTime Data { get; set; } = DateTime.Now;
     public virtual DateTime? EpemugaData { get; set; }

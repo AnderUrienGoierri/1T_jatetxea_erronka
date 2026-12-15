@@ -58,11 +58,11 @@ public class IritziaRepository : OinarrizkoRepository<Iritzia>
         using var session = IrekiSaioa();
         using var tx = session.BeginTransaction(IsolationLevel.ReadCommitted);
 
-        // 1. Egiaztatu tiket-kodea benetan ordaindutako ordainketa bati dagokiola
-        var ordainketa = await session.Query<Ordainketa>()
-            .FirstOrDefaultAsync(o => o.TiketZenbakia == tiketNorm && o.Egoera == "Arrakastatsua");
+        // 1. Egiaztatu tiket-kodea benetan ordaindutako salmenta-faktura/tiket bati dagokiola
+        var fakturaTiketa = await session.Query<Faktura>()
+            .FirstOrDefaultAsync(f => f.TiketZenbakia == tiketNorm && f.Egoera == "Ordaindua" && !f.Ezabatua);
 
-        if (ordainketa == null)
+        if (fakturaTiketa == null)
         {
             await RollbackSeguruaAsync(tx);
             return (null, 400, $"'{tiketNorm}' tiket-kodea ez da baliozkoa edo ez dagokio ordaindutako eskaera bati.");

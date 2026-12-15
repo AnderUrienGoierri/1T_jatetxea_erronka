@@ -32,7 +32,7 @@ public class EskaeraMap : ClassMap<Eskaera>
             .Inverse()
             .LazyLoad();
 
-        HasMany(x => x.Ordainketak)
+        HasMany(x => x.Fakturak)
             .KeyColumn("eskaera_id")
             .Inverse()
             .LazyLoad();

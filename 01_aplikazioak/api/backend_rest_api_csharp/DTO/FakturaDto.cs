@@ -8,9 +8,13 @@ public class FakturaDTO
     public int? EskaeraId { get; set; }
     public int? HornitzaileaId { get; set; }
     public int? BezeroaId { get; set; }
+    public int? LangileaId { get; set; }
     public string FakturaZenbakia { get; set; } = string.Empty;
+    public string? TiketZenbakia { get; set; }
     public string Mota { get; set; } = "Salmenta"; // "Salmenta", "Erosketa"
     public string Azpimota { get; set; } = "Sinplifikatua"; // "Sinplifikatua", "Osoa"
+    public string Igorlea { get; set; } = string.Empty;
+    public string Hartzailea { get; set; } = string.Empty;
     public string Kontzeptua { get; set; } = string.Empty;
     public string? Hornitzailea { get; set; }
     public string? HornitzaileCif { get; set; }
@@ -34,6 +38,8 @@ public class FakturaSortuDto
     public int? HornitzaileaId { get; set; }
     public int? BezeroaId { get; set; }
     public string? FakturaZenbakia { get; set; }
+    public string? Igorlea { get; set; }
+    public string? Hartzailea { get; set; }
 
     [Required]
     public string Mota { get; set; } = "Salmenta"; // "Salmenta" edo "Erosketa"

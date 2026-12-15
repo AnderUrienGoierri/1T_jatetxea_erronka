@@ -65,18 +65,18 @@ public class TxostenakController : BaseApiKontroladorea
             .Take(topMuga)
             .ToList();
 
-        // 3. Ordainketak motaren arabera (Eskudirua, Txartela, Bizum...)
-        var ordainketak = await session.Query<Ordainketa>()
-            .Where(o => o.Egoera == "Arrakastatsua" && o.Data >= hasieraData && o.Data <= amaieraData)
+        // 3. Ordainketak (Salmenta fakturak) motaren arabera (Eskudirua, Txartela, Bizum...)
+        var salmentaFakturak = await session.Query<Faktura>()
+            .Where(f => f.Mota == "Salmenta" && f.Egoera == "Ordaindua" && !f.Ezabatua && f.Data >= hasieraData && f.Data <= amaieraData)
             .ToListAsync();
 
-        var ordainketakMotaka = ordainketak
-            .GroupBy(o => o.Mota)
+        var ordainketakMotaka = salmentaFakturak
+            .GroupBy(f => f.OrdainketaMetodoa)
             .Select(g => new OrdainketaMotaLaburpenaDto
             {
                 Mota = g.Key,
                 EragiketaKopurua = g.Count(),
-                ZenbatekoaGuztira = Math.Round(g.Sum(x => x.Zenbatekoa), 2)
+                ZenbatekoaGuztira = Math.Round(g.Sum(x => x.Guztira), 2)
             })
             .OrderByDescending(x => x.ZenbatekoaGuztira)
             .ToList();
@@ -228,7 +228,8 @@ public class TxostenakController : BaseApiKontroladorea
         using var session = IrekiSaioa();
 
         int mugimenduKop = await session.Query<StockMugimendua>().CountAsync();
-        int ordainketaKop = await session.Query<Ordainketa>().CountAsync();
+        int ordainketaKop = await session.Query<Faktura>()
+            .CountAsync(f => f.Mota == "Salmenta" && !f.Ezabatua);
 
         var azkenak = await session.Query<StockMugimendua>()
             .OrderByDescending(m => m.Id)

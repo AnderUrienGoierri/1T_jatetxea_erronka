@@ -11,6 +11,9 @@ public class LangileaRepository : OinarrizkoRepository<Langilea>
 {
     public LangileaRepository(ISessionFactory sessionFactory) : base(sessionFactory) { }
 
+    /// <summary>
+    /// NHibernate bidez ezabatu gabeko (edo guztiak) langileak izenaren arabera ordenatuta itzultzen ditu.
+    /// </summary>
     public async Task<List<Langilea>> LortuGuztiakAsync(bool barneEzabatuak = false)
     {
         using var session = IrekiSaioa();
@@ -23,6 +26,10 @@ public class LangileaRepository : OinarrizkoRepository<Langilea>
             .ToListAsync();
     }
 
+    /// <summary>
+    /// Login egiaztapenerako langilea MySQL-en bilatzen du erabiltzaile-izenaren edo IDaren bidez,
+    /// ezabatuta ez daudenen artean (NHibernate LINQ kontsulta).
+    /// </summary>
     public async Task<Langilea?> BilatuLoginAsync(string erabiltzailea, int posibleId)
     {
         using var session = IrekiSaioa();
@@ -30,6 +37,10 @@ public class LangileaRepository : OinarrizkoRepository<Langilea>
             .FirstOrDefaultAsync(l => !l.Ezabatua && (l.Erabiltzailea == erabiltzailea || l.Id == posibleId));
     }
 
+    /// <summary>
+    /// Testu lauan gordetako PIN/pasahitza BCrypt hash berrira eguneratzen du
+    /// NHibernate transakzio baten barruan (migrazio automatikoa login-ean).
+    /// </summary>
     public async Task EguneratuHashAsync(int id, string hashBerria)
     {
         using var session = IrekiSaioa();
