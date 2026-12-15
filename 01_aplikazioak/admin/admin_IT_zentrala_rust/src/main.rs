@@ -49,9 +49,12 @@ fn main() -> eframe::Result<()> {
         ..Default::default()
     };
 
-    eframe::run_native(
+    let res = eframe::run_native(
         "1T Jatetxea — IT Kontrol Zentrala (Rust)",
         native_options,
         Box::new(move |cc| Ok(Box::new(AdminZentralaApp::new(cc, shared_state, rt_handle)))),
-    )
+    );
+
+    runtime.shutdown_background();
+    res
 }
