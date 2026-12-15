@@ -8,7 +8,7 @@ namespace Jatetxea.Api.Controllers;
 
 [ApiController]
 [Route("api/v1/fakturak")]
-public class FakturakController : BaseApiKontroladorea
+public partial class FakturakController : BaseApiKontroladorea
 {
     private readonly FakturaRepository _repo;
 

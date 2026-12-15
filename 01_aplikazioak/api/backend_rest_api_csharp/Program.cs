@@ -361,7 +361,8 @@ app.MapGet("/", () =>
             "GET    /api/v1/txostenak/platerak-bilatu (?search=...&kategoria=...&minPrezioa=...&maxPrezioa=...&sortBy=...&page=1&pageSize=10) - Bilaketa eta paginazio dinamikoa",
             "GET    /api/v1/txostenak/auditoria-segurua [JWT: Admin/AdminIT/Kudeatzailea] - Rol bidez babestutako auditoria",
             "POST   /api/v1/eskaerak/komanda-osoa - Batch transakzio atomikoa (komanda + hainbat plater + stock deskontu metatua)",
-            "POST   /api/v1/ordainketak/zatikatu - Ordainketa zatitua hainbat metodotan + faktura automatikoa transakzio bakarrean"
+            "POST   /api/v1/fakturak/kobratu - Eskaera kobratu eta salmenta-faktura/tiketa sortu",
+            "POST   /api/v1/fakturak/kobratu-zatikatu - Ordainketa zatitua hainbat metodotan + faktura automatikoa transakzio bakarrean"
         }
     });
 });

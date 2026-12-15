@@ -10,17 +10,13 @@ using NHibernate.Linq;
 
 namespace Jatetxea.Api.Controllers;
 
-[ApiController]
-[Route("api/v1/ordainketak")]
-public class OrdainketakController : BaseApiKontroladorea
+public partial class FakturakController
 {
-    public OrdainketakController(ISessionFactory sessionFactory) : base(sessionFactory) { }
-
     /// <summary>
     /// Eskaera baten ordainketa segurua prozesatzen du transakzio pesimistan (LockMode.Upgrade)
-    /// eta 80mm-ko inprimagailu termikorako tiket fiskal ofiziala sortzen du.
+    /// eta 80mm-ko inprimagailu termikorako tiket fiskal ofiziala (salmenta-faktura) sortzen du.
     /// </summary>
-    [HttpPost]
+    [HttpPost("kobratu")]
     public async Task<IActionResult> ProzesatuOrdainketa([FromBody] OrdainketaEskaeraDto dto)
     {
         if (dto.Zenbatekoa <= 0)
@@ -255,7 +251,7 @@ public class OrdainketakController : BaseApiKontroladorea
     /// (adib. Eskudirua + Txartela + Bizum) eta nahi izanez gero salmenta-faktura ofiziala automatikoki
     /// sortzen du transakzio pesimista bakarrean (ordainketak + fakturak + eskaerak + mahaiak).
     /// </summary>
-    [HttpPost("zatikatu")]
+    [HttpPost("kobratu-zatikatu")]
     public async Task<IActionResult> ProzesatuOrdainketaZatitua([FromBody] OrdainketaZatikatuDto dto)
     {
         if (!ModelState.IsValid || dto.Zatiak == null || dto.Zatiak.Count == 0)
