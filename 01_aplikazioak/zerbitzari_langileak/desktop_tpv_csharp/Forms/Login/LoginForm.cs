@@ -438,6 +438,10 @@ public partial class LoginForm : BaseTpvForm
         }
     }
 
+    /// <summary>
+    /// Langile batek TPV aplikazioan saioa hasteko baimendutako rola duen egiaztatzen du
+    /// (Zerbitzaria, Barrakoa, AdminIT, Admin edo Kudeatzailea).
+    /// </summary>
     private static bool DaBaimendua(LangileaDto l)
     {
         var rola = (l.Rola ?? "").Trim();
@@ -459,6 +463,10 @@ public partial class LoginForm : BaseTpvForm
         return 99;
     }
 
+    /// <summary>
+    /// API bidez jasotako langileak iragazten ditu (aktiboak eta TPVan baimenduak),
+    /// rol-lehentasunaren arabera ordenatzen ditu eta avatar txartelak sortzen ditu pantailan.
+    /// </summary>
     private void BistaratuLangileak(List<LangileaDto> langileak)
     {
         // Iragazi eta ordenatu: soilik AKTIBATUTAKO eta baimendutako langileak (TPV sarbide-kontrola).
@@ -648,6 +656,10 @@ public partial class LoginForm : BaseTpvForm
         }
     }
 
+    /// <summary>
+    /// Erabiltzaileak klikatutako (edo lehenetsitako) langilea hautatzen du,
+    /// aurreko PINa garbitzen du eta avatar txartelen estilo bisuala eguneratzen du.
+    /// </summary>
     private void HautatuLangilea(LangileaDto langilea)
     {
         _aukeratutakoLangilea = langilea;
@@ -839,6 +851,10 @@ public partial class LoginForm : BaseTpvForm
         await SaiatuKonektatzenAsync(eskuz: true);
     }
 
+    /// <summary>
+    /// Ukipen-pantailako teklatu numerikoaren edo teklatu fisikoaren sarrera kudeatzen du
+    /// (0-9 digituak gehitu gehienez 4 arte, azken digitua ezabatu edo PIN osoa garbitu).
+    /// </summary>
     private void KeypadBotoiaKlikatua(string txt)
     {
         if (!_apiKonektatuta || _baimendutakoLangileak.Count == 0 || _aukeratutakoLangilea == null)
@@ -876,6 +892,11 @@ public partial class LoginForm : BaseTpvForm
         lblDot4.Invalidate();
     }
 
+    /// <summary>
+    /// Hautatutako langilearen eta sartutako 4 digituko PINaren bidez login-a exekutatzen du
+    /// REST APIan (ApiService.LoginAsync). Arrakastatsua bada, uneko langilearen goiburuak ezarri,
+    /// FormNagusia ireki eta LoginForm ezkutatzen du; itxitakoan saioa garbitu eta berriz erakusten du.
+    /// </summary>
     private async Task LoginExekutatuAsync()
     {
         if (!_apiKonektatuta)

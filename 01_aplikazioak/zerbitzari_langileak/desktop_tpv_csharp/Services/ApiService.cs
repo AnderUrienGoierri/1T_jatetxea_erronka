@@ -41,6 +41,11 @@ public class ApiService : IApiService
         return http;
     }
 
+    /// <summary>
+    /// Autentifikatutako langilearen datuak HttpClient-eko goiburu lehenetsietan ezartzen ditu
+    /// (X-Langilea, X-Erabiltzailea, X-Rola) eta TpvLogger eguneratzen du.
+    /// Izena hutsik pasatzean (logout), goiburuak eta memorian gordetako UnekoPina garbitzen ditu.
+    /// </summary>
     public void EzarriUnekoLangilea(string? izena, string? erabiltzailea, string? rola)
     {
         TpvLogger.EzarriLangilea(izena);
@@ -189,7 +194,9 @@ public class ApiService : IApiService
     }
 
     /// <summary>
-    /// Langilearen saio-hasiera egiaztatzen du PIN/Pasahitz bidez.
+    /// Langilearen saio-hasiera egiaztatzen du POST /api/v1/langileak/login endpoint-era
+    /// erabiltzailea eta PINa bidaliz. Arrakastatsua bada, UnekoPina memorian gorde eta
+    /// LangileaDto itzultzen du; bestela APIaren errore-mezua bueltatzen du.
     /// </summary>
     public async Task<(bool Arrakasta, string Mezua, LangileaDto? Langilea)> LoginAsync(string erabiltzailea, string pasahitza)
     {

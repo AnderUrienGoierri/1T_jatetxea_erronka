@@ -25,6 +25,11 @@ public partial class FormNagusia : BaseTpvForm
     {
     }
 
+    /// <summary>
+    /// Login arrakastatsuaren ondoren TPV aplikazioaren leiho nagusia hasieratzen du:
+    /// autentifikatutako langilea eta ApiService gordetzen ditu, barne txateko presentzia abiarazten du
+    /// eta MahaiakForm kargatzen du hasierako bista gisa.
+    /// </summary>
     public FormNagusia(LangileaDto langilea, ApiService api)
     {
         _langilea = langilea;
