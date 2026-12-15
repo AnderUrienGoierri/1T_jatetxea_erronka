@@ -343,7 +343,7 @@ f08 = {
 f09 = {
     "name": "09. Ordainketak & Tiketak",
     "item": [
-        make_req("POST 01. Ordainketa Burutu (Txartela / Eskudirua / Bizum)", "POST", "ordainketak", body_json={
+        make_req("POST 01. Ordainketa Burutu (Txartela / Eskudirua / Bizum)", "POST", "fakturak/kobratu", body_json={
             "eskaeraId": 1,
             "mota": "Txartela",
             "zenbatekoa": 45.50,
@@ -353,7 +353,7 @@ f09 = {
             "cvv": "123",
             "langileaId": 1
         }, desc="Eskaera kobratu eta ordainketa erregistratu (Txartela, Eskudirua, Bizum, etab.). Tiketa sortzen du."),
-        make_req("POST 02. Ordainketa Zatikatu (Hainbat Metodo + Faktura)", "POST", "ordainketak/zatikatu", body_json={
+        make_req("POST 02. Ordainketa Zatikatu (Hainbat Metodo + Faktura)", "POST", "fakturak/kobratu-zatikatu", body_json={
             "eskaeraId": 1,
             "langileaId": 1,
             "sortuFaktura": True,
@@ -365,8 +365,8 @@ f09 = {
                 {"mota": "Txartela", "zenbatekoa": 25.50, "txartelZenbakia": "4532XXXXXXXX1234"}
             ]
         }, desc="Eskaera bakarra hainbat ordainketa-motatan zatitu eta salmenta-faktura automatikoki sortu transakzio bakarrean."),
-        make_req("GET 03. Eskaeraren Ordainketa Xehetasunak Lortu", "GET", "ordainketak/eskaera/1", desc="Eskaera jakin bati lotutako ordainketa eta tiketa lortu."),
-        make_req("GET 04. Tiket Testua Inprimatzeko Lortu (ESC/POS)", "GET", "ordainketak/1/inprimatu", desc="Tiket fisikoa inprimagailura bidaltzeko testu-formatuan lortu.")
+        make_req("GET 03. Eskaeraren Ordainketa Xehetasunak Lortu", "GET", "fakturak/eskaera/1", desc="Eskaera jakin bati lotutako ordainketa eta tiketa lortu."),
+        make_req("GET 04. Tiket Testua Inprimatzeko Lortu (ESC/POS)", "GET", "fakturak/1/inprimatu", desc="Tiket fisikoa inprimagailura bidaltzeko testu-formatuan lortu.")
     ]
 }
 

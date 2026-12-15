@@ -2593,12 +2593,12 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/ordainketak",
+              "raw": "{{baseUrl}}/fakturak/kobratu",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
-                "ordainketak"
+                "fakturak/kobratu"
               ]
             },
             "description": "Eskaera kobratu eta ordainketa erregistratu (Txartela, Eskudirua, Bizum, etab.). Tiketa sortzen du.",
@@ -2631,12 +2631,12 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/ordainketak/zatikatu",
+              "raw": "{{baseUrl}}/fakturak/kobratu-zatikatu",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
-                "ordainketak",
+                "fakturak/kobratu",
                 "zatikatu"
               ]
             },
@@ -2670,12 +2670,12 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/ordainketak/eskaera/1",
+              "raw": "{{baseUrl}}/fakturak/eskaera/1",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
-                "ordainketak",
+                "fakturak/kobratu",
                 "eskaera",
                 "1"
               ]
@@ -2701,12 +2701,12 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/ordainketak/1/inprimatu",
+              "raw": "{{baseUrl}}/fakturak/1/inprimatu",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
-                "ordainketak",
+                "fakturak/kobratu",
                 "1",
                 "inprimatu"
               ]
