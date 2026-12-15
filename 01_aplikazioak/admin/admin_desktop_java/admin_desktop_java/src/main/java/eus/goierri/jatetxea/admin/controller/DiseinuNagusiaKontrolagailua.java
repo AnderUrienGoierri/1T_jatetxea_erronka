@@ -40,6 +40,10 @@ public final class DiseinuNagusiaKontrolagailua {
         this.stage = stage;
     }
 
+    /**
+     * Lan-eremu nagusia hasieratzen du: autentifikatutako erabiltzailea bistaratu,
+     * barne txateko TCP presentzia abiarazi, laburpen pantaila ireki eta zerbitzu-egoera egiaztatzen du.
+     */
     @FXML
     private void initialize() {
         if (session == null) {
@@ -95,6 +99,10 @@ public final class DiseinuNagusiaKontrolagailua {
     @FXML private void erakutsiFakturak() { kargatuPantaila("fakturak.fxml", "Fakturak eta Finantzak"); }
     @FXML private void erakutsiTxata() { kargatuPantaila("txata.fxml", "Barne Txata"); }
 
+    /**
+     * REST APIko /system/service-status kontsultatzen du zerbitzua irekita ala itxita dagoen jakiteko
+     * (mahai irekirik badago, konfigurazio-aldaketak blokeatzen dira).
+     */
     @FXML
     private void eguneratuZerbitzuEgoera() {
         refreshStatusButton.setDisable(true);
@@ -120,6 +128,10 @@ public final class DiseinuNagusiaKontrolagailua {
                 });
     }
 
+    /**
+     * Uneko saioa ixten du: azpi-pantaila garbitu, barne txateko TCP konexioa gelditu
+     * eta login pantailara (erakutsiSaioHasiera) itzultzen da.
+     */
     @FXML
     private void itxiSaioa() {
         try {

@@ -43,6 +43,10 @@ public final class SaioHasieraKontrolagailua {
         this.application = application;
     }
 
+    /**
+     * FXML kargatzean automatikoki exekutatzen da: APIaren egoera berehala egiaztatzen du
+     * eta 10 segundoro errepikatuko den Timeline tenporizadorea abiarazten du.
+     */
     @FXML
     private void initialize() {
         if (apiClient == null) {
@@ -54,6 +58,10 @@ public final class SaioHasieraKontrolagailua {
         healthCheckTimeline.play();
     }
 
+    /**
+     * Atzeko planoan (EkintzaAsinkronoak bidez) REST APIaren eta MySQL datu-basearen osasuna
+     * egiaztatzen du (GET /health) eta goiko egoera-adierazlea (apiStatusDot/Label) eguneratzen du.
+     */
     @FXML
     private void eguneratuApiEgoera() {
         if (apiClient == null || !healthCheckInProgress.compareAndSet(false, true)) {
@@ -85,6 +93,11 @@ public final class SaioHasieraKontrolagailua {
                 });
     }
 
+    /**
+     * Erabiltzaileak "Saioa hasi" sakatzean exekutatzen da: eremuak hutsik ez daudela balidatu,
+     * atzeko hari batean apiClient.saioaHasi(erabiltzailea, pina) deitu, eta arrakastatsua bada
+     * KudeatzaileSaioa sortu eta lan-eremu nagusira (erakutsiLanEremua) nabigatzen du.
+     */
     @FXML
     private void hasiSaioa() {
         String erabiltzailea = usernameField.getText().trim();
@@ -116,6 +129,9 @@ public final class SaioHasieraKontrolagailua {
                 });
     }
 
+    /**
+     * Balidazio- edo autentifikazio-errorearen mezua gorriz bistaratzen du formularioan.
+     */
     private void erakutsiErrorea(String mezua) {
         errorLabel.setText(mezua == null ? "Errore ezezaguna gertatu da." : mezua);
         errorLabel.getStyleClass().setAll("error-message");

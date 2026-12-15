@@ -16,6 +16,10 @@ public final class EkintzaAsinkronoak {
     private EkintzaAsinkronoak() {
     }
 
+    /**
+     * Sare- edo API-ekintza bat atzeko hari batean (JavaFX Task + 4 hariko daemon pool) exekutatzen du,
+     * JavaFX UI haria blokeatu gabe, eta emaitza edo errorea UI harian itzultzen du.
+     */
     public static <T> void exekutatu(HornitzaileEgiaztatua<T> ekintza, Consumer<T> arrakasta, Consumer<Throwable> errorea) {
         Task<T> task = new Task<>() {
             @Override

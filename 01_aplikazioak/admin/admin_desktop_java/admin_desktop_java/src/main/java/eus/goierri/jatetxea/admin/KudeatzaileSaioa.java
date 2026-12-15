@@ -33,6 +33,10 @@ public final class KudeatzaileSaioa {
         this(user, null);
     }
 
+    /**
+     * Autentifikatutako kudeatzailearen saioa sortzen du, erabiltzailea eta PINa gordez
+     * (ondoren barne txateko TCP zerbitzarian autentifikatzeko erabiliko dena).
+     */
     public KudeatzaileSaioa(KudeatzaileErabiltzailea user, String pinOrPassword) {
         this.user = user;
         this.pinOrPassword = pinOrPassword;
@@ -92,6 +96,10 @@ public final class KudeatzaileSaioa {
         }
     }
 
+    /**
+     * Atzeko daemon hari batean TCP 5555 portuko barne txat zerbitzarira konektatzen da
+     * eta saioa hasi duen langilearen kredentzialekin autentifikatzen du (authenticate1T).
+     */
     public void hasiTxatPresentzia(String host) {
         if (tcpClient != null || user == null || user.erabiltzailea == null || user.erabiltzailea.isBlank()) {
             return;
@@ -176,6 +184,9 @@ public final class KudeatzaileSaioa {
         t.start();
     }
 
+    /**
+     * Saioa ixtean barne txateko TCP konexioa itxi eta entzuleak garbitzen ditu.
+     */
     public void geldituTxatPresentzia() {
         chatViewListener = null;
         chatScreenActive = false;

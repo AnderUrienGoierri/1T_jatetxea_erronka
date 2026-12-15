@@ -11,6 +11,10 @@ public final class KudeatzaileErabiltzailea {
     public boolean aktibo;
     public boolean txataAktibo = true;
 
+    /**
+     * Langileak back-office kudeaketa-aplikaziora sartzeko baimendutako rola duen egiaztatzen du
+     * (Admin, AdminIT, Administrator, Kudeatzailea, Jabea edo Owner).
+     */
     public boolean daKudeatzailea() {
         if (rola == null) {
             return false;
@@ -19,6 +23,9 @@ public final class KudeatzaileErabiltzailea {
                 .contains(rola.trim().toLowerCase(Locale.ROOT));
     }
 
+    /**
+     * Interfazean erakusteko izen nagusia itzultzen du (izena hutsik badago, erabiltzaile-izena).
+     */
     public String bistaratzekoIzena() {
         return izena == null || izena.isBlank() ? erabiltzailea : izena;
     }

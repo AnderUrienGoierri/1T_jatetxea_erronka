@@ -66,6 +66,10 @@ public final class ApiBezeroa implements ApiKontratua {
         return url.trim().replaceAll("/+$", "");
     }
 
+    /**
+     * api.properties fitxategitik eta API_BASE_URL ingurune-aldagaitik ApiBezeroa sortzen du,
+     * konexio-hutsegiteetarako ordezko (fallback) URL zerrenda prestatuz.
+     */
     public static ApiBezeroa ingurunetikSortu() {
         Properties properties = new Properties();
         try (InputStream input = ApiBezeroa.class.getResourceAsStream(
@@ -104,6 +108,11 @@ public final class ApiBezeroa implements ApiKontratua {
         return baseUrl;
     }
 
+    /**
+     * REST APIaren eta MySQL datu-basearen osasuna egiaztatzen du (GET /health).
+     * Helbide nagusiak huts egiten badu, fallback URL zerrendako gainerakoak probatzen ditu
+     * eta erantzuten duen lehen helbidera aldatzen du baseUrl automatikoki.
+     */
     @Override
     public ApiOsasuna egiaztatuOsasuna() throws IOException, InterruptedException {
         String current = this.baseUrl;
@@ -182,6 +191,11 @@ public final class ApiBezeroa implements ApiKontratua {
         return new ApiOsasuna(true, databaseConnected, message);
     }
 
+    /**
+     * POST /api/v1/langileak/login endpoint-era kredentzialak bidaltzen ditu,
+     * erantzuneko langilea Gson bidez KudeatzaileErabiltzailea eredura bihurtzen du
+     * eta kudeatzaile/administratzaile rola (daKudeatzailea()) egiaztatzen du.
+     */
     @Override
     public KudeatzaileErabiltzailea saioaHasi(String erabiltzailea, String pasahitza) throws IOException, InterruptedException {
         JsonObject response = bidali("POST", "/langileak/login",

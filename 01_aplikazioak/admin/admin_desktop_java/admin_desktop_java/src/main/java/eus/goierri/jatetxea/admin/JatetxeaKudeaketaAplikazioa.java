@@ -16,6 +16,10 @@ public final class JatetxeaKudeaketaAplikazioa extends Application {
     private ApiBezeroa apiClient;
     private Stage stage;
 
+    /**
+     * JavaFX aplikazioaren sarrera-puntua: ApiBezeroa ingurunetik sortu,
+     * gaia eta leihoaren ezarpenak konfiguratu, eta login pantaila erakusten du.
+     */
     @Override
     public void start(Stage primaryStage) throws IOException {
         stage = primaryStage;
@@ -30,14 +34,25 @@ public final class JatetxeaKudeaketaAplikazioa extends Application {
         Platform.runLater(() -> stage.setMaximized(true));
     }
 
+    /**
+     * Saio-hasiera (login) pantaila (saio-hasiera.fxml) kargatzen du saiorik gabe.
+     */
     public void erakutsiSaioHasiera() throws IOException {
         kargatuEszena("/eus/goierri/jatetxea/admin/fxml/saio-hasiera.fxml", null, 1180, 760);
     }
 
+    /**
+     * Login arrakastatsuaren ondoren kudeaketa lan-eremu nagusia (diseinu-nagusia.fxml)
+     * kargatzen du, autentifikatutako KudeatzaileSaioa pasatuz.
+     */
     public void erakutsiLanEremua(KudeatzaileSaioa saioa) throws IOException {
         kargatuEszena("/eus/goierri/jatetxea/admin/fxml/diseinu-nagusia.fxml", saioa, 1440, 900);
     }
 
+    /**
+     * FXML baliabidea KontrolagailuFabrika bidez kargatzen du (ApiBezeroa eta saioa injektatuz)
+     * eta leiho nagusiko eszena eguneratzen du.
+     */
     private void kargatuEszena(String baliabidea, KudeatzaileSaioa saioa, double zabalera, double altuera) throws IOException {
         FXMLLoader loader = new FXMLLoader(JatetxeaKudeaketaAplikazioa.class.getResource(baliabidea));
         loader.setControllerFactory(new KontrolagailuFabrika(apiClient, stage, saioa));
