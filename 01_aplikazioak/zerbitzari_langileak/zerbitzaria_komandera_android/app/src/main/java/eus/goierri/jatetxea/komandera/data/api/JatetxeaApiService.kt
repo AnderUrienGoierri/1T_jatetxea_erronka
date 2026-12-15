@@ -74,7 +74,7 @@ interface JatetxeaApiService {
     @DELETE("eskaerak/{id}")
     suspend fun ezabatuEskaera(@Path("id") eskaeraId: Int): Response<ApiResponse<Any>>
 
-    @POST("ordainketak")
+    @POST("fakturak/kobratu")
     suspend fun prozesatuOrdainketa(@Body req: OrdainketaEskaeraDto): Response<ApiResponse<OrdainketaErantzunaDto>>
 
     @GET("erreserbak")
