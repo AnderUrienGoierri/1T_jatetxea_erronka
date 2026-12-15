@@ -10,7 +10,7 @@ Dokumentu honek **1T Jatetxea** proiektuko datu-basearen (`jatetxea_db`) diseinu
 |---|---|---|
 | `langile_bajak`, `langile_kontratuak` eta `langile_fitxaketak` ER diagramatik ezkutatzea | **Onartua (diagramatik kenduta)** | Odoo ERP-k kudeatzen ditu (`odoo_employee_id` bidez lotuta); gure aplikazioek ez dituzte zuzenean kontsultatzen. |
 | `bezeroak` taula ezabatzea (bezeroen login-ik ez dagoelako) | **Mantentzea gomendatzen da** | Ez da autentifikazio-taula bat, `erreserbak`, `iritziak` eta `fakturak` normalizatzeko (3NF) kontaktu-taula baizik. |
-| `ordainketak` eta `fakturak` taulak bateratzea | **Bereizita mantentzea gomendatzen da** | `fakturak`-ek hornitzaileen erosketa-fakturak eta stocka ere kudeatzen ditu; batzeak NULL-ez betetako 35+ zutabeko taula desnormalizatua sortuko luke. |
+| `ordainketak` eta `fakturak` taulak bateratzea (`igorlea` / `hartzailea`) | **Aplikatua (SQL + API + DB fisikoa + ER)** | `ordainketak` taula kendu eta `fakturak` taulan integratu da (`igorlea`, `hartzailea`, `langilea_id`, `tiket_zenbakia` eta TPV eremu aukerakoekin). API endpoint-ak mantendu dira, 0 aldaketa bezero-appetan. |
 | `fakturak` eta `bezeroak` lerrokatzea (`bezeroa_id` + `nif`, `helbidea`) | **Aplikatua (SQL + API + DBak + ER)** | `fakturak` taulako `bezero_nif`, `bezero_izena` eta `bezero_helbidea` testu-zutabe errepikatuak kendu dira, eta `bezeroa_id` FK bidez lotu da `bezeroak` taularekin. |
 | Iritzien egiaztapena tiket-kode bidez (`iritziak.tiket_zenbakia`) | **Aplikatua (SQL + API + Web + Flutter + DBak + ER)** | Login-ik jarri gabe spam eta iritzi faltsuak saihesteko, ordaindutako tiket baliodun batek (`ordainketak.tiket_zenbakia`) behin bakarrik utzi dezake iritzia. |
 | DBA kalitate-hobekuntzak (osotasuna + errendimendua) | **Aplikatua (SQL + DB fisikoa + DB birtuala)** | `erreserbak.slot_aktiboa` UNIQUE hobetua, `fk_ordainketak_langileak` FK, finantza `CHECK`ak eta 3 errendimendu-indize berri. |
@@ -44,19 +44,16 @@ Dokumentu honek **1T Jatetxea** proiektuko datu-basearen (`jatetxea_db`) diseinu
 
 ---
 
-### 2.3. `ordainketak` eta `fakturak` Taulak Bereizita Mantentzea
+### 2.3. `ordainketak` eta `fakturak` Taulak Bateratzea (`igorlea` / `hartzailea` Ereduarekin)
 
-* **Erabakia:** **Bi taulak bereizita mantentzea.**
-* **Zergatik dirudien bateragarria lehen begiratuan:**
-  * Jatetxeko salmenta batean (`OrdainketakController`), eskaera bat kobratzean `ordainketak` erregistroa (TPV tiketa) eta `fakturak` erregistroa (`Salmenta` / `Sinplifikatua`) sortzen dira, zenbait eremu partekatuz (`eskaera_id`, `data`, zenbatekoa, metodoa).
-* **Zergatik EZ den egokia taula bakarrean batzea:**
-  1. **`fakturak` taulak bi domeinu ezberdin biltzen ditu (Salmentak + Erosketak):** `fakturak` ez da soilik bezeroen kobrantzetarako; **hornitzaileen erosketa- eta gastu-fakturak** ere kudeatzen ditu (`mota = 'Erosketa'`, `hornitzailea_id`, `epemuga_data`), eta zuzenean lotuta dago biltegiko sarrerekin (`stock_mugimenduak.faktura_id`). Kasu horietan `eskaera_id` NULL da eta ez dago TPV ordainketarik.
-  2. **Taula erraldoia eta NULL-ez betea sortuko litzateke:** Bi taulak batuz gero, 35 zutabe baino gehiagoko taula bakarra geratuko litzateke:
-     * Hornitzaileen erosketa-fakturetan NULL izango lirateke TPV zutabe guztiak (`tiket_zenbakia`, `jasotakoa`, `itzulitakoa`, `txartel_maskaratua`, `txartel_marka`, `operazio_kodea`, `token_zifratua`, `tiket_testua`...).
-     * Bezeroen TPV tiketetan NULL izango lirateke hornitzaileen eta epemugen zutabeak (`hornitzailea_id`, `hornitzailea`, `hornitzaile_cif`, `epemuga_data`...).
-  3. **Kontzeptu bereiziak dira negozio-logikan eta kontabilitatean:**
-     * **`fakturak`:** dokumentu fiskal eta kontablea (oinarri zergagarria, BEZ likidazioa, `Ordaindua`/`Zain`/`Ezeztatua` egoerak, epemugak).
-     * **`ordainketak`:** TPV transakzio teknikoa (eskudiruaren kanbioa, txartelaren PCI-DSS maskaraketa, Bizum/Wallet operazio-kodea, 80mm-ko inprimagailu termikoaren tiketa eta ordainketa zatituak).
+* **Erabakia:** **`ordainketak` taula ezabatzea eta finantza-eragiketa guztiak `fakturak` taula bakarrean biltzea.**
+* **Diseinuaren azalpena:**
+  1. **`igorlea` eta `hartzailea` zutabeak:**
+     * **Salmenta (`mota = 'Salmenta'`):** `igorlea = '1T Jatetxea S.L.'`, `hartzailea = bezeroaren izena` (edo `'Bezero Arrunta'` faktura sinplifikatuetan).
+     * **Erosketa (`mota = 'Erosketa'`):** `igorlea = hornitzailearen izena`, `hartzailea = '1T Jatetxea S.L.'`.
+  2. **Erlazio-osotasuna mantenduta:** `igorlea`/`hartzailea` testuez gain, `hornitzailea_id (FK)`, `bezeroa_id (FK)`, `eskaera_id (FK)` eta `langilea_id (FK)` mantendu dira kontsultak eta JOINak bermatzeko.
+  3. **TPV tiketak eta fakturak bateratuta:** TPV-ko zutabe teknikoak (`tiket_zenbakia`, `jasotakoa`, `itzulitakoa`, `txartel_maskaratua`, `txartel_marka`, `operazio_kodea`, `token_zifratua`, `tiket_testua`) `NULL`-able gisa integratu dira `fakturak` taulan (`Salmenta` tiketetan betetzen dira, `Erosketa` fakturetan `NULL`).
+  4. **Zero inpaktu bezero-aplikazioetan:** C# REST APIak `/api/v1/ordainketak` eta `/api/v1/fakturak` endpoint-ak bere horretan mantentzen ditu barrutik `fakturak` taula bakarrera bideratuta; hortaz, TPV C#, Android, Java Desktop, PHP eta Flutter aplikazioek aldaketarik gabe funtzionatzen jarraitzen dute.
 
 ---
 
@@ -76,8 +73,8 @@ Desadostasun hori konpondu eta normalizazioa indartzeko, honako aldaketa hauek a
 
 Bezeroei login derrigorrezkoa ezarri gabe (jatetxeko erabiltzaile-esperientzia ez zailtzeko) baina iritzi faltsuak eta spam-a guztiz kontrolatzeko, **ordainagiriaren tiket-kode bidezko egiaztapena** inplementatu da:
 
-1. **Datu-basea (`iritziak`):** `tiket_zenbakia VARCHAR(50) NULL UNIQUE` zutabea eta `fk_iritziak_tiketa` gako arrotza (`REFERENCES ordainketak(tiket_zenbakia)`) gehitu dira.
-2. **Negozio-logika (REST API):** `POST /api/v1/iritziak` egitean, APIak egiaztatzen du `tiketZenbakia` benetan ordaindutako ordainketa bati dagokiola (`ordainketak.egoera = 'Arrakastatsua'`) eta oraindik erabili gabe dagoela (`409 Conflict` berriz saiatuz gero).
+1. **Datu-basea (`iritziak`):** `tiket_zenbakia VARCHAR(50) NULL UNIQUE` zutabea eta `fk_iritziak_tiketa` gako arrotza (`REFERENCES fakturak(tiket_zenbakia)`) gehitu dira.
+2. **Negozio-logika (REST API):** `POST /api/v1/iritziak` egitean, APIak egiaztatzen du `tiketZenbakia` benetan ordaindutako salmenta-faktura/tiket bati dagokiola (`fakturak.egoera = 'Ordaindua'`) eta oraindik erabili gabe dagoela (`409 Conflict` berriz saiatuz gero).
 3. **Bezero-aplikazioak:** Web PHP eta Flutter aplikazioetan `Tiket-kodea (*)` eremua eta `✓ Egiaztatua` bereizgarria gehitu dira.
 4. **Bezero arruntak (*walk-in*):** Eskaera edo faktura sinplifikatu batean bezeroak ez baditu datuak eman, `bezeroa_id` **`NULL`** uzten da (ez da bezero faltsurik sortzen `bezeroak` taulan).
 
