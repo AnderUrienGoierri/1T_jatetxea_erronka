@@ -287,4 +287,53 @@ public partial class OrdainketaForm : BaseTpvForm
         DialogResult = DialogResult.OK;
         Close();
     }
+
+    private void BtnProforma_Click(object? sender, EventArgs e)
+    {
+        var lerroak = new System.Text.StringBuilder();
+        lerroak.AppendLine("==========================================");
+        lerroak.AppendLine("               T1 JATETXEA                ");
+        lerroak.AppendLine("      Italo-Euskal Gastronomia Bikaina    ");
+        lerroak.AppendLine("           IFZ / CIF: B-20123456          ");
+        lerroak.AppendLine("  Nafarroa Hiribidea 12, 20240 Ordizia    ");
+        lerroak.AppendLine("==========================================");
+        lerroak.AppendLine("     *** AURRETIKO TIKETA (PROFORMA) ***  ");
+        lerroak.AppendLine("         EZ DU BALIO FISKALIK             ");
+        lerroak.AppendLine("==========================================");
+        lerroak.AppendLine($"DATA: {DateTime.Now:yyyy/MM/dd HH:mm:ss}");
+        lerroak.AppendLine($"MAHAIA: {_eskaera.MahaiaId}   ESKAERA: #{_eskaera.Id}");
+        lerroak.AppendLine($"ZERBITZARIA: {_langilea.Izena}");
+        lerroak.AppendLine("------------------------------------------");
+        lerroak.AppendLine("KOP  DESKRIBAPENA       P.UNT    GUZTIRA  ");
+        lerroak.AppendLine("------------------------------------------");
+
+        foreach (var l in _eskaera.Lerroak)
+        {
+            string izena = $"Plater #{l.PlateraId}";
+            decimal unit = l.Kantitatea > 0 ? l.Azpitotala / l.Kantitatea : l.Azpitotala;
+            lerroak.AppendLine($"{l.Kantitatea,2}x  {izena,-18} {unit,6:F2} {l.Azpitotala,8:F2}");
+        }
+
+        decimal azpitotala = Math.Round(_eskaera.Guztira / 1.10m, 2);
+        decimal bez = _eskaera.Guztira - azpitotala;
+        lerroak.AppendLine("------------------------------------------");
+        lerroak.AppendLine($"AZPITOTALA (Zergarik gabe): {azpitotala,9:F2} EUR");
+        lerroak.AppendLine($"BEZ (%10 barne):            {bez,9:F2} EUR");
+        lerroak.AppendLine("==========================================");
+        lerroak.AppendLine($"TOTALA ORDAINTZEKO:         {_eskaera.Guztira,9:F2} EUR");
+        lerroak.AppendLine("==========================================");
+        lerroak.AppendLine("  Eskatu aldaketak kobratu baino lehen.   ");
+
+        var proforma = new OrdainketaErantzunaDto
+        {
+            TiketZenbakia = $"PROFORMA-#{_eskaera.Id}",
+            OperazioKodea = "KOBRATU GABE",
+            Mota = "AURRETIKO TIKETA",
+            Zenbatekoa = _eskaera.Guztira,
+            TiketTestua = lerroak.ToString()
+        };
+
+        using var tiketForm = new TiketIkusteaForm(proforma);
+        tiketForm.ShowDialog(this);
+    }
 }

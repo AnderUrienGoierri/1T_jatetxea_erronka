@@ -67,6 +67,7 @@ partial class OrdainketaForm
         tblBottom = new TableLayoutPanel();
         btnUtzi = new Button();
         _btnKobratu = new Button();
+        _btnProforma = new Button();
         pnlHeader.SuspendLayout();
         tblHeader.SuspendLayout();
         pnlTabs.SuspendLayout();
@@ -642,11 +643,13 @@ partial class OrdainketaForm
         // 
         // tblBottom
         // 
-        tblBottom.ColumnCount = 2;
+        tblBottom.ColumnCount = 3;
         tblBottom.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 120F));
+        tblBottom.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 260F));
         tblBottom.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
         tblBottom.Controls.Add(btnUtzi, 0, 0);
-        tblBottom.Controls.Add(_btnKobratu, 1, 0);
+        tblBottom.Controls.Add(_btnProforma, 1, 0);
+        tblBottom.Controls.Add(_btnKobratu, 2, 0);
         tblBottom.Dock = DockStyle.Fill;
         tblBottom.Name = "tblBottom";
         tblBottom.RowCount = 1;
@@ -666,6 +669,22 @@ partial class OrdainketaForm
         btnUtzi.TabIndex = 0;
         btnUtzi.Text = "Utzi";
         btnUtzi.UseVisualStyleBackColor = false;
+        // 
+        // _btnProforma
+        // 
+        _btnProforma.BackColor = Color.FromArgb(51, 65, 85);
+        _btnProforma.Cursor = Cursors.Hand;
+        _btnProforma.Dock = DockStyle.Fill;
+        _btnProforma.FlatAppearance.BorderSize = 0;
+        _btnProforma.FlatStyle = FlatStyle.Flat;
+        _btnProforma.Font = new Font("Segoe UI", 10.5F, FontStyle.Bold);
+        _btnProforma.ForeColor = Color.White;
+        _btnProforma.Margin = new Padding(0, 0, 12, 0);
+        _btnProforma.Name = "_btnProforma";
+        _btnProforma.TabIndex = 1;
+        _btnProforma.Text = "AURRETIKO TIKETA (PROFORMA)";
+        _btnProforma.UseVisualStyleBackColor = false;
+        _btnProforma.Click += BtnProforma_Click;
         // 
         // _btnKobratu
         // 
@@ -789,4 +808,5 @@ partial class OrdainketaForm
     private TableLayoutPanel tblBottom;
     private Button btnUtzi;
     private Button _btnKobratu;
+    private Button _btnProforma;
 }
