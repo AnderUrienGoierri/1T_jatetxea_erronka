@@ -92,16 +92,27 @@ public partial class TiketIkusteaForm : BaseTpvForm
 
     private void InprimatuSimulazioa(object? sender, EventArgs e)
     {
-        Services.TpvLogger.Info("TIKET_INPRIMATU", $"Tiketa={_ordainketa.TiketZenbakia} Kodea={_ordainketa.OperazioKodea} Zenbatekoa={_ordainketa.Zenbatekoa:F2}");
-        // ESC/POS termiko inprimagailura bidalitako agindua simulatu
-        MessageBox.Show(
-            $"Tiketa arrakastaz bidali da 80mm-ko ESC/POS inprimagailura (Portua: USB-PRN01):\n\n" +
-            $"Tiket zenbakia: {_ordainketa.TiketZenbakia}\n" +
-            $"Operazio kodea: {_ordainketa.OperazioKodea}\n" +
-            $"Totala: {_ordainketa.Zenbatekoa:F2} €\n\n" +
-            "Inprimaketa amaituta. Moztu papera.",
-            "Inprimagailu Termikoa",
-            MessageBoxButtons.OK,
-            MessageBoxIcon.Information);
+        try
+        {
+            string inprimagailua = Services.EscPosPrinterService.InprimatuTiketa(_ordainketa.TiketTestua);
+            Services.TpvLogger.Info("TIKET_INPRIMATU", $"Tiketa={_ordainketa.TiketZenbakia} Kodea={_ordainketa.OperazioKodea} Zenbatekoa={_ordainketa.Zenbatekoa:F2} Inprimagailua={inprimagailua}");
+            MessageBox.Show(
+                $"Tiketa arrakastaz bidali da '{inprimagailua}' inprimagailura:\n\n" +
+                $"Tiket zenbakia: {_ordainketa.TiketZenbakia}\n" +
+                $"Operazio kodea: {_ordainketa.OperazioKodea}\n" +
+                $"Totala: {_ordainketa.Zenbatekoa:F2} €",
+                "Inprimagailu Termikoa",
+                MessageBoxButtons.OK,
+                MessageBoxIcon.Information);
+        }
+        catch (Exception ex)
+        {
+            Services.TpvLogger.Info("TIKET_INPRIMATU_ERR", ex.Message);
+            MessageBox.Show(
+                $"Errorea tiketa inprimatzean:\n{ex.Message}",
+                "Inprimaketa Errorea",
+                MessageBoxButtons.OK,
+                MessageBoxIcon.Error);
+        }
     }
 }
