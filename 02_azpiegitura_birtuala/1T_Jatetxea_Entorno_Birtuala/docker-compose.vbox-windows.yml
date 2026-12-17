@@ -27,7 +27,12 @@ services:
     environment:
       - ASPNETCORE_URLS=http://0.0.0.0:5000
       - ASPNETCORE_ENVIRONMENT=Production
+      - API_LOGS_PATH=/data/logs
+      - API_LEKUA=VM Windows Server
       - ConnectionStrings__DefaultConnection=Server=jatetxea-db;Port=3306;Database=jatetxea_db;Uid=root;Pwd=root;
+    volumes:
+      - ./logs:/data/logs
+      - ./media/public:/app/media/public
     ports:
       - "5000:5000"
     depends_on:

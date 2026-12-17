@@ -54,9 +54,14 @@ services:
       - TZ=Europe/Madrid
       - ASPNETCORE_URLS=http://0.0.0.0:5000
       - ASPNETCORE_ENVIRONMENT=Production
+      - API_LOGS_PATH=/data/logs
+      - API_LEKUA=VM / Lokala
       - DB_CONNECTION_STRING=Server=jatetxea-db;Port=3306;Database=jatetxea_db;Uid=root;Pwd=root;AllowUserVariables=True;
       - ConnectionStrings__Jatetxea=Server=jatetxea-db;Port=3306;Database=jatetxea_db;Uid=root;Pwd=root;AllowUserVariables=True;
       - ConnectionStrings__JatetxeaRoot=Server=jatetxea-db;Port=3306;Database=jatetxea_db;Uid=root;Pwd=root;AllowUserVariables=True;
+    volumes:
+      - ../../logs:/data/logs
+      - ../../01_aplikazioak/api/backend_rest_api_csharp/media/public:/app/media/public
     ports:
       - "5050:5000"
     depends_on:
