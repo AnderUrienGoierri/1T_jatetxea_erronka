@@ -2,7 +2,7 @@
 require_once __DIR__ . '/api.php';
 
 $key = $_GET['key'] ?? '';
-if (!is_string($key) || !preg_match('~\A(?:platerak/[a-z0-9-]+\.jpg|kredituak\.html)\z~', $key)) {
+if (!is_string($key) || !preg_match('~\A(?:platerak/[a-zA-Z0-9_-]+\.(?:jpg|jpeg|png|webp)|kredituak\.html)\z~', $key)) {
     http_response_code(400);
     exit('Irudi-erreferentzia baliogabea.');
 }
@@ -22,7 +22,14 @@ if ($content === false || !preg_match('~^HTTP/\S+ 200\b~', $statusLine)) {
     exit('Irudia ez dago erabilgarri.');
 }
 
-header($key === 'kredituak.html' ? 'Content-Type: text/html; charset=utf-8' : 'Content-Type: image/jpeg');
+$ext = strtolower(pathinfo($key, PATHINFO_EXTENSION));
+$contentType = match ($ext) {
+    'html' => 'text/html; charset=utf-8',
+    'png'  => 'image/png',
+    'webp' => 'image/webp',
+    default => 'image/jpeg',
+};
+header('Content-Type: ' . $contentType);
 header('X-Content-Type-Options: nosniff');
 header('Cache-Control: public, max-age=300');
 echo $content;

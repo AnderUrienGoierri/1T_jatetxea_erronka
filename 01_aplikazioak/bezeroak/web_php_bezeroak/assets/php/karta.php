@@ -86,7 +86,7 @@ foreach ($platerak as $pl) {
                             $agortuta = ($stockAhalmena !== null && $stockAhalmena === 0);
 
                             $imageKey = $p['irudiErreferentzia'] ?? null;
-                            if (is_string($imageKey) && preg_match('~\Aplaterak/[a-z0-9-]+\.jpg\z~', $imageKey)) {
+                            if (is_string($imageKey) && preg_match('~\Aplaterak/[a-zA-Z0-9_-]+\.(?:jpg|jpeg|png|webp)\z~', $imageKey)) {
                                 $platerImgRel = 'assets/php/irudia.php?key=' . rawurlencode($imageKey);
                             } elseif (!empty($imageKey)) {
                                 error_log("Plateraren irudi-erreferentzia baliogabea: {$plateraId}");
