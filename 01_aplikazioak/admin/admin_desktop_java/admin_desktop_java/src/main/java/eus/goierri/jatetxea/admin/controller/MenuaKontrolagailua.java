@@ -20,8 +20,14 @@ import javafx.scene.control.ListView;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
+import javafx.scene.image.Image;
+import javafx.scene.image.ImageView;
+import javafx.stage.FileChooser;
+import javafx.stage.Window;
 
+import java.io.File;
 import java.io.IOException;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -37,6 +43,7 @@ public final class MenuaKontrolagailua extends BaseAdminKontrolagailua {
     @FXML private TableColumn<Platera, String> nameColumn;
     @FXML private TableColumn<Platera, String> categoryColumn;
     @FXML private TableColumn<Platera, Number> priceColumn;
+    @FXML private TableColumn<Platera, String> imageColumn;
     @FXML private TableColumn<Platera, String> statusColumn;
     @FXML private Label formTitle;
     @FXML private TextField nameField;
@@ -44,6 +51,11 @@ public final class MenuaKontrolagailua extends BaseAdminKontrolagailua {
     @FXML private ComboBox<String> categoryCombo;
     @FXML private TextField priceField;
     @FXML private TextField allergensField;
+    @FXML private ImageView dishImageView;
+    @FXML private Label dishImagePlaceholder;
+    @FXML private Label imageStatusLabel;
+    @FXML private Button changeImageButton;
+    @FXML private Button removeImageButton;
     @FXML private ComboBox<Lehengaia> ingredientCombo;
     @FXML private TextField recipeQuantityField;
     @FXML private ListView<RecipeComponent> recipeList;
@@ -54,6 +66,8 @@ public final class MenuaKontrolagailua extends BaseAdminKontrolagailua {
     @FXML private Button removeRecipeIngredientButton;
     @FXML private Label menuMessage;
     private int editingMenuItemId;
+    private String currentImageReference;
+    private Path pendingImagePath;
     private boolean busy;
 
     public MenuaKontrolagailua() {
@@ -75,6 +89,9 @@ public final class MenuaKontrolagailua extends BaseAdminKontrolagailua {
         nameColumn.setCellValueFactory(cell -> new ReadOnlyStringWrapper(cell.getValue().izena));
         categoryColumn.setCellValueFactory(cell -> new ReadOnlyStringWrapper(cell.getValue().kategoria));
         priceColumn.setCellValueFactory(cell -> new ReadOnlyDoubleWrapper(cell.getValue().prezioa));
+        imageColumn.setCellValueFactory(cell -> new ReadOnlyStringWrapper(
+                cell.getValue().irudiErreferentzia != null && !cell.getValue().irudiErreferentzia.isBlank()
+                        ? "Bai" : "—"));
         statusColumn.setCellValueFactory(cell -> new ReadOnlyStringWrapper(
                 cell.getValue().aktibo ? "Bai" : "Ez"));
         menuTable.setItems(menuItems);
@@ -90,7 +107,9 @@ public final class MenuaKontrolagailua extends BaseAdminKontrolagailua {
                     eguneratuIdazketaBotoiak();
                 });
         categoryCombo.setItems(FXCollections.observableArrayList(
-                "Sarrerakoa", "Lehena", "Bigarrena", "Postrea", "Edaria"));
+                "Sarrerakoa", "Lehena", "Bigarrena", "Postrea", "Edaria",
+                "Urak", "Freskagarriak", "Garagardoak", "Sagardoak", "Ardoak",
+                "Kafeak", "Infusioak", "Likoreak", "Konbinatuak", "Koktailak"));
         categoryCombo.getSelectionModel().selectFirst();
         ingredientCombo.setItems(ingredients);
         ingredientCombo.valueProperty().addListener(
@@ -192,6 +211,7 @@ public final class MenuaKontrolagailua extends BaseAdminKontrolagailua {
 
         int targetMenuItemId = editingMenuItemId;
         boolean creating = targetMenuItemId == 0;
+        Path imageToUpload = creating ? pendingImagePath : null;
         busy = true;
         eguneratuIdazketaBotoiak();
         menuMessage.setText(creating
@@ -200,7 +220,10 @@ public final class MenuaKontrolagailua extends BaseAdminKontrolagailua {
         EkintzaAsinkronoak.exekutatu(() -> {
                     egiaztatuZerbitzuaItxita();
                     if (creating) {
-                        apiClient.bidaliPost("/platerak", body);
+                        Platera created = apiClient.bidaliPostDatua("/platerak", body, Platera.class);
+                        if (imageToUpload != null && created != null && created.id > 0) {
+                            apiClient.igoPlaterIrudia(created.id, imageToUpload);
+                        }
                     } else {
                         apiClient.bidaliPut("/platerak/" + targetMenuItemId, body);
                     }
@@ -245,11 +268,14 @@ public final class MenuaKontrolagailua extends BaseAdminKontrolagailua {
                         "/platerak/" + selected.id + "/eskandalloa", PlaterEskandalloa.class),
                 recipe -> {
                     editingMenuItemId = selected.id;
+                    currentImageReference = selected.irudiErreferentzia;
+                    pendingImagePath = null;
                     nameField.setText(selected.izena);
                     descriptionField.setText(selected.deskribapena == null ? "" : selected.deskribapena);
                     categoryCombo.setValue(selected.kategoria);
                     priceField.setText(Double.toString(selected.prezioa));
                     allergensField.setText(selected.alergenoak == null ? "" : selected.alergenoak);
+                    eguneratuIrudiAurrebista();
                     recipeComponents.clear();
                     if (recipe != null && recipe.osagaiak != null) {
                         for (PlaterEskandalloa.RecipeIngredient ingredient : recipe.osagaiak) {
@@ -271,6 +297,134 @@ public final class MenuaKontrolagailua extends BaseAdminKontrolagailua {
                     menuMessage.setText("Ezin izan da errezeta kargatu: " + error.getMessage());
                     eguneratuIdazketaBotoiak();
                 });
+    }
+
+    @FXML
+    private void aukeratuIrudia() {
+        FileChooser chooser = new FileChooser();
+        chooser.setTitle("Aukeratu plateraren edo edariaren irudia");
+        chooser.getExtensionFilters().add(new FileChooser.ExtensionFilter(
+                "Irudiak (*.jpg, *.jpeg, *.png, *.webp)", "*.jpg", "*.jpeg", "*.png", "*.webp"));
+        Window owner = changeImageButton != null && changeImageButton.getScene() != null
+                ? changeImageButton.getScene().getWindow() : null;
+        File chosen = chooser.showOpenDialog(owner);
+        if (chosen == null) {
+            return;
+        }
+        Path filePath = chosen.toPath();
+        if (editingMenuItemId <= 0) {
+            pendingImagePath = filePath;
+            eguneratuIrudiAurrebista();
+            menuMessage.setText("Irudia aukeratuta: " + chosen.getName() + " (platera sortzean igoko da).");
+            eguneratuIdazketaBotoiak();
+            return;
+        }
+        if (apiClient == null) {
+            return;
+        }
+        int targetId = editingMenuItemId;
+        busy = true;
+        eguneratuIdazketaBotoiak();
+        menuMessage.setText("Irudia zerbitzarira igotzen...");
+        EkintzaAsinkronoak.exekutatu(() -> apiClient.igoPlaterIrudia(targetId, filePath),
+                updated -> {
+                    currentImageReference = updated.irudiErreferentzia;
+                    pendingImagePath = null;
+                    eguneratuPlateraZerrendan(updated);
+                    eguneratuIrudiAurrebista();
+                    busy = false;
+                    menuMessage.setText(updated.izena + " elementuaren irudia eguneratu da.");
+                    eguneratuIdazketaBotoiak();
+                },
+                error -> {
+                    busy = false;
+                    menuMessage.setText("Ezin izan da irudia igo: " + error.getMessage());
+                    eguneratuIdazketaBotoiak();
+                });
+    }
+
+    @FXML
+    private void kenduIrudia() {
+        if (editingMenuItemId <= 0) {
+            pendingImagePath = null;
+            eguneratuIrudiAurrebista();
+            menuMessage.setText("Aukeratutako irudia baztertu da.");
+            eguneratuIdazketaBotoiak();
+            return;
+        }
+        if (apiClient == null || currentImageReference == null || currentImageReference.isBlank()) {
+            return;
+        }
+        if (!PantailaLaguntza.baieztatu("Irudia kendu", "Plater/edari honen irudi pertsonalizatua kenduko da.")) {
+            return;
+        }
+        int targetId = editingMenuItemId;
+        busy = true;
+        eguneratuIdazketaBotoiak();
+        menuMessage.setText("Irudia kentzen...");
+        EkintzaAsinkronoak.exekutatu(() -> apiClient.ezabatuPlaterIrudia(targetId),
+                updated -> {
+                    currentImageReference = updated.irudiErreferentzia;
+                    pendingImagePath = null;
+                    eguneratuPlateraZerrendan(updated);
+                    eguneratuIrudiAurrebista();
+                    busy = false;
+                    menuMessage.setText(updated.izena + " elementuaren irudi pertsonalizatua kendu da.");
+                    eguneratuIdazketaBotoiak();
+                },
+                error -> {
+                    busy = false;
+                    menuMessage.setText("Ezin izan da irudia kendu: " + error.getMessage());
+                    eguneratuIdazketaBotoiak();
+                });
+    }
+
+    private void eguneratuPlateraZerrendan(Platera updated) {
+        for (int i = 0; i < menuItems.size(); i++) {
+            if (menuItems.get(i).id == updated.id) {
+                menuItems.set(i, updated);
+                menuTable.getSelectionModel().select(i);
+                return;
+            }
+        }
+        menuTable.refresh();
+    }
+
+    private void eguneratuIrudiAurrebista() {
+        if (dishImageView == null || dishImagePlaceholder == null || imageStatusLabel == null) {
+            return;
+        }
+        if (pendingImagePath != null) {
+            Image localImg = new Image(pendingImagePath.toUri().toString(), 160, 160, true, true, true);
+            erakutsiIrudia(localImg, "Igotzeko prest: " + pendingImagePath.getFileName());
+            return;
+        }
+        if (currentImageReference != null && !currentImageReference.isBlank() && apiClient != null) {
+            String mediaUrl = apiClient.lortuMediaUrla(currentImageReference);
+            if (mediaUrl != null) {
+                Image remoteImg = new Image(mediaUrl, 160, 160, true, true, true);
+                erakutsiIrudia(remoteImg, currentImageReference);
+                return;
+            }
+        }
+        dishImageView.setImage(null);
+        dishImageView.setVisible(false);
+        dishImagePlaceholder.setVisible(true);
+        imageStatusLabel.setText("Irudi lehenetsia (ez esleitua)");
+    }
+
+    private void erakutsiIrudia(Image image, String statusText) {
+        dishImageView.setImage(image);
+        dishImageView.setVisible(true);
+        dishImagePlaceholder.setVisible(false);
+        imageStatusLabel.setText(statusText);
+        image.errorProperty().addListener((obs, oldVal, hasError) -> {
+            if (Boolean.TRUE.equals(hasError)) {
+                dishImageView.setImage(null);
+                dishImageView.setVisible(false);
+                dishImagePlaceholder.setVisible(true);
+            }
+        });
     }
 
     @FXML
@@ -350,6 +504,14 @@ public final class MenuaKontrolagailua extends BaseAdminKontrolagailua {
                 && ingredientCombo.getValue() != null
                 && recipeComponents.stream().anyMatch(c -> c.ingredientId() == ingredientCombo.getValue().id);
         removeRecipeIngredientButton.setDisable(busy || (!recipeSelected && !comboMatch));
+        boolean hasCustomImage = (pendingImagePath != null)
+                || (currentImageReference != null && !currentImageReference.isBlank());
+        if (changeImageButton != null) {
+            changeImageButton.setDisable(busy || apiClient == null);
+        }
+        if (removeImageButton != null) {
+            removeImageButton.setDisable(busy || apiClient == null || !hasCustomImage);
+        }
         if (session == null) {
             createButton.setDisable(true);
             editButton.setDisable(true);
@@ -366,12 +528,15 @@ public final class MenuaKontrolagailua extends BaseAdminKontrolagailua {
 
     private void hasiPlaterBerria() {
         editingMenuItemId = 0;
+        currentImageReference = null;
+        pendingImagePath = null;
         nameField.clear();
         descriptionField.clear();
         categoryCombo.getSelectionModel().selectFirst();
         priceField.clear();
         allergensField.clear();
         recipeComponents.clear();
+        eguneratuIrudiAurrebista();
         formTitle.setText("Plater berria");
         createButton.setText("Platera eta errezeta sortu");
         cancelEditButton.setVisible(false);

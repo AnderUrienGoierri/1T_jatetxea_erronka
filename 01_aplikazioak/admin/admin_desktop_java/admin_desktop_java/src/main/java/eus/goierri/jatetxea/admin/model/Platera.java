@@ -7,6 +7,7 @@ public final class Platera {
     public String kategoria;
     public double prezioa;
     public String alergenoak;
+    public String irudiErreferentzia;
     public boolean aktibo;
     public boolean ezabatua;
 }

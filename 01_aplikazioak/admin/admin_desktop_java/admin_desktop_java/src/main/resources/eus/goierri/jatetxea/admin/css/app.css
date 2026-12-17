@@ -98,6 +98,14 @@
     -fx-font-size: 11px;
 }
 
+.image-preview-box {
+    -fx-background-color: #f1f5f9;
+    -fx-background-radius: 10px;
+    -fx-border-color: #cbd5e1;
+    -fx-border-radius: 10px;
+    -fx-alignment: center;
+}
+
 .field-label {
     -fx-font-size: 12px;
     -fx-font-weight: bold;

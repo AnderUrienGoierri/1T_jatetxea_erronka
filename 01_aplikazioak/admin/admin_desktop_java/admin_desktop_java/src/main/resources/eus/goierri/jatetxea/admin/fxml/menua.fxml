@@ -8,7 +8,9 @@
 <?import javafx.scene.control.TableColumn?>
 <?import javafx.scene.control.TableView?>
 <?import javafx.scene.control.TextField?>
+<?import javafx.scene.image.ImageView?>
 <?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.StackPane?>
 <?import javafx.scene.layout.VBox?>
 
 <VBox xmlns="http://javafx.com/javafx/21"
@@ -35,6 +37,7 @@
                 <TableColumn fx:id="nameColumn" text="Platera" prefWidth="240"/>
                 <TableColumn fx:id="categoryColumn" text="Kategoria" prefWidth="145"/>
                 <TableColumn fx:id="priceColumn" text="Prezioa (€)" prefWidth="105"/>
+                <TableColumn fx:id="imageColumn" text="Irudia" prefWidth="78"/>
                 <TableColumn fx:id="statusColumn" text="Aktiboa" prefWidth="90"/>
             </columns>
         </TableView>
@@ -71,6 +74,30 @@
             <VBox spacing="5">
                 <Label text="Alergenoak" styleClass="field-label"/>
                 <TextField fx:id="allergensField" promptText="Aukerakoa; adib. glutena, esnea"/>
+            </VBox>
+            <VBox spacing="6">
+                <Label text="Plateraren / edariaren irudia (partekatua)" styleClass="field-label"/>
+                <HBox spacing="12" alignment="CENTER_LEFT">
+                    <StackPane styleClass="image-preview-box" minWidth="88" prefWidth="88" maxWidth="88"
+                               minHeight="88" prefHeight="88" maxHeight="88">
+                        <ImageView fx:id="dishImageView" fitWidth="82" fitHeight="82"
+                                   preserveRatio="true" smooth="true"/>
+                        <Label fx:id="dishImagePlaceholder" text="Irudirik ez"
+                               styleClass="fine-print" wrapText="true"/>
+                    </StackPane>
+                    <VBox spacing="6" HBox.hgrow="ALWAYS">
+                        <Label fx:id="imageStatusLabel" text="Irudi lehenetsia (ez esleitua)"
+                               wrapText="true" styleClass="muted-text"/>
+                        <HBox spacing="8">
+                            <Button fx:id="changeImageButton" text="Irudia aldatu..."
+                                    onAction="#aukeratuIrudia" styleClass="secondary-button"/>
+                            <Button fx:id="removeImageButton" text="Kendu"
+                                    onAction="#kenduIrudia" styleClass="danger-button"/>
+                        </HBox>
+                        <Label text="JPG, PNG edo WEBP (gehienez 5 MB). Aplikazio guztietan eguneratzen da."
+                               wrapText="true" styleClass="fine-print"/>
+                    </VBox>
+                </HBox>
             </VBox>
         </VBox>
         <VBox prefWidth="420" minWidth="380" spacing="9" styleClass="card">

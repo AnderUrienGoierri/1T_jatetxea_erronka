@@ -7,6 +7,7 @@ import com.google.gson.JsonParser;
 import com.google.gson.reflect.TypeToken;
 import eus.goierri.jatetxea.admin.model.*;
 
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.lang.reflect.Type;
@@ -14,13 +15,18 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Properties;
 import java.util.Set;
+import java.util.UUID;
 
 public final class ApiBezeroa implements ApiKontratua {
     private static final String DEFAULT_PRIMARY_URL = "http://192.168.20.5:5050/api/v1";
@@ -106,6 +112,16 @@ public final class ApiBezeroa implements ApiKontratua {
     @Override
     public String lortuOinarriUrla() {
         return baseUrl;
+    }
+
+    @Override
+    public String lortuMediaUrla(String irudiErreferentzia) {
+        if (irudiErreferentzia == null || irudiErreferentzia.isBlank()) {
+            return null;
+        }
+        String apiRoot = baseUrl.replaceFirst("(?i)/api/v1/?$", "");
+        String cleanRef = irudiErreferentzia.trim().replaceFirst("^/+", "");
+        return apiRoot + "/media/public/" + cleanRef;
     }
 
     /**
@@ -241,6 +257,16 @@ public final class ApiBezeroa implements ApiKontratua {
     }
 
     @Override
+    public <T> T bidaliPostDatua(String bidea, Object gorputza, Class<T> mota) throws IOException, InterruptedException {
+        JsonObject response = bidali("POST", bidea, gorputza);
+        JsonElement data = response.get("data");
+        if (data == null || !data.isJsonObject()) {
+            throw new IOException("APIaren erantzunak ez du objektu-daturik: " + bidea);
+        }
+        return gson.fromJson(data, mota);
+    }
+
+    @Override
     public void bidaliPut(String bidea, Object gorputza) throws IOException, InterruptedException {
         bidali("PUT", bidea, gorputza);
     }
@@ -248,6 +274,56 @@ public final class ApiBezeroa implements ApiKontratua {
     @Override
     public void ezabatu(String bidea) throws IOException, InterruptedException {
         bidali("DELETE", bidea, null);
+    }
+
+    @Override
+    public Platera igoPlaterIrudia(int plateraId, Path fitxategia) throws IOException, InterruptedException {
+        if (fitxategia == null || !Files.isRegularFile(fitxategia)) {
+            throw new IOException("Irudi-fitxategia ez da aurkitu.");
+        }
+        byte[] fileBytes = Files.readAllBytes(fitxategia);
+        String fileName = fitxategia.getFileName().toString().replace("\"", "");
+        String lowerName = fileName.toLowerCase(Locale.ROOT);
+        String contentType = lowerName.endsWith(".png") ? "image/png"
+                : lowerName.endsWith(".webp") ? "image/webp"
+                : "image/jpeg";
+
+        String boundary = "----JatetxeaBoundary" + UUID.randomUUID().toString().replace("-", "");
+        ByteArrayOutputStream payload = new ByteArrayOutputStream();
+        payload.write(("--" + boundary + "\r\n").getBytes(StandardCharsets.UTF_8));
+        payload.write(("Content-Disposition: form-data; name=\"fitxategia\"; filename=\"" + fileName + "\"\r\n")
+                .getBytes(StandardCharsets.UTF_8));
+        payload.write(("Content-Type: " + contentType + "\r\n\r\n").getBytes(StandardCharsets.UTF_8));
+        payload.write(fileBytes);
+        payload.write(("\r\n--" + boundary + "--\r\n").getBytes(StandardCharsets.UTF_8));
+
+        HttpRequest request = HttpRequest.newBuilder()
+                .uri(URI.create(baseUrl + "/platerak/" + plateraId + "/irudia"))
+                .timeout(Duration.ofSeconds(20))
+                .header("Accept", "application/json")
+                .header("Content-Type", "multipart/form-data; boundary=" + boundary)
+                .header("X-App-Id", "kudeaketa_desktop_java")
+                .header("X-App-Name", "T1 Jatetxea Kudeaketa Desktop")
+                .POST(HttpRequest.BodyPublishers.ofByteArray(payload.toByteArray()))
+                .build();
+
+        HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
+        JsonObject json = balidatuErantzuna(response);
+        JsonElement data = json.get("data");
+        if (data == null || !data.isJsonObject()) {
+            throw new IOException("APIaren erantzunak ez du plateraren daturik irudia igotzean.");
+        }
+        return gson.fromJson(data, Platera.class);
+    }
+
+    @Override
+    public Platera ezabatuPlaterIrudia(int plateraId) throws IOException, InterruptedException {
+        JsonObject response = bidali("DELETE", "/platerak/" + plateraId + "/irudia", null);
+        JsonElement data = response.get("data");
+        if (data == null || !data.isJsonObject()) {
+            throw new IOException("APIaren erantzunak ez du plateraren daturik irudia kentzean.");
+        }
+        return gson.fromJson(data, Platera.class);
     }
 
     @Override
@@ -343,6 +419,10 @@ public final class ApiBezeroa implements ApiKontratua {
         }
 
         HttpResponse<String> response = httpClient.send(request.build(), HttpResponse.BodyHandlers.ofString());
+        return balidatuErantzuna(response);
+    }
+
+    private JsonObject balidatuErantzuna(HttpResponse<String> response) throws IOException {
         JsonObject json;
         try {
             json = parseatuObjektua(response.body());
