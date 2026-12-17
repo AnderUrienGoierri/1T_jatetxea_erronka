@@ -45,6 +45,9 @@ public class PlateraSortuDto
 
     public string? Alergenoak { get; set; }
 
+    [StringLength(255)]
+    public string? IrudiErreferentzia { get; set; }
+
     public List<PlaterOsagaiaDto>? Osagaiak { get; set; }
 }
 

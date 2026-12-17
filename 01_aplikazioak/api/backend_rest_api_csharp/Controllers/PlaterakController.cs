@@ -1,4 +1,5 @@
 using System.Data;
+using System.Text.RegularExpressions;
 using Jatetxea.Api.DTO;
 using Jatetxea.Api.Models;
 using Microsoft.AspNetCore.Mvc;
@@ -11,7 +12,22 @@ namespace Jatetxea.Api.Controllers;
 [Route("api/v1/platerak")]
 public class PlaterakController : BaseApiKontroladorea
 {
-    public PlaterakController(ISessionFactory sessionFactory) : base(sessionFactory) { }
+    private const long GehienezkoIrudiTamaina = 5 * 1024 * 1024; // 5 MB
+    private static readonly Regex IrudiErreferentziaRegex = new(
+        @"^platerak/[a-zA-Z0-9_-]+\.(jpg|jpeg|png|webp)$",
+        RegexOptions.Compiled);
+
+    private readonly string _mediaPublicPath;
+
+    public PlaterakController(
+        ISessionFactory sessionFactory,
+        IConfiguration configuration,
+        IWebHostEnvironment environment) : base(sessionFactory)
+    {
+        _mediaPublicPath = Path.GetFullPath(
+            configuration["MediaPublicPath"]
+            ?? Path.Combine(environment.ContentRootPath, "media", "public"));
+    }
 
     /// <summary>
     /// Plater guztien zerrenda lortzen du (aukeran kategoriaren eta ezabatuen arabera iragazita).
@@ -138,6 +154,12 @@ public class PlaterakController : BaseApiKontroladorea
         if (!ModelState.IsValid)
             return BadRequestError("Datu baliogabeak bidali dira.");
 
+        string? irudiErref = string.IsNullOrWhiteSpace(dto.IrudiErreferentzia)
+            ? null
+            : dto.IrudiErreferentzia.Trim();
+        if (irudiErref != null && !IrudiErreferentziaRegex.IsMatch(irudiErref))
+            return BadRequestError("Irudi-erreferentziak 'platerak/<izena>.(jpg|jpeg|png|webp)' formatua izan behar du.");
+
         using var session = IrekiSaioa();
         IActionResult? lockError = await EgiaztatuZerbitzuaItxitaDagoelaAsync(session);
         if (lockError != null)
@@ -154,6 +176,7 @@ public class PlaterakController : BaseApiKontroladorea
                 Kategoria = dto.Kategoria,
                 Prezioa = dto.Prezioa,
                 Alergenoak = dto.Alergenoak,
+                IrudiErreferentzia = irudiErref,
                 Aktibo = true,
                 Ezabatua = false,
                 SortzeData = DateTime.Now
@@ -185,6 +208,7 @@ public class PlaterakController : BaseApiKontroladorea
                 Kategoria = platera.Kategoria,
                 Prezioa = platera.Prezioa,
                 Alergenoak = platera.Alergenoak,
+                IrudiErreferentzia = platera.IrudiErreferentzia,
                 Aktibo = true,
                 Ezabatua = false
             };
@@ -259,6 +283,18 @@ public class PlaterakController : BaseApiKontroladorea
             platera.Kategoria = dto.Kategoria;
             platera.Prezioa = dto.Prezioa;
             platera.Alergenoak = dto.Alergenoak;
+            if (dto.IrudiErreferentzia != null)
+            {
+                string? irudiErref = string.IsNullOrWhiteSpace(dto.IrudiErreferentzia)
+                    ? null
+                    : dto.IrudiErreferentzia.Trim();
+                if (irudiErref != null && !IrudiErreferentziaRegex.IsMatch(irudiErref))
+                {
+                    await RollbackSeguruaAsync(tx);
+                    return BadRequestError("Irudi-erreferentziak 'platerak/<izena>.(jpg|jpeg|png|webp)' formatua izan behar du.");
+                }
+                platera.IrudiErreferentzia = irudiErref;
+            }
             await session.UpdateAsync(platera);
 
             // 5. Ordeztu errezetako osagaiak (ezabatu zaharrak, flush, eta gorde berriak)
@@ -292,6 +328,7 @@ public class PlaterakController : BaseApiKontroladorea
                 Kategoria = platera.Kategoria,
                 Prezioa = platera.Prezioa,
                 Alergenoak = platera.Alergenoak,
+                IrudiErreferentzia = platera.IrudiErreferentzia,
                 Aktibo = platera.Aktibo,
                 Ezabatua = false
             }, 200, "Plateraren datuak eta errezeta eguneratu dira.");
@@ -387,5 +424,168 @@ public class PlaterakController : BaseApiKontroladorea
         await tx.CommitAsync();
 
         return Success(new { id, berreskuratua = true }, 200, "Platera berreskuratu da.");
+    }
+
+    /// <summary>
+    /// Plater edo edari baten irudi publikoa igotzen du media/public/platerak karpetara eta datu-basean erregistratzen du.
+    /// </summary>
+    [HttpPost("{id:int}/irudia")]
+    [RequestSizeLimit(6 * 1024 * 1024)]
+    public async Task<IActionResult> IgoIrudia(int id, IFormFile? fitxategia)
+    {
+        if (fitxategia == null || fitxategia.Length == 0)
+            return BadRequestError("Irudi-fitxategia beharrezkoa da ('fitxategia' eremua).");
+
+        if (fitxategia.Length > GehienezkoIrudiTamaina)
+            return BadRequestError("Irudia handiegia da (gehienez 5 MB onartzen dira).");
+
+        string ext = Path.GetExtension(fitxategia.FileName).ToLowerInvariant();
+        if (ext == ".jpeg") ext = ".jpg";
+        if (ext is not (".jpg" or ".png" or ".webp"))
+            return BadRequestError("Onartutako irudi-formatuak: .jpg, .jpeg, .png, .webp.");
+
+        byte[] bytes;
+        using (var ms = new MemoryStream())
+        {
+            await fitxategia.CopyToAsync(ms);
+            bytes = ms.ToArray();
+        }
+
+        if (!DaIrudiEdukiBaliozkoa(bytes, ext))
+            return BadRequestError("Fitxategiaren edukia ez dator bat adierazitako irudi-formatuarekin.");
+
+        using var session = IrekiSaioa();
+        using var tx = session.BeginTransaction(IsolationLevel.ReadCommitted);
+
+        string? gordeFitxategia = null;
+        try
+        {
+            var platera = await session.GetAsync<Platera>(id, LockMode.Upgrade);
+            if (platera == null || platera.Ezabatua)
+            {
+                await RollbackSeguruaAsync(tx);
+                return NotFoundError($"Ez da aurkitu {id} ID-a duen plater aktiborik.");
+            }
+
+            string platerakDir = Path.Combine(_mediaPublicPath, "platerak");
+            Directory.CreateDirectory(platerakDir);
+
+            string fitxategiIzena = $"platera-{id}-{DateTimeOffset.UtcNow.ToUnixTimeSeconds()}{ext}";
+            string erreferentziaBerria = $"platerak/{fitxategiIzena}";
+            gordeFitxategia = Path.Combine(platerakDir, fitxategiIzena);
+
+            await System.IO.File.WriteAllBytesAsync(gordeFitxategia, bytes);
+
+            string? aurrekoErref = platera.IrudiErreferentzia;
+            platera.IrudiErreferentzia = erreferentziaBerria;
+            await session.UpdateAsync(platera);
+            await tx.CommitAsync();
+
+            EzabatuIrudiZaharraSegurtasunez(id, aurrekoErref, erreferentziaBerria);
+
+            return Success(new PlateraDTO
+            {
+                Id = platera.Id,
+                Izena = platera.Izena,
+                Deskribapena = platera.Deskribapena,
+                Kategoria = platera.Kategoria,
+                Prezioa = platera.Prezioa,
+                Alergenoak = platera.Alergenoak,
+                IrudiErreferentzia = platera.IrudiErreferentzia,
+                Aktibo = platera.Aktibo,
+                Ezabatua = platera.Ezabatua
+            }, 200, "Plateraren irudia ondo eguneratu da.");
+        }
+        catch (Exception ex)
+        {
+            await RollbackSeguruaAsync(tx);
+            if (gordeFitxategia != null && System.IO.File.Exists(gordeFitxategia))
+            {
+                try { System.IO.File.Delete(gordeFitxategia); } catch { /* baztertu */ }
+            }
+            return ServerError("Errorea irudia gordetzean: " + ex.Message);
+        }
+    }
+
+    /// <summary>
+    /// Plater edo edari baten irudi pertsonalizatua kentzen du (irudi lehenetsira itzuliz).
+    /// </summary>
+    [HttpDelete("{id:int}/irudia")]
+    public async Task<IActionResult> EzabatuIrudia(int id)
+    {
+        using var session = IrekiSaioa();
+        using var tx = session.BeginTransaction(IsolationLevel.ReadCommitted);
+
+        try
+        {
+            var platera = await session.GetAsync<Platera>(id, LockMode.Upgrade);
+            if (platera == null || platera.Ezabatua)
+            {
+                await RollbackSeguruaAsync(tx);
+                return NotFoundError($"Ez da aurkitu {id} ID-a duen plater aktiborik.");
+            }
+
+            string? aurrekoErref = platera.IrudiErreferentzia;
+            platera.IrudiErreferentzia = null;
+            await session.UpdateAsync(platera);
+            await tx.CommitAsync();
+
+            EzabatuIrudiZaharraSegurtasunez(id, aurrekoErref, null);
+
+            return Success(new PlateraDTO
+            {
+                Id = platera.Id,
+                Izena = platera.Izena,
+                Deskribapena = platera.Deskribapena,
+                Kategoria = platera.Kategoria,
+                Prezioa = platera.Prezioa,
+                Alergenoak = platera.Alergenoak,
+                IrudiErreferentzia = null,
+                Aktibo = platera.Aktibo,
+                Ezabatua = platera.Ezabatua
+            }, 200, "Plateraren irudi pertsonalizatua kendu da.");
+        }
+        catch (Exception ex)
+        {
+            await RollbackSeguruaAsync(tx);
+            return ServerError("Errorea irudia kentzean: " + ex.Message);
+        }
+    }
+
+    private void EzabatuIrudiZaharraSegurtasunez(int plateraId, string? aurrekoErref, string? berriaErref)
+    {
+        if (string.IsNullOrWhiteSpace(aurrekoErref)
+            || string.Equals(aurrekoErref, berriaErref, StringComparison.OrdinalIgnoreCase))
+        {
+            return;
+        }
+
+        // Plater honetarako igotako fitxategiak bakarrik ezabatu (ez partekatutako jatorrizko irudiak)
+        string aurrizkia = $"platerak/platera-{plateraId}-";
+        if (!aurrekoErref.StartsWith(aurrizkia, StringComparison.OrdinalIgnoreCase)
+            || !IrudiErreferentziaRegex.IsMatch(aurrekoErref))
+        {
+            return;
+        }
+
+        string bideOsoa = Path.GetFullPath(Path.Combine(_mediaPublicPath, aurrekoErref.Replace('/', Path.DirectorySeparatorChar)));
+        if (bideOsoa.StartsWith(_mediaPublicPath, StringComparison.OrdinalIgnoreCase) && System.IO.File.Exists(bideOsoa))
+        {
+            try { System.IO.File.Delete(bideOsoa); } catch { /* baztertu */ }
+        }
+    }
+
+    private static bool DaIrudiEdukiBaliozkoa(byte[] bytes, string ext)
+    {
+        if (bytes.Length < 12) return false;
+        return ext switch
+        {
+            ".jpg" => bytes[0] == 0xFF && bytes[1] == 0xD8 && bytes[2] == 0xFF,
+            ".png" => bytes[0] == 0x89 && bytes[1] == 0x50 && bytes[2] == 0x4E && bytes[3] == 0x47
+                   && bytes[4] == 0x0D && bytes[5] == 0x0A && bytes[6] == 0x1A && bytes[7] == 0x0A,
+            ".webp" => bytes[0] == 0x52 && bytes[1] == 0x49 && bytes[2] == 0x46 && bytes[3] == 0x46
+                    && bytes[8] == 0x57 && bytes[9] == 0x45 && bytes[10] == 0x42 && bytes[11] == 0x50,
+            _ => false
+        };
     }
 }

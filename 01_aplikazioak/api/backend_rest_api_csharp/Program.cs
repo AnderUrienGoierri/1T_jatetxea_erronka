@@ -308,6 +308,8 @@ app.MapGet("/", () =>
             "GET    /api/v1/platerak/erabilgarritasuna - Plater bakoitzetik zenbat anoa prestatu daitezkeen kalkulatuta",
             "GET    /api/v1/platerak/{id}/eskandalloa - Plater baten errezeta eta osagaien proportzioak",
             "POST   /api/v1/platerak - Plater berria errezeta eta osagaiekin sortu",
+            "POST   /api/v1/platerak/{id}/irudia - Plater edo edari baten irudi publikoa igo (media/public/platerak)",
+            "DELETE /api/v1/platerak/{id}/irudia - Plater edo edari baten irudi pertsonalizatua kendu",
             "DELETE /api/v1/platerak/{id} (?hard=false) - Platera ezabatu (Soft/Hard)",
             "PUT    /api/v1/platerak/{id}/restore - Desgaitutako platera berreskuratu",
 
