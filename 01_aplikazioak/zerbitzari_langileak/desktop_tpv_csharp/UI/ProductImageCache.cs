@@ -22,7 +22,7 @@ public static class ProductImageCache
     public static async Task PreloadAsync(IEnumerable<PlateraDto> platerak, Uri mediaBaseUri)
     {
         var keys = platerak.Select(p => p.IrudiErreferentzia)
-            .Where(k => k != null && Regex.IsMatch(k, @"\Aplaterak/[a-z0-9-]+\.jpg\z"))
+            .Where(k => k != null && Regex.IsMatch(k, @"\Aplaterak/[A-Za-z0-9_-]+\.(jpg|jpeg|png|webp)\z"))
             .Distinct(StringComparer.Ordinal)
             .Cast<string>();
         await Task.WhenAll(keys.Select(key => LoadMediaAsync(key, mediaBaseUri)));
