@@ -28,6 +28,8 @@ public interface IApiService
     Task<(bool Arrakasta, string Mezua)> GehituPlateraEskaeraraAsync(int eskaeraId, int plateraId, int kantitatea, string? oharrak);
     Task<bool> EguneratuEskaerarenEgoeraAsync(int eskaeraId, string egoera);
     Task<(bool Arrakasta, string Mezua, OrdainketaErantzunaDto? Ordainketa)> ProzesatuOrdainketaAsync(OrdainketaEskaeraDto dto);
+    Task<List<EskaeraDto>> GetKobratutakoEskaerakAsync();
+    Task<OrdainketaErantzunaDto?> GetEskaerarenOrdainketaAsync(int eskaeraId);
     Task<List<ErreserbaDto>> GetErreserbakAsync(string? data = null, string? txanda = null);
     Task<(bool Arrakasta, string Mezua, ErreserbaDto? Erreserba)> SortuErreserbaAsync(ErreserbaSortuEskaeraDto dto);
     Task<(bool Arrakasta, string Mezua)> EzeztatuErreserbaAsync(int id);

@@ -31,6 +31,7 @@ public partial class MahaiakForm : BaseTpvForm
     private string _aukeratutakoEremua = "Jangela Nagusia";
     private readonly System.Windows.Forms.Timer _tenporizadorea;
     private readonly Button _btnTxata;
+    private readonly Button _btnTiketak;
     private readonly MenuStrip _menuStrip;
     private bool _kargatzen = false;
 
@@ -40,6 +41,9 @@ public partial class MahaiakForm : BaseTpvForm
     public Action<MahaiaDto>? NabigatuXehetasunetara { get; set; }
     [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
     public Action? NabigatuErreserbetara { get; set; }
+
+    [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
+    public Action? NabigatuTiketetara { get; set; }
     [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
     public Action? SaioaItxiEkintza { get; set; }
     [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
@@ -87,6 +91,17 @@ public partial class MahaiakForm : BaseTpvForm
         };
         pnlProfile.Controls.Add(_btnTxata);
         pnlProfile.Controls.SetChildIndex(_btnTxata, 2);
+
+        _btnTiketak = new Button
+        {
+            Name = "btnTiketak",
+            Text = "Tiketak",
+            Size = new Size(96, 42),
+            Margin = new Padding(0, 6, 8, 6),
+            Cursor = Cursors.Hand
+        };
+        pnlProfile.Controls.Add(_btnTiketak);
+        pnlProfile.Controls.SetChildIndex(_btnTiketak, 4);
 
         // T1 Warm Hospitality v2.0 diseinua + parpadeorik gabeko DoubleBuffering aplikatu
         AplikatuEstiloBerria();
@@ -143,6 +158,16 @@ public partial class MahaiakForm : BaseTpvForm
             using var erreserbakForm = new ErreserbakForm(_langilea, _api, _mahaiak);
             erreserbakForm.ShowDialog(this);
             _ = KargatuMahaiakAsync(isSilent: true, behartuEguneratzea: true);
+        };
+        _btnTiketak.Click += (s, e) =>
+        {
+            if (NabigatuTiketetara != null)
+            {
+                NabigatuTiketetara();
+                return;
+            }
+            using var tiketakForm = new TiketakForm(_langilea, _api);
+            tiketakForm.ShowDialog(this);
         };
         btnFreskatu.Click += async (s, e) => await KargatuMahaiakAsync(isSilent: false, behartuEguneratzea: true);
         btnLogout.Click += (s, e) =>
@@ -257,6 +282,9 @@ public partial class MahaiakForm : BaseTpvForm
         var mErreserbak = new ToolStripMenuItem("&Erreserbak");
         mErreserbak.DropDownItems.Add(new ToolStripMenuItem("Erreserben Kudeaketa", null, (_, _) => btnErreserbak.PerformClick()));
 
+        var mTiketak = new ToolStripMenuItem("&Tiketak");
+        mTiketak.DropDownItems.Add(new ToolStripMenuItem("Tiketak Ikusi", null, (_, _) => _btnTiketak.PerformClick()));
+
         var mTxata = new ToolStripMenuItem("&Txata");
         mTxata.DropDownItems.Add(new ToolStripMenuItem("Barne Txata (TCP)", null, (_, _) => _btnTxata.PerformClick()));
 
@@ -270,7 +298,7 @@ public partial class MahaiakForm : BaseTpvForm
                 MessageBoxIcon.Information);
         }));
 
-        menu.Items.AddRange(new ToolStripItem[] { mFitxategia, mIkusi, mMahaiak, mErreserbak, mTxata, mLaguntza });
+        menu.Items.AddRange(new ToolStripItem[] { mFitxategia, mIkusi, mMahaiak, mErreserbak, mTiketak, mTxata, mLaguntza });
         return menu;
     }
 
@@ -301,9 +329,10 @@ public partial class MahaiakForm : BaseTpvForm
 
         Theme.StyleButton(_btnTxata, Theme.InfoBg, Theme.Info, Theme.InfoBorder, radius: 10, fontSize: 9.5f);
         Theme.StyleButton(btnErreserbak, Theme.PurpleBg, Theme.Purple, Theme.PurpleBorder, radius: 10, fontSize: 9.5f);
+        Theme.StyleButton(_btnTiketak, Theme.GoldTint, Theme.AntiqueGold, Theme.GoldBorder, radius: 10, fontSize: 9.5f);
         Theme.StyleButton(btnFreskatu, Theme.StoneMist, Theme.EspressoInk, Theme.WarmTaupe, radius: 10, fontSize: 9.5f);
         Theme.StyleButton(btnLogout, Theme.ChiantiPrimary, Theme.MarbleWhite, null, radius: 10, fontSize: 9.5f);
-        foreach (var b in new[] { _btnTxata, btnErreserbak, btnFreskatu, btnLogout })
+        foreach (var b in new[] { _btnTxata, btnErreserbak, _btnTiketak, btnFreskatu, btnLogout })
         {
             b.AutoSize = true;
             b.AutoSizeMode = AutoSizeMode.GrowAndShrink;

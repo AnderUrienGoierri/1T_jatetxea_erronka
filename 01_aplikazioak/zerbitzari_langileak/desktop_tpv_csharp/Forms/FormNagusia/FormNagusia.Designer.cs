@@ -31,6 +31,8 @@ partial class FormNagusia
         mnuGuztiak = new ToolStripMenuItem();
         mnuErreserbak = new ToolStripMenuItem();
         mnuErreserbakIkusi = new ToolStripMenuItem();
+        mnuTiketak = new ToolStripMenuItem();
+        mnuTiketakIkusi = new ToolStripMenuItem();
         mnuTxata = new ToolStripMenuItem();
         mnuTxataIreki = new ToolStripMenuItem();
         mnuLaguntza = new ToolStripMenuItem();
@@ -53,6 +55,7 @@ partial class FormNagusia
             mnuIkusi,
             mnuMahaiak,
             mnuErreserbak,
+            mnuTiketak,
             mnuTxata,
             mnuLaguntza
         });
@@ -163,6 +166,18 @@ partial class FormNagusia
         mnuErreserbakIkusi.ShortcutKeys = Keys.Control | Keys.D2;
         mnuErreserbakIkusi.Text = "Erreserben Kudeaketa";
         //
+        // mnuTiketak
+        //
+        mnuTiketak.DropDownItems.AddRange(new ToolStripItem[] { mnuTiketakIkusi });
+        mnuTiketak.Name = "mnuTiketak";
+        mnuTiketak.Text = "&Tiketak";
+        //
+        // mnuTiketakIkusi
+        //
+        mnuTiketakIkusi.Name = "mnuTiketakIkusi";
+        mnuTiketakIkusi.ShortcutKeys = Keys.Control | Keys.D4;
+        mnuTiketakIkusi.Text = "Tiketak Ikusi";
+        //
         // mnuTxata
         //
         mnuTxata.DropDownItems.AddRange(new ToolStripItem[] { mnuTxataIreki });
@@ -263,6 +278,8 @@ partial class FormNagusia
     private ToolStripMenuItem mnuGuztiak;
     private ToolStripMenuItem mnuErreserbak;
     private ToolStripMenuItem mnuErreserbakIkusi;
+    private ToolStripMenuItem mnuTiketak;
+    private ToolStripMenuItem mnuTiketakIkusi;
     private ToolStripMenuItem mnuTxata;
     private ToolStripMenuItem mnuTxataIreki;
     private ToolStripMenuItem mnuLaguntza;

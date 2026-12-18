@@ -605,6 +605,40 @@ public class ApiService : IApiService
     }
 
     /// <summary>
+    /// Kobratutako eskaera guztiak lortzen ditu (tiketak kontsultatzeko).
+    /// </summary>
+    public async Task<List<EskaeraDto>> GetKobratutakoEskaerakAsync()
+    {
+        try
+        {
+            var response = await _http.GetFromJsonAsync<ApiResponse<EskaeraDto>>("eskaerak?egoera=Kobratua", JsonOptions);
+            return response?.DataList ?? new List<EskaeraDto>();
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"GetKobratutakoEskaerakAsync errorea: {ex.Message}");
+            return new List<EskaeraDto>();
+        }
+    }
+
+    /// <summary>
+    /// Eskaera baten ordainketa eta tiket fiskala lortzen ditu.
+    /// </summary>
+    public async Task<OrdainketaErantzunaDto?> GetEskaerarenOrdainketaAsync(int eskaeraId)
+    {
+        try
+        {
+            var response = await _http.GetFromJsonAsync<ApiResponse<OrdainketaErantzunaDto>>($"ordainketak/eskaera/{eskaeraId}", JsonOptions);
+            return response?.Data;
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"GetEskaerarenOrdainketaAsync errorea: {ex.Message}");
+            return null;
+        }
+    }
+
+    /// <summary>
     /// Erreserben zerrenda lortzen du (data eta txandaren arabera iragazgarria).
     /// </summary>
     public async Task<List<ErreserbaDto>> GetErreserbakAsync(string? data = null, string? txanda = null)

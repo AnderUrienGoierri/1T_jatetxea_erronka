@@ -17,6 +17,7 @@ public partial class FormNagusia : BaseTpvForm
 
     private MahaiakForm? _mahaiakView;
     private ErreserbakForm? _erreserbakView;
+    private TiketakForm? _tiketakView;
     private Form? _unekoBista;
 
     public FormNagusia() : this(new LangileaDto { Id = 1, Izena = "Ane G.", Rola = "Zerbitzaria" }, new ApiService())
@@ -59,6 +60,7 @@ public partial class FormNagusia : BaseTpvForm
             _txatPresentzia.Dispose();
             _mahaiakView?.Dispose();
             _erreserbakView?.Dispose();
+            _tiketakView?.Dispose();
         };
     }
 
@@ -70,6 +72,8 @@ public partial class FormNagusia : BaseTpvForm
                 _mahaiakView?.FreskatuOrain();
             else if (_unekoBista == _erreserbakView)
                 _erreserbakView?.FreskatuOrain();
+            else if (_unekoBista == _tiketakView)
+                _tiketakView?.FreskatuOrain();
         };
         mnuSaioaItxi.Click += (_, _) => Close();
         mnuIrten.Click += (_, _) => Application.Exit();
@@ -92,6 +96,7 @@ public partial class FormNagusia : BaseTpvForm
         mnuGuztiak.Click += (_, _) => { ErakutsiMahaiak(); _mahaiakView?.HautatuEremua("Guztiak"); };
 
         mnuErreserbakIkusi.Click += (_, _) => ErakutsiErreserbak();
+        mnuTiketakIkusi.Click += (_, _) => ErakutsiTiketak();
         mnuTxataIreki.Click += (_, _) => IrekiTxata();
         mnuHoniBuruz.Click += (_, _) =>
         {
@@ -111,7 +116,7 @@ public partial class FormNagusia : BaseTpvForm
         if (_unekoBista != null && _unekoBista != bista)
         {
             _unekoBista.Hide();
-            if (_unekoBista != _mahaiakView && _unekoBista != _erreserbakView)
+            if (_unekoBista != _mahaiakView && _unekoBista != _erreserbakView && _unekoBista != _tiketakView)
             {
                 pnlEdukia.Controls.Remove(_unekoBista);
                 _unekoBista.Dispose();
@@ -145,6 +150,7 @@ public partial class FormNagusia : BaseTpvForm
                 NabigatuEskaerara = (mahaia, pax) => ErakutsiEskaera(mahaia, pax),
                 NabigatuXehetasunetara = mahaia => ErakutsiXehetasunak(mahaia),
                 NabigatuErreserbetara = () => ErakutsiErreserbak(),
+                NabigatuTiketetara = () => ErakutsiTiketak(),
                 SaioaItxiEkintza = () => Close(),
                 ErakutsiGoikoMenua = false
             };
@@ -173,6 +179,23 @@ public partial class FormNagusia : BaseTpvForm
         }
 
         TxertatuBista(_erreserbakView, "Erreserbak");
+    }
+
+    public void ErakutsiTiketak()
+    {
+        if (_tiketakView == null || _tiketakView.IsDisposed)
+        {
+            _tiketakView = new TiketakForm(_langilea, _api)
+            {
+                ItzuliMahaietara = () => ErakutsiMahaiak()
+            };
+        }
+        else
+        {
+            _tiketakView.FreskatuOrain();
+        }
+
+        TxertatuBista(_tiketakView, "Tiketak");
     }
 
     public void ErakutsiEskaera(MahaiaDto mahaia, int pertsonaKopurua)
