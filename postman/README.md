@@ -9,7 +9,8 @@ Karpeta honek 1T Jatetxea proiektuko ASP.NET Core REST API osoaren Postman bildu
 | Fitxategia | Deskribapena |
 |---|---|
 | `1T_Jatetxea_REST_API.postman_collection.json` | APIko kontroladore, taula eta metodo guztien bilduma (GET, POST, PUT, DELETE). |
-| `1T_Jatetxea_Local.postman_environment.json` | Ingurune aldagaia lokalerako eta sareetarako (`baseUrl`, `serverUrl`, `jwtToken`). |
+| `1T_Jatetxea_Local.postman_environment.json` | Ingurune aldagaia lokalerako eta sareetarako (`localhost:5050`, `baseUrl`, `serverUrl`, `jwtToken`). |
+| `1T_Jatetxea_DMZ_Fisikoa.postman_environment.json` | Sistema fisikoko DMZ ingurunerako (`192.168.20.5:5050`, `jwtToken`). |
 | `1T_Jatetxea_VM_DMZ.postman_environment.json` | Makina birtualeko DMZ ingurunerako (`127.0.0.1:5051`, `jwtToken`). |
 | `generate_collection.py` | Bilduma automatikoki berreraikitzeko Python script laguntzailea. |
 
@@ -21,8 +22,10 @@ Karpeta honek 1T Jatetxea proiektuko ASP.NET Core REST API osoaren Postman bildu
 2. Egin klik goiko ezkerreko **Import** botoian.
 3. Arrastatu fitxategi hauek edo hautatu eskuz:
    - `postman/1T_Jatetxea_REST_API.postman_collection.json`
-   - `postman/1T_Jatetxea_Local.postman_environment.json` (edo `1T_Jatetxea_VM_DMZ.postman_environment.json`)
-4. Goiko eskuineko inguruneen zabalgarrian (Environment dropdown), hautatu **"1T Jatetxea - Lokala & Sareak"** edo **"1T Jatetxea - Makina Birtuala (DMZ :5051)"**.
+   - `postman/1T_Jatetxea_Local.postman_environment.json`
+   - `postman/1T_Jatetxea_DMZ_Fisikoa.postman_environment.json` (sistema fisikoa: `192.168.20.5:5050`)
+   - `postman/1T_Jatetxea_VM_DMZ.postman_environment.json` (makina birtuala: `127.0.0.1:5051`)
+4. Goiko eskuineko inguruneen zabalgarrian (Environment dropdown), hautatu erabili nahi duzun ingurunea: **"1T Jatetxea - Lokala & Sareak"**, **"1T Jatetxea - DMZ Fisikoa (192.168.20.5:5050)"** edo **"1T Jatetxea - Makina Birtuala (DMZ :5051)"**.
 5. **JWT Tokena lortzeko:** exekutatu `06. Langileak & Saio-hasiera` -> `POST 04. Langile Login / PIN Egiaztapena` (`POST {{baseUrl}}/langileak/login`). Test script-ak automatikoki gordeko du jasotako tokena `{{jwtToken}}` aldagaian, `GET /langileak/nire-profila` eta `GET /txostenak/auditoria-segurua` bezalako endpoint babestuak zuzenean erabiltzeko.
 
 ---
@@ -34,7 +37,9 @@ Karpeta honek 1T Jatetxea proiektuko ASP.NET Core REST API osoaren Postman bildu
 - `GET 02. Health Check (Datu-basearen konexio egoera)`: `{{baseUrl}}/health`
 - `GET 03. Aplikazio Monitore Egoera Laburpena`: `{{baseUrl}}/aplikazioak-linean`
 - `GET 04. API Logak`: `{{baseUrl}}/api-logak?limit=50`
-- `GET 05. Zerbitzuaren Egoera Orokorra (Service Status)`: `{{baseUrl}}/system/service-status`
+- `GET 05. API Log Fitxategiak Zerrendatu`: `{{baseUrl}}/api-logak/fitxategiak`
+- `GET 06. API Log Fitxategia Irakurri`: `{{baseUrl}}/api-logak/fitxategia?data=2026-12-18`
+- `GET 07. Zerbitzuaren Egoera Orokorra (Service Status)`: `{{baseUrl}}/system/service-status`
 
 ### 01. Mahaiak
 - `GET 01. Mahai Guztiak Lortu`: `{{baseUrl}}/mahaiak`
@@ -72,6 +77,9 @@ Karpeta honek 1T Jatetxea proiektuko ASP.NET Core REST API osoaren Postman bildu
 - `DELETE 09. Platera Ezabatu (Soft Delete)`: `{{baseUrl}}/platerak/1?hard=false`
 - `DELETE 10. Platera Behin Betiko Ezabatu (Hard Delete)`: `{{baseUrl}}/platerak/1?hard=true`
 - `PUT 11. Platera Berreskuratu (Restore)`: `{{baseUrl}}/platerak/1/restore`
+- `POST 12. Plateraren Irudia Igo (Multipart)`: `{{baseUrl}}/platerak/1/irudia` (`form-data`: `fitxategia`)
+- `DELETE 13. Plateraren Irudia Ezabatu`: `{{baseUrl}}/platerak/1/irudia`
+- `GET 14. Plateraren Irudi Publikoa Ikusi (Media)`: `{{serverUrl}}/media/public/platerak/platera_1.jpg`
 
 ### 04. Eskaerak & Komandak (KDS)
 - `GET 01. Eskaera Guztiak Lortu`: `{{baseUrl}}/eskaerak`
@@ -122,10 +130,10 @@ Karpeta honek 1T Jatetxea proiektuko ASP.NET Core REST API osoaren Postman bildu
 - `DELETE 04. Iritzia Ezabatu`: `{{baseUrl}}/iritziak/1`
 
 ### 09. Ordainketak & Tiketak
-- `POST 01. Ordainketa Burutu (Txartela / Eskudirua / Bizum)`: `{{baseUrl}}/ordainketak`
-- `POST 02. Ordainketa Zatikatu (Hainbat Metodo + Faktura)`: `{{baseUrl}}/ordainketak/zatikatu`
-- `GET 03. Eskaeraren Ordainketa Xehetasunak Lortu`: `{{baseUrl}}/ordainketak/eskaera/1`
-- `GET 04. Tiket Testua Inprimatzeko Lortu (ESC/POS)`: `{{baseUrl}}/ordainketak/1/inprimatu`
+- `POST 01. Ordainketa Burutu (Txartela / Eskudirua / Bizum)`: `{{baseUrl}}/fakturak/kobratu`
+- `POST 02. Ordainketa Zatikatu (Hainbat Metodo + Faktura)`: `{{baseUrl}}/fakturak/kobratu-zatikatu`
+- `GET 03. Eskaeraren Ordainketa Xehetasunak Lortu`: `{{baseUrl}}/fakturak/eskaera/1`
+- `GET 04. Tiket Testua Inprimatzeko Lortu (ESC/POS)`: `{{baseUrl}}/fakturak/1/inprimatu`
 
 ### 10. Hornitzaileak
 - `GET 01. Hornitzaile Guztiak Lortu`: `{{baseUrl}}/hornitzaileak`
