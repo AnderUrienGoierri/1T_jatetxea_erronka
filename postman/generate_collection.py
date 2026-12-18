@@ -10,17 +10,18 @@ collection = {
     "item": []
 }
 
-def make_req(name, method, url_path, query=None, body_json=None, desc="", auth_bearer=False, test_script=None):
+def make_req(name, method, url_path, query=None, body_json=None, desc="", auth_bearer=False, test_script=None, base_var="{{baseUrl}}", formdata=None):
     headers = [
-        {"key": "Content-Type", "value": "application/json", "type": "text"},
         {"key": "X-App-Id", "value": "postman", "type": "text"}
     ]
-    raw_url = "{{baseUrl}}" + (("/" + url_path) if url_path else "")
+    if formdata is None:
+        headers.insert(0, {"key": "Content-Type", "value": "application/json", "type": "text"})
+    raw_url = base_var + (("/" + url_path) if url_path else "")
     path_segments = [p for p in url_path.split("/") if p]
     
     url_obj = {
         "raw": raw_url,
-        "host": ["{{baseUrl}}"],
+        "host": [base_var],
         "path": path_segments
     }
     
@@ -61,7 +62,12 @@ def make_req(name, method, url_path, query=None, body_json=None, desc="", auth_b
             }
         ]
     
-    if body_json is not None:
+    if formdata is not None:
+        req["request"]["body"] = {
+            "mode": "formdata",
+            "formdata": formdata
+        }
+    elif body_json is not None:
         req["request"]["body"] = {
             "mode": "raw",
             "raw": json.dumps(body_json, indent=2, ensure_ascii=False),
@@ -81,7 +87,9 @@ f00 = {
         make_req("GET 02. Health Check (Datu-basearen konexio egoera)", "GET", "health", desc="APIaren eta MySQL datu-basearen osasun egoera (UP / DOWN) eta latentezia egiaztatzen du."),
         make_req("GET 03. Aplikazio Monitore Egoera Laburpena", "GET", "aplikazioak-linean", desc="Konektatuta dauden bezero eta aplikazioen egoera laburpena (Android, Web, KDS, etab.)."),
         make_req("GET 04. API Logak", "GET", "api-logak", query=[{"key": "limit", "value": "50"}], desc="APIra egindako azken eskaeren erregistroa (monitore logak)."),
-        make_req("GET 05. Zerbitzuaren Egoera Orokorra (Service Status)", "GET", "system/service-status", desc="APIaren eta datu-basearen zerbitzu-egoera xehatua.")
+        make_req("GET 05. API Log Fitxategiak Zerrendatu", "GET", "api-logak/fitxategiak", desc="Diskoan gordetako eguneroko API log fitxategien zerrenda."),
+        make_req("GET 06. API Log Fitxategia Irakurri", "GET", "api-logak/fitxategia", query=[{"key": "data", "value": "2026-12-18"}], desc="Data zehatz bateko log fitxategiaren edukia testu lauan itzultzen du."),
+        make_req("GET 07. Zerbitzuaren Egoera Orokorra (Service Status)", "GET", "system/service-status", desc="APIaren eta datu-basearen zerbitzu-egoera xehatua.")
     ]
 }
 
@@ -182,7 +190,12 @@ f03 = {
         }, desc="Plater baten datuak eta osagaiak (eskandalloa) eguneratu."),
         make_req("DELETE 09. Platera Ezabatu (Soft Delete)", "DELETE", "platerak/1", query=[{"key": "hard", "value": "false"}], desc="Platera logikoki ezabatu menutik."),
         make_req("DELETE 10. Platera Behin Betiko Ezabatu (Hard Delete)", "DELETE", "platerak/1", query=[{"key": "hard", "value": "true"}], desc="Platera behin betiko ezabatu."),
-        make_req("PUT 11. Platera Berreskuratu (Restore)", "PUT", "platerak/1/restore", desc="Logikoki ezabatutako platera berreskuratu.")
+        make_req("PUT 11. Platera Berreskuratu (Restore)", "PUT", "platerak/1/restore", desc="Logikoki ezabatutako platera berreskuratu."),
+        make_req("POST 12. Plateraren Irudia Igo (Multipart)", "POST", "platerak/1/irudia", formdata=[
+            {"key": "fitxategia", "type": "file", "src": "", "description": "Irudi-fitxategia (.jpg, .jpeg, .png, .webp, gehienez 5 MB)"}
+        ], desc="Plater edo edari baten irudi publikoa igotzen du media/public/platerak karpetara."),
+        make_req("DELETE 13. Plateraren Irudia Ezabatu", "DELETE", "platerak/1/irudia", desc="Plater edo edari baten irudi pertsonalizatua ezabatzen du."),
+        make_req("GET 14. Plateraren Irudi Publikoa Ikusi (Media)", "GET", "media/public/platerak/platera_1.jpg", base_var="{{serverUrl}}", desc="APIak /media/public bidez zerbitzatzen duen plateraren irudi publikoa eskuratu.")
     ]
 }
 

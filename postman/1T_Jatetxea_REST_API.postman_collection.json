@@ -130,7 +130,73 @@
           "response": []
         },
         {
-          "name": "GET 05. Zerbitzuaren Egoera Orokorra (Service Status)",
+          "name": "GET 05. API Log Fitxategiak Zerrendatu",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "X-App-Id",
+                "value": "postman",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api-logak/fitxategiak",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api-logak",
+                "fitxategiak"
+              ]
+            },
+            "description": "Diskoan gordetako eguneroko API log fitxategien zerrenda."
+          },
+          "response": []
+        },
+        {
+          "name": "GET 06. API Log Fitxategia Irakurri",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "X-App-Id",
+                "value": "postman",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api-logak/fitxategia?data=2026-12-18",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api-logak",
+                "fitxategia"
+              ],
+              "query": [
+                {
+                  "key": "data",
+                  "value": "2026-12-18"
+                }
+              ]
+            },
+            "description": "Data zehatz bateko log fitxategiaren edukia testu lauan itzultzen du."
+          },
+          "response": []
+        },
+        {
+          "name": "GET 07. Zerbitzuaren Egoera Orokorra (Service Status)",
           "request": {
             "method": "GET",
             "header": [
@@ -1231,6 +1297,106 @@
               ]
             },
             "description": "Logikoki ezabatutako platera berreskuratu."
+          },
+          "response": []
+        },
+        {
+          "name": "POST 12. Plateraren Irudia Igo (Multipart)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-App-Id",
+                "value": "postman",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/platerak/1/irudia",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "platerak",
+                "1",
+                "irudia"
+              ]
+            },
+            "description": "Plater edo edari baten irudi publikoa igotzen du media/public/platerak karpetara.",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "fitxategia",
+                  "type": "file",
+                  "src": "",
+                  "description": "Irudi-fitxategia (.jpg, .jpeg, .png, .webp, gehienez 5 MB)"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "DELETE 13. Plateraren Irudia Ezabatu",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "X-App-Id",
+                "value": "postman",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/platerak/1/irudia",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "platerak",
+                "1",
+                "irudia"
+              ]
+            },
+            "description": "Plater edo edari baten irudi pertsonalizatua ezabatzen du."
+          },
+          "response": []
+        },
+        {
+          "name": "GET 14. Plateraren Irudi Publikoa Ikusi (Media)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "X-App-Id",
+                "value": "postman",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{serverUrl}}/media/public/platerak/platera_1.jpg",
+              "host": [
+                "{{serverUrl}}"
+              ],
+              "path": [
+                "media",
+                "public",
+                "platerak",
+                "platera_1.jpg"
+              ]
+            },
+            "description": "APIak /media/public bidez zerbitzatzen duen plateraren irudi publikoa eskuratu."
           },
           "response": []
         }
@@ -2598,7 +2764,8 @@
                 "{{baseUrl}}"
               ],
               "path": [
-                "fakturak/kobratu"
+                "fakturak",
+                "kobratu"
               ]
             },
             "description": "Eskaera kobratu eta ordainketa erregistratu (Txartela, Eskudirua, Bizum, etab.). Tiketa sortzen du.",
@@ -2636,8 +2803,8 @@
                 "{{baseUrl}}"
               ],
               "path": [
-                "fakturak/kobratu",
-                "zatikatu"
+                "fakturak",
+                "kobratu-zatikatu"
               ]
             },
             "description": "Eskaera bakarra hainbat ordainketa-motatan zatitu eta salmenta-faktura automatikoki sortu transakzio bakarrean.",
@@ -2675,7 +2842,7 @@
                 "{{baseUrl}}"
               ],
               "path": [
-                "fakturak/kobratu",
+                "fakturak",
                 "eskaera",
                 "1"
               ]
@@ -2706,7 +2873,7 @@
                 "{{baseUrl}}"
               ],
               "path": [
-                "fakturak/kobratu",
+                "fakturak",
                 "1",
                 "inprimatu"
               ]
