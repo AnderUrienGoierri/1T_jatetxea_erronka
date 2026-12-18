@@ -61,7 +61,7 @@ services:
       - ConnectionStrings__JatetxeaRoot=Server=jatetxea-db;Port=3306;Database=jatetxea_db;Uid=root;Pwd=root;AllowUserVariables=True;
     volumes:
       - ../../logs:/data/logs
-      - ../../01_aplikazioak/api/backend_rest_api_csharp/media/public:/app/media/public
+      - ../../media/public:/app/media/public
     ports:
       - "5050:5000"
     depends_on:

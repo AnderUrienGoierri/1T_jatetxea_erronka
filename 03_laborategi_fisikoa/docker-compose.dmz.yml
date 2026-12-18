@@ -18,6 +18,7 @@ services:
       - ConnectionStrings__JatetxeaRoot=Server=192.168.10.5;Port=3306;Database=jatetxea_db;Uid=jatetxea_user;Pwd=Jatetxea2026!;AllowUserVariables=True;
     volumes:
       - ./logs:/data/logs
+      - ./media/public:/app/media/public
     ports:
       - "5050:5000"
     networks:
