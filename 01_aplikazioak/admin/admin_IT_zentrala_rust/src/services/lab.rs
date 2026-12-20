@@ -704,6 +704,11 @@ pub async fn refresh_lab_topology(state: SharedState) {
                     vnode
                 }
                 _ => {
+                    if !vm_running {
+                        vnode.online = false;
+                        vnode.latency_ms = None;
+                        return vnode;
+                    }
                     for &port in &vnode.probe_ports {
                         let addr = format!("127.0.0.1:{port}");
                         let started = Instant::now();
@@ -713,8 +718,8 @@ pub async fn refresh_lab_topology(state: SharedState) {
                             return vnode;
                         }
                     }
-                    vnode.online = vm_running;
-                    vnode.latency_ms = if vm_running { Some(1) } else { None };
+                    vnode.online = true;
+                    vnode.latency_ms = Some(1);
                     vnode
                 }
             }
