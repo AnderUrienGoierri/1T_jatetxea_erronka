@@ -71,7 +71,7 @@ public final class MahaiakKontrolagailua extends BaseAdminKontrolagailua {
         stateCombo.setItems(FXCollections.observableArrayList(
                 "Libre", "Okupatuta", "Erreserbatuta", "Garbitzen"));
         areaCombo.setItems(FXCollections.observableArrayList(
-                "Barran", "Barra", "Jantoki Nagusia", "Terraza", "VIP"));
+                "Barra", "Jantoki Nagusia", "Terraza", "VIP"));
         areaCombo.getSelectionModel().select("Jantoki Nagusia");
         hasiMahaiBerria();
         tablesTable.getSelectionModel().selectedItemProperty().addListener(
