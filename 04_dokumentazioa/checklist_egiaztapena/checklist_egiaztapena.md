@@ -1,0 +1,106 @@
+# Sistema Birtualaren Egiaztapen Checklist-a (2026-12-21)
+
+> **Egoera orokorra:** 23/23 puntu egiaztatuta eta **✅ OK**.
+
+---
+
+## 0. Hasierako prestaketa
+- [x] **0.1.** Hiru makina birtual izango dituzu: `Erronka-Ubuntu`, `Erronka-WinServer2025`, `Erronka-OPNsense` — **✅ OK**
+- [x] **0.2.** Bakoitzaren txartelen konfigurazioa (`OPNsense`: NAT + `intlan` + `intdmz`; `WinServer2025`: `intlan` bakarra aktibo; `Ubuntu`: `intdmz` bakarra aktibo) — **✅ OK**
+- [x] **0.3.** Hiru ekipoak martxan jarri — **✅ OK**
+
+---
+
+## 1. WinServer2025 (`Erronka-WinServer2025` · `192.168.10.5`)
+
+- [x] **1.1.** `ipconfig` konfigurazioa ikusi (`Ethernet` deskonektatuta; `Ethernet 2`: `192.168.10.5 /24`, GW `192.168.10.1`) — **✅ OK**
+- [x] **1.2.** `ping` OPNsense-ri (`192.168.10.1` → `4/4`, `0% perdidos`, `2ms`) — **✅ OK**
+
+![1.1 eta 1.2 — WinServer2025 ipconfig eta ping 192.168.10.1](argazkiak/1.1_1.2_winserver_ipconfig_ping_opnsense.png)
+
+- [x] **1.3.** `ping 8.8.8.8` (OPNsense-ren bidez, txartel bakarra `intlan` → `4/4`, `0% perdidos`, `37ms`) — **✅ OK**
+
+![1.3 — WinServer2025 ping 8.8.8.8](argazkiak/1.3_winserver_ping_8888.png)
+
+- [x] **1.4.** OPNsense kudeatzailea WEB bidez erakutsi (`192.168.10.1:8443` → *Lobby: Dashboard*) — **✅ OK**
+
+![1.4 — OPNsense WebGUI WinServer2025-etik](argazkiak/1.4_winserver_opnsense_webgui.png)
+
+- [x] **1.5.** Usuarios y AD erakutsi (`dsa.msc`: 6 OU + 7 talde + 15 langile) — **✅ OK**
+
+![1.5 — Active Directory erabiltzaileak eta OUak](argazkiak/1.5_winserver_ad_usuarios.png)
+
+- [x] **1.6.** Politikak (GPO) erakutsi (`gpmc.msc`: 4 GPO lotuta dagokien OU-etan) — **✅ OK**
+
+![1.6 — Group Policy Management (GPO)](argazkiak/1.6_winserver_gpo.jpg)
+
+- [x] **1.7.** DHCP parametro guztiak erakutsi (`dhcpmgmt.msc`: `192.168.10.100–200` + VLAN 30/40/50/60) — **✅ OK**
+
+![1.7 — WinServer2025 DHCP](argazkiak/1.7_winserver_dhcp.jpg)
+
+- [x] **1.8.** IIS aktibatuta dagoela ikusteko, web bidez `localhost` / `intranet.jatetxea.local` (*1T Jatetxea — Barne Intraneta*) — **✅ OK**
+
+![1.8 — IIS Barne Intraneta](argazkiak/1.8_winserver_iis_intranet.png)
+
+---
+
+## 2. Ubuntu (`Erronka-Ubuntu` · `192.168.20.5`)
+
+- [x] **2.1.** `ifconfig enp0s8` / `ip -br -4 a` konfigurazioa ikusi (`enp0s8`: `192.168.20.5/24`, txartel bakarra `intdmz`) — **✅ OK**
+  - *Oharra bideorako:* `127.0.0.1/8` (`lo`) makinaren `localhost` da; `172.17.0.1/16` (`docker0`) eta `172.18.0.1/16` (`br-...`) Docker edukiontzien barne-sare birtualak dira (ez dira VirtualBox txartelak).
+
+![2.1a — Ubuntu ip -4 a](argazkiak/2.1_ubuntu_ip_a.png)
+
+![2.1b — Ubuntu ifconfig enp0s8 eta ip -br -4 a](argazkiak/2.1b_ubuntu_ifconfig_enp0s8_ip_br.png)
+
+- [x] **2.2.** `ping` OPNsense-ri (`192.168.20.1` bidez konektatuta eta `OPNsense` erantzuten) — **✅ OK**
+- [x] **2.3.** `ping 8.8.8.8` (OPNsense-ren bidez, txartel bakarra `intdmz` → `4/4`, `0% packet loss`, `22.7ms`) — **✅ OK**
+
+![2.2 eta 2.3 — Ubuntu ping 8.8.8.8 OPNsense bidez](argazkiak/2.2_2.3_ubuntu_ping_8888.png)
+
+- [x] **2.4.** OPNsense kudeatzailea WEB bidez erakutsi (`http://192.168.20.1:8443` → `Server: OPNsense`) — **✅ OK**
+
+![2.4 — Ubuntu-tik OPNsense WebGUI](argazkiak/2.4_ubuntu_opnsense_web.png)
+
+- [x] **2.5.** Apache instalatuta: `localhost` bidez orria erantzuten (`HTTP/1.1 200 OK` · `Server: Apache/2.4.71 (Debian)` · `PHP/8.4.28`) — **✅ OK**
+
+![2.5 — Ubuntu Apache localhost](argazkiak/2.5_ubuntu_apache_localhost.png)
+
+---
+
+## 3. OPNsense (`Erronka-OPNsense` · `192.168.10.1` / `192.168.20.1`)
+
+- [x] **3.1.** Portu bakoitzaren konfigurazioa (`WAN em0` `10.0.2.15/24`, `LAN em1` `192.168.10.1/24`, `DMZ em2` `192.168.20.1/24` + VLAN 30/40/50/60) — **✅ OK**
+
+![3.1 — OPNsense Interfaces Overview](argazkiak/3.1_opnsense_interfaces_overview.jpg)
+
+- [x] **3.2.** DMZ aldean DHCP konfiguratuta (`Kea DHCPv4` · `DMZ` · `192.168.20.0/24` · `192.168.20.100–200`) — **✅ OK**
+
+![3.2a — OPNsense Kea DHCPv4 Settings](argazkiak/3.2a_opnsense_kea_dhcp_settings.png)
+
+![3.2b — OPNsense Kea DHCPv4 DMZ Subnet](argazkiak/3.2b_opnsense_kea_dhcp_subnet_dmz.jpg)
+
+- [x] **3.3.** Firewall-aren konfigurazioa (dena irekita — `Checklist LAN eta DMZ dena irekita`) — **✅ OK**
+
+![3.3 — OPNsense Firewall Rules](argazkiak/3.3_opnsense_firewall_rules.jpg)
+
+---
+
+## 4. Guztia amaitzean: itxi Ubuntu eta ireki Win11 (`Erronka-Windows11-Pro` · `192.168.10.100`)
+
+- [x] **4.1.** Txartelaren konfigurazioa (`intlan` / `Ethernet 2`: `192.168.10.100`, GW `192.168.10.1`, Servidor DHCP `192.168.10.5` — `WinServer2025`-ek emana; `nic1` eta `nic3` deskonektatuta eta `ping 8.8.8.8` `4/4` `22ms`) — **✅ OK**
+
+![4.1a — Win11 ipconfig /all DHCP 192.168.10.5](argazkiak/4.1a_win11_ipconfig_all_dhcp.jpg)
+
+![4.1b — Win11 intlan bakarra eta ping 8.8.8.8](argazkiak/4.1b_win11_intlan_bakarra_ping_8888.png)
+
+- [x] **4.2.** Escritorio Remoto (RDP) bidez konektatu WinServer2025-era (`192.168.10.5`) — **✅ OK** *(1.1–1.8 pantaila-argazki guztiak RDP saio horretatik hartuta daude)*
+- [x] **4.3.** Erakutsi Dominioan sartuta dagoela (`jatetxea\anderu` · `jatetxea.local`) — **✅ OK**
+
+![4.3 — Win11 dominioa jatetxea.local](argazkiak/4.3_win11_dominioa_jatetxea.png)
+
+- [x] **4.4.** Erakutsi lehen aipatu duzun politika (GPO) aplikatzen zaiola (`gpresult /R`: `GPO_1T_Admin_IT_Kudeaketa`, `GPO_1T_Jatetxea_Oinarrizkoa`, `GPO_1T_Segurtasuna_eta_Mantenimendua` + Edge `intranet.jatetxea.local`) — **✅ OK**
+
+![4.4a — Win11 gpresult /R GPOak](argazkiak/4.4a_win11_gpresult_gpo.png)
+
+![4.4b — Win11 Edge intranet.jatetxea.local](argazkiak/4.4b_win11_edge_intranet.png)
