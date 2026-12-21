@@ -165,9 +165,9 @@ CREATE TABLE txat_mezuak (
 
     CONSTRAINT chk_txat_ez_bere_buruari CHECK (hartzailea_id IS NULL OR hartzailea_id <> langilea_id),
     CONSTRAINT fk_txat_mezu_langilea FOREIGN KEY (langilea_id)
-        REFERENCES langileak(id) ON DELETE RESTRICT ON UPDATE CASCADE,
+        REFERENCES langileak(id) ON DELETE RESTRICT ON UPDATE RESTRICT,
     CONSTRAINT fk_txat_mezu_hartzailea FOREIGN KEY (hartzailea_id)
-        REFERENCES langileak(id) ON DELETE RESTRICT ON UPDATE CASCADE,
+        REFERENCES langileak(id) ON DELETE RESTRICT ON UPDATE RESTRICT,
     INDEX idx_txat_gela_data (gela, sortze_data),
     INDEX idx_txat_pribatua (langilea_id, hartzailea_id, sortze_data)
 ) ENGINE=InnoDB;
