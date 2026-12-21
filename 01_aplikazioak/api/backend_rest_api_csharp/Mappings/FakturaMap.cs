@@ -38,7 +38,6 @@ public class FakturaMap : ClassMap<Faktura>
         Map(x => x.Igorlea).Column("igorlea").Length(120).Not.Nullable();
         Map(x => x.Hartzailea).Column("hartzailea").Length(120).Not.Nullable();
         Map(x => x.Kontzeptua).Column("kontzeptua").Length(255).Not.Nullable();
-        Map(x => x.HornitzaileCif).Column("hornitzaile_cif").Length(20).Nullable();
         Map(x => x.OinarriZergagarria).Column("oinarri_zergagarria").Precision(10).Scale(2).Not.Nullable();
         Map(x => x.BezEhunekoa).Column("bez_ehunekoa").Precision(4).Scale(2).Not.Nullable();
         Map(x => x.BezZenbatekoa).Column("bez_zenbatekoa").Precision(10).Scale(2).Not.Nullable();

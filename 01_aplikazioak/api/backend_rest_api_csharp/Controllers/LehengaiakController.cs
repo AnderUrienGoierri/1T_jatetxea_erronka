@@ -38,7 +38,7 @@ public class LehengaiakController : BaseApiKontroladorea
             GutxienekoStocka = l.GutxienekoStocka,
             KostuUnitarioa = l.KostuUnitarioa,
             HornitzaileaId = l.HornitzaileaEntitatea?.Id,
-            Hornitzailea = l.HornitzaileaEntitatea?.Izena ?? l.Hornitzailea,
+            Hornitzailea = l.HornitzaileaEntitatea?.Izena,
             BezEhunekoa = l.HornitzaileaEntitatea?.BezEhunekoa ?? 10.00m,
             Ezabatua = l.Ezabatua
         }).ToList();
@@ -68,7 +68,7 @@ public class LehengaiakController : BaseApiKontroladorea
             GutxienekoStocka = l.GutxienekoStocka,
             KostuUnitarioa = l.KostuUnitarioa,
             HornitzaileaId = l.HornitzaileaEntitatea?.Id,
-            Hornitzailea = l.HornitzaileaEntitatea?.Izena ?? l.Hornitzailea,
+            Hornitzailea = l.HornitzaileaEntitatea?.Izena,
             BezEhunekoa = l.HornitzaileaEntitatea?.BezEhunekoa ?? 10.00m,
             Ezabatua = l.Ezabatua
         };
@@ -119,7 +119,9 @@ public class LehengaiakController : BaseApiKontroladorea
         {
             Hornitzailea? hornitzaileaEnt = dto.HornitzaileaId.HasValue
                 ? await session.GetAsync<Hornitzailea>(dto.HornitzaileaId.Value)
-                : null;
+                : (!string.IsNullOrWhiteSpace(dto.Hornitzailea)
+                    ? await session.Query<Hornitzailea>().FirstOrDefaultAsync(h => h.Izena == dto.Hornitzailea.Trim() && !h.Ezabatua)
+                    : null);
 
             var lehengaia = new Lehengaia
             {
@@ -129,7 +131,6 @@ public class LehengaiakController : BaseApiKontroladorea
                 GutxienekoStocka = dto.GutxienekoStocka,
                 KostuUnitarioa = dto.KostuUnitarioa,
                 HornitzaileaEntitatea = hornitzaileaEnt,
-                Hornitzailea = hornitzaileaEnt?.Izena ?? dto.Hornitzailea?.Trim(),
                 Ezabatua = false,
                 SortzeData = DateTime.Now
             };
@@ -160,7 +161,7 @@ public class LehengaiakController : BaseApiKontroladorea
                 GutxienekoStocka = lehengaia.GutxienekoStocka,
                 KostuUnitarioa = lehengaia.KostuUnitarioa,
                 HornitzaileaId = hornitzaileaEnt?.Id,
-                Hornitzailea = lehengaia.Hornitzailea,
+                Hornitzailea = hornitzaileaEnt?.Izena,
                 BezEhunekoa = hornitzaileaEnt?.BezEhunekoa ?? 10.00m,
                 Ezabatua = false
             };
@@ -215,20 +216,17 @@ public class LehengaiakController : BaseApiKontroladorea
 
             Hornitzailea? hornitzaileaEnt = dto.HornitzaileaId.HasValue
                 ? await session.GetAsync<Hornitzailea>(dto.HornitzaileaId.Value)
-                : null;
+                : (!string.IsNullOrWhiteSpace(dto.Hornitzailea)
+                    ? await session.Query<Hornitzailea>().FirstOrDefaultAsync(h => h.Izena == dto.Hornitzailea.Trim() && !h.Ezabatua)
+                    : null);
 
             lehengaia.Izena = dto.Izena.Trim();
             lehengaia.Unitatea = dto.Unitatea;
             lehengaia.GutxienekoStocka = dto.GutxienekoStocka;
             lehengaia.KostuUnitarioa = dto.KostuUnitarioa;
-            if (dto.HornitzaileaId.HasValue)
+            if (dto.HornitzaileaId.HasValue || hornitzaileaEnt != null)
             {
                 lehengaia.HornitzaileaEntitatea = hornitzaileaEnt;
-                lehengaia.Hornitzailea = hornitzaileaEnt?.Izena ?? dto.Hornitzailea?.Trim();
-            }
-            else if (dto.Hornitzailea != null)
-            {
-                lehengaia.Hornitzailea = dto.Hornitzailea.Trim();
             }
 
             await session.UpdateAsync(lehengaia);
@@ -242,7 +240,7 @@ public class LehengaiakController : BaseApiKontroladorea
                 gutxienekoStocka = lehengaia.GutxienekoStocka,
                 kostuUnitarioa = lehengaia.KostuUnitarioa,
                 hornitzaileaId = lehengaia.HornitzaileaEntitatea?.Id,
-                hornitzailea = lehengaia.Hornitzailea
+                hornitzailea = lehengaia.HornitzaileaEntitatea?.Izena
             }, 200, "Lehengaiaren datuak eguneratu dira; stocka aldatu gabe mantendu da.");
         }
         catch (Exception ex) when (LortuMySqlSalbuespena(ex)?.Number == 1062)
@@ -299,7 +297,6 @@ public class LehengaiakController : BaseApiKontroladorea
 
             string hornitzaileIzena = hornitzaileaEnt?.Izena
                 ?? (!string.IsNullOrWhiteSpace(dto.Hornitzailea) ? dto.Hornitzailea.Trim() : null)
-                ?? lehengaia.Hornitzailea
                 ?? "Hornitzaile Orokorra";
             string? hornitzaileCif = hornitzaileaEnt?.Cif;
 
@@ -348,7 +345,6 @@ public class LehengaiakController : BaseApiKontroladorea
                     Igorlea = string.IsNullOrWhiteSpace(hornitzaileIzena) ? "Hornitzailea" : hornitzaileIzena,
                     Hartzailea = "1T Jatetxea S.L.",
                     Kontzeptua = kontzeptua,
-                    HornitzaileCif = hornitzaileCif,
                     OinarriZergagarria = oinarria,
                     BezEhunekoa = bezEhunekoa,
                     BezZenbatekoa = bezZenbatekoa,

@@ -33,7 +33,6 @@ public class Lehengaia
     public virtual decimal GutxienekoStocka { get; set; }
     public virtual decimal KostuUnitarioa { get; set; }
     public virtual Hornitzailea? HornitzaileaEntitatea { get; set; }
-    public virtual string? Hornitzailea { get; set; }
     public virtual bool Ezabatua { get; set; }
     public virtual DateTime? EzabatzeData { get; set; }
     public virtual DateTime SortzeData { get; set; } = DateTime.Now;
@@ -229,7 +228,6 @@ public class Faktura
     public virtual string Igorlea { get; set; } = "1T Jatetxea S.L.";
     public virtual string Hartzailea { get; set; } = "Bezero Arrunta";
     public virtual string Kontzeptua { get; set; } = string.Empty;
-    public virtual string? HornitzaileCif { get; set; }
     public virtual decimal OinarriZergagarria { get; set; }
     public virtual decimal BezEhunekoa { get; set; } = 10.00m;
     public virtual decimal BezZenbatekoa { get; set; }

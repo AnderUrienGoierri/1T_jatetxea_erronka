@@ -97,7 +97,6 @@ public partial class FakturakController : BaseApiKontroladorea
                 Igorlea = igorlea,
                 Hartzailea = hartzailea,
                 Kontzeptua = dto.Kontzeptua.Trim(),
-                HornitzaileCif = dto.HornitzaileCif,
                 OinarriZergagarria = oinarria,
                 BezEhunekoa = bezEhunekoa,
                 BezZenbatekoa = bezZenbatekoa,
@@ -160,8 +159,8 @@ public partial class FakturakController : BaseApiKontroladorea
         Igorlea = f.Igorlea,
         Hartzailea = f.Hartzailea,
         Kontzeptua = f.Kontzeptua,
-        Hornitzailea = f.Mota == "Erosketa" ? f.Igorlea : null,
-        HornitzaileCif = f.HornitzaileCif,
+        Hornitzailea = f.Mota == "Erosketa" ? (f.HornitzaileaEntitatea?.Izena ?? f.Igorlea) : null,
+        HornitzaileCif = f.HornitzaileaEntitatea?.Cif,
         BezeroNif = f.Bezeroa?.Nif,
         BezeroIzena = f.Bezeroa != null
             ? (string.IsNullOrWhiteSpace(f.Bezeroa.Abizena) || f.Bezeroa.Abizena == "-"

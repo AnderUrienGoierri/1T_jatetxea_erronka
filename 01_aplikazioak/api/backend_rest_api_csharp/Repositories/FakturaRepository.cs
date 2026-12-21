@@ -20,6 +20,7 @@ public class FakturaRepository : OinarrizkoRepository<Faktura>
 
         return await query
             .Fetch(f => f.Bezeroa)
+            .Fetch(f => f.HornitzaileaEntitatea)
             .OrderByDescending(f => f.Data)
             .ThenByDescending(f => f.Id)
             .ToListAsync();
@@ -30,6 +31,7 @@ public class FakturaRepository : OinarrizkoRepository<Faktura>
         using var session = IrekiSaioa();
         return await session.Query<Faktura>()
             .Fetch(f => f.Bezeroa)
+            .Fetch(f => f.HornitzaileaEntitatea)
             .FirstOrDefaultAsync(f => f.Id == id);
     }
 

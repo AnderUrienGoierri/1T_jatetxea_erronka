@@ -201,7 +201,7 @@ public class MahaiakController : BaseApiKontroladorea
         if (!ModelState.IsValid)
             return BadRequestError("Mahaiaren datuak ez dira baliozkoak.");
 
-        var kokapenBaliozkoak = new[] { "Barran", "Barra", "Jantoki Nagusia", "Terraza", "VIP" };
+        var kokapenBaliozkoak = new[] { "Barra", "Jantoki Nagusia", "Terraza", "VIP" };
         if (!kokapenBaliozkoak.Contains(dto.Kokapena, StringComparer.Ordinal))
             return BadRequestError($"Kokapena ez da baliozkoa. Balio onargarriak: {string.Join(", ", kokapenBaliozkoak)}");
 
