@@ -749,7 +749,7 @@
           <mxGeometry height="34" width="100" x="2997.8" y="2694.9" as="geometry" />
         </mxCell>
         <mxCell id="attr_118" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.5;dashed=1;dashPattern=6 3;fontColor=#000000;fontSize=11;fontFamily=Helvetica;" value="&lt;i&gt;bezeroa_id (FK)&lt;/i&gt;" vertex="1">
-          <mxGeometry height="34" width="100" x="1812.8" y="2781.9" as="geometry" />
+          <mxGeometry height="34" width="136" x="1812.8" y="2781.9" as="geometry" />
         </mxCell>
         <mxCell id="attr_121" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.5;fontColor=#000000;fontSize=11;fontFamily=Helvetica;" value="oinarri_zergagarria" vertex="1">
           <mxGeometry height="34" width="164" x="2320.8" y="2781.9" as="geometry" />
@@ -1089,6 +1089,54 @@
         </mxCell>
         <mxCell id="attr_fakt_langilea" value="&lt;i&gt;langilea_id (FK)&lt;/i&gt;" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.5;dashed=1;dashPattern=6 3;fontColor=#000000;fontSize=11;fontFamily=Helvetica;" vertex="1" parent="1">
           <mxGeometry x="1910" y="2630" width="124" height="34" as="geometry" />
+        </mxCell>
+        <mxCell id="edge_attr_txat_hartzailea" value="" style="endArrow=none;html=1;rounded=0;strokeColor=#000000;strokeWidth=1.3;" edge="1" parent="1" source="ent_txat_mezuak" target="attr_txat_hartzailea">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="attr_txat_hartzailea" value="&lt;i&gt;hartzailea_id (FK)&lt;/i&gt;" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.5;dashed=1;dashPattern=6 3;fontColor=#000000;fontSize=11;fontFamily=Helvetica;" vertex="1" parent="1">
+          <mxGeometry x="940" y="420" width="143" height="34" as="geometry" />
+        </mxCell>
+        <mxCell id="edge_attr_fakt_jasotakoa" value="" style="endArrow=none;html=1;rounded=0;strokeColor=#000000;strokeWidth=1.3;" edge="1" parent="1" source="ent_fakturak" target="attr_fakt_jasotakoa">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="attr_fakt_jasotakoa" value="jasotakoa" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.5;fontColor=#000000;fontSize=11;fontFamily=Helvetica;" vertex="1" parent="1">
+          <mxGeometry x="1895" y="2972" width="96" height="34" as="geometry" />
+        </mxCell>
+        <mxCell id="edge_attr_fakt_itzulitakoa" value="" style="endArrow=none;html=1;rounded=0;strokeColor=#000000;strokeWidth=1.3;" edge="1" parent="1" source="ent_fakturak" target="attr_fakt_itzulitakoa">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="attr_fakt_itzulitakoa" value="itzulitakoa" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.5;fontColor=#000000;fontSize=11;fontFamily=Helvetica;" vertex="1" parent="1">
+          <mxGeometry x="2035" y="2972" width="96" height="34" as="geometry" />
+        </mxCell>
+        <mxCell id="edge_attr_fakt_txartel_mask" value="" style="endArrow=none;html=1;rounded=0;strokeColor=#000000;strokeWidth=1.3;" edge="1" parent="1" source="ent_fakturak" target="attr_fakt_txartel_mask">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="attr_fakt_txartel_mask" value="txartel_maskaratua" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.5;fontColor=#000000;fontSize=11;fontFamily=Helvetica;" vertex="1" parent="1">
+          <mxGeometry x="2175" y="2972" width="150" height="34" as="geometry" />
+        </mxCell>
+        <mxCell id="edge_attr_fakt_txartel_marka" value="" style="endArrow=none;html=1;rounded=0;strokeColor=#000000;strokeWidth=1.3;" edge="1" parent="1" source="ent_fakturak" target="attr_fakt_txartel_marka">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="attr_fakt_txartel_marka" value="txartel_marka" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.5;fontColor=#000000;fontSize=11;fontFamily=Helvetica;" vertex="1" parent="1">
+          <mxGeometry x="2365" y="2972" width="118" height="34" as="geometry" />
+        </mxCell>
+        <mxCell id="edge_attr_fakt_op_kodea" value="" style="endArrow=none;html=1;rounded=0;strokeColor=#000000;strokeWidth=1.3;" edge="1" parent="1" source="ent_fakturak" target="attr_fakt_op_kodea">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="attr_fakt_op_kodea" value="operazio_kodea" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.5;fontColor=#000000;fontSize=11;fontFamily=Helvetica;" vertex="1" parent="1">
+          <mxGeometry x="2525" y="2972" width="128" height="34" as="geometry" />
+        </mxCell>
+        <mxCell id="edge_attr_fakt_token" value="" style="endArrow=none;html=1;rounded=0;strokeColor=#000000;strokeWidth=1.3;" edge="1" parent="1" source="ent_fakturak" target="attr_fakt_token">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="attr_fakt_token" value="token_zifratua" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.5;fontColor=#000000;fontSize=11;fontFamily=Helvetica;" vertex="1" parent="1">
+          <mxGeometry x="2695" y="2972" width="120" height="34" as="geometry" />
+        </mxCell>
+        <mxCell id="edge_attr_fakt_tiket_testua" value="" style="endArrow=none;html=1;rounded=0;strokeColor=#000000;strokeWidth=1.3;" edge="1" parent="1" source="ent_fakturak" target="attr_fakt_tiket_testua">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="attr_fakt_tiket_testua" value="tiket_testua" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.5;fontColor=#000000;fontSize=11;fontFamily=Helvetica;" vertex="1" parent="1">
+          <mxGeometry x="2855" y="2972" width="108" height="34" as="geometry" />
         </mxCell>
       </root>
     </mxGraphModel>
