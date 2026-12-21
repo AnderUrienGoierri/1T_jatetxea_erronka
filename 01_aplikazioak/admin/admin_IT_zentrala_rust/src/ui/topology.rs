@@ -183,6 +183,13 @@ pub fn draw_lab_topology_tab(
         "LAN / Lokala".into()
     };
 
+    let win11_short = nodes
+        .iter()
+        .find(|n| n.id == "win11_vm")
+        .and_then(|n| n.ip.strip_prefix("192.168."))
+        .map(|s| format!("DHCP · .{s}"))
+        .unwrap_or_else(|| "DHCP · intlan".into());
+
     // 4 KPI Cards — (from, to, label, vlan_tag, color, y_offset)
     let links: &[(&str, &str, &str, &str, Color32, f32)] = &[
         ("internet", "goierri_gw", "ISP Core", "VLAN 30", EMERALD, 0.0),
@@ -195,7 +202,7 @@ pub fn draw_lab_topology_tab(
         ("win_server", "ubuntu_dmz", "API -> MySQL :3306", "VLAN 20", EMERALD, 0.0),
         ("rack_switch", "desk_switch", "802.1Q Trunk", "TRUNK", PURPLE, 0.0),
         ("desk_switch", "admin_laptop", admin_link_label.as_str(), "VLAN 10", CYAN, 0.0),
-        ("desk_switch", "win11_vm", "DHCP · .10.10", "VLAN 10", CYAN, 0.0),
+        ("desk_switch", "win11_vm", win11_short.as_str(), "VLAN 10", CYAN, 0.0),
         ("desk_switch", "cisco_ap", "Ethernet -> WiFi AP", "WIFI", CYAN, 0.0),
     ];
 
@@ -726,6 +733,13 @@ pub fn draw_virtual_lab_topology_tab(
 
     ui.add_space(10.0);
 
+    let v_win11_short = nodes
+        .iter()
+        .find(|n| n.id == "v_win11_vm")
+        .and_then(|n| n.ip.strip_prefix("192.168."))
+        .map(|s| format!("intlan · .{s}"))
+        .unwrap_or_else(|| "intlan · DHCP".into());
+
     let links: &[(&str, &str, &str, &str, Color32, f32)] = &[
         ("v_internet", "v_host_wifi", "ISP · WAN", "WAN", EMERALD, 0.0),
         ("v_host_wifi", "v_vbox_switch", "VBox NAT Bridge", "NAT", EMERALD, 0.0),
@@ -736,7 +750,7 @@ pub fn draw_virtual_lab_topology_tab(
         ("v_vbox_switch", "v_ubuntu_dmz", "intdmz · .20.5", "intdmz", AMBER, 0.0),
         ("v_win_server", "v_ubuntu_dmz", "API :5050 -> MySQL :3306", "intdmz", EMERALD, 0.0),
         ("v_vbox_switch", "v_admin_laptop", "Host NAT (:5001)", "NAT", PURPLE, 0.0),
-        ("v_vbox_switch", "v_win11_vm", "intlan · .10.10", "intlan", CYAN, 0.0),
+        ("v_vbox_switch", "v_win11_vm", v_win11_short.as_str(), "intlan", CYAN, 0.0),
     ];
 
     let active_links = links
@@ -1470,10 +1484,15 @@ fn draw_node_inspector(
 fn node_services_catalog(node_id: &str) -> Vec<(&'static str, &'static str, Option<&'static str>)> {
     match node_id {
         "v_win_server" => vec![
-            ("MySQL 8.4 (VBox NAT)", "127.0.0.1:3309", None),
+            ("IIS Barne Intraneta", "127.0.0.1:8090", Some("http://127.0.0.1:8090/")),
+            ("MySQL 8.4 (jatetxea_db)", "127.0.0.1:3309", None),
+            ("Active Directory DS / LDAP", ":389 / :88", None),
+            ("DNS (jatetxea.local)", ":53", None),
+            ("DHCP (192.168.10.10–254)", ":67", None),
+            ("SMB Sare-karpeta (ABE)", ":445 (Z:\\)", None),
             ("Control Remoto (RDP)", "127.0.0.1:3391", None),
             ("OpenSSH (VBox NAT)", "127.0.0.1:2232", None),
-            ("Active Directory / DNS", "intlan", None),
+            ("Windows Defender + GPO", "Aktibo", None),
         ],
         "v_ubuntu_dmz" => vec![
             ("Web Bezero Publikoa (PHP)", ":8088", Some("http://127.0.0.1:8088/")),
@@ -1509,12 +1528,15 @@ fn node_services_catalog(node_id: &str) -> Vec<(&'static str, &'static str, Opti
             ("NAT Port Forwarding", "127.0.0.1:*", None),
         ],
         "win_server" => vec![
+            ("IIS Barne Intraneta", "192.168.10.5:80", Some("http://192.168.10.5/")),
             ("MySQL 8.4 (jatetxea_db)", ":3306", None),
-            ("Active Directory / LDAP", ":389", None),
+            ("Active Directory DS / LDAP", ":389 / :88", None),
             ("DNS (jatetxea.local)", ":53", None),
             ("DHCP (192.168.10.10–254)", ":67", None),
-            ("SMB Sare-karpeta", ":445", None),
+            ("SMB Sare-karpeta (ABE)", ":445 (Z:\\)", None),
             ("Control Remoto (RDP)", ":3389", None),
+            ("OpenSSH Zerbitzaria", ":22", None),
+            ("Windows Defender + GPO", "Aktibo", None),
         ],
         "ubuntu_dmz" => vec![
             ("Web Bezero Publikoa (PHP)", ":80", Some("http://192.168.20.5/")),

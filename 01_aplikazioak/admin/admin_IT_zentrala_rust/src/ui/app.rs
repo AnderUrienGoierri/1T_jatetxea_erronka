@@ -69,6 +69,8 @@ pub struct AdminZentralaApp {
     audit_note: String,
     topology_view: TopologyViewState,
     virtual_topology_view: TopologyViewState,
+    physical_services_open: bool,
+    virtual_services_open: bool,
 }
 
 impl AdminZentralaApp {
@@ -98,6 +100,8 @@ impl AdminZentralaApp {
                 custom_ping_host: "127.0.0.1".into(),
                 ..TopologyViewState::default()
             },
+            physical_services_open: false,
+            virtual_services_open: false,
         }
     }
 
@@ -531,7 +535,7 @@ impl AdminZentralaApp {
             ui.add_space(12.0);
         }
 
-        // 1. Blokea: Sistema Fisikoa (Goierri Eskola)
+        // 1. Blokea: Sistema Fisikoa (Goierri Eskola) — hasieran ezkutatuta (dropdown)
         let phys_on = physical_ports.iter().filter(|pt| pt.online).count();
         let phys_tot = physical_ports.len();
         Frame::none()
@@ -540,9 +544,10 @@ impl AdminZentralaApp {
             .rounding(Rounding::same(12.0))
             .inner_margin(Margin::same(12.0))
             .show(ui, |ui| {
-                ui.horizontal(|ui| {
+                let arrow = if self.physical_services_open { "▼" } else { "▶" };
+                let header_resp = ui.horizontal(|ui| {
                     ui.label(
-                        RichText::new("Sistema Fisikoa — Goierri Eskola")
+                        RichText::new(format!("{arrow}  Sistema Fisikoa — Goierri Eskola"))
                             .size(13.5)
                             .strong()
                             .color(AMBER),
@@ -553,21 +558,45 @@ impl AdminZentralaApp {
                             .strong()
                             .color(if phys_on > 0 { EMERALD } else { p.text_muted }),
                     );
-                });
-                ui.add_space(8.0);
-                for row in physical_ports.chunks(3) {
-                    ui.columns(3, |cols| {
-                        for (i, port) in row.iter().enumerate() {
-                            self.service_card(&mut cols[i], ctx, p, port);
-                        }
+                    ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                        ui.label(
+                            RichText::new(if self.physical_services_open {
+                                "Itxi"
+                            } else {
+                                "Ireki"
+                            })
+                            .size(11.0)
+                            .color(p.text_muted),
+                        );
                     });
+                });
+                let click_resp = ui.interact(
+                    header_resp.response.rect,
+                    ui.id().with("toggle_physical_services"),
+                    Sense::click(),
+                );
+                if click_resp.hovered() {
+                    ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
+                }
+                if click_resp.clicked() {
+                    self.physical_services_open = !self.physical_services_open;
+                }
+                if self.physical_services_open {
                     ui.add_space(8.0);
+                    for row in physical_ports.chunks(3) {
+                        ui.columns(3, |cols| {
+                            for (i, port) in row.iter().enumerate() {
+                                self.service_card(&mut cols[i], ctx, p, port);
+                            }
+                        });
+                        ui.add_space(8.0);
+                    }
                 }
             });
 
         ui.add_space(12.0);
 
-        // 2. Blokea: Sistema Birtuala (VirtualBox / Lokala)
+        // 2. Blokea: Sistema Birtuala (VirtualBox / Lokala) — hasieran ezkutatuta (dropdown)
         let virt_on = virtual_ports.iter().filter(|pt| pt.online).count();
         let virt_tot = virtual_ports.len();
         Frame::none()
@@ -576,9 +605,10 @@ impl AdminZentralaApp {
             .rounding(Rounding::same(12.0))
             .inner_margin(Margin::same(12.0))
             .show(ui, |ui| {
-                ui.horizontal(|ui| {
+                let arrow = if self.virtual_services_open { "▼" } else { "▶" };
+                let header_resp = ui.horizontal(|ui| {
                     ui.label(
-                        RichText::new("Sistema Birtuala — VirtualBox / Lokala")
+                        RichText::new(format!("{arrow}  Sistema Birtuala — VirtualBox / Lokala"))
                             .size(13.5)
                             .strong()
                             .color(Color32::from_rgb(56, 189, 248)),
@@ -589,15 +619,39 @@ impl AdminZentralaApp {
                             .strong()
                             .color(if virt_on > 0 { EMERALD } else { p.text_muted }),
                     );
-                });
-                ui.add_space(8.0);
-                for row in virtual_ports.chunks(3) {
-                    ui.columns(3, |cols| {
-                        for (i, port) in row.iter().enumerate() {
-                            self.service_card(&mut cols[i], ctx, p, port);
-                        }
+                    ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                        ui.label(
+                            RichText::new(if self.virtual_services_open {
+                                "Itxi"
+                            } else {
+                                "Ireki"
+                            })
+                            .size(11.0)
+                            .color(p.text_muted),
+                        );
                     });
+                });
+                let click_resp = ui.interact(
+                    header_resp.response.rect,
+                    ui.id().with("toggle_virtual_services"),
+                    Sense::click(),
+                );
+                if click_resp.hovered() {
+                    ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
+                }
+                if click_resp.clicked() {
+                    self.virtual_services_open = !self.virtual_services_open;
+                }
+                if self.virtual_services_open {
                     ui.add_space(8.0);
+                    for row in virtual_ports.chunks(3) {
+                        ui.columns(3, |cols| {
+                            for (i, port) in row.iter().enumerate() {
+                                self.service_card(&mut cols[i], ctx, p, port);
+                            }
+                        });
+                        ui.add_space(8.0);
+                    }
                 }
             });
 

@@ -397,6 +397,56 @@ async fn probe_lab_node(mut node: LabNode) -> LabNode {
     node
 }
 
+async fn detect_vbox_vm_lan_ip(vm_name: &str) -> Option<String> {
+    let vbox = std::path::Path::new(r"C:\Program Files\Oracle\VirtualBox\VBoxManage.exe");
+    let exe = if vbox.exists() {
+        vbox.as_os_str()
+    } else {
+        std::ffi::OsStr::new("VBoxManage")
+    };
+    let mut cmd = Command::new(exe);
+    #[cfg(windows)]
+    {
+        cmd.creation_flags(CREATE_NO_WINDOW);
+    }
+    cmd.args(["guestproperty", "enumerate", vm_name]);
+    let out = timeout(Duration::from_millis(1800), cmd.output()).await.ok()?.ok()?;
+    if !out.status.success() {
+        return None;
+    }
+    let stdout = String::from_utf8_lossy(&out.stdout);
+    let mut fallback: Option<String> = None;
+    for line in stdout.lines() {
+        if !line.contains("/V4/IP") {
+            continue;
+        }
+        // Format: /VirtualBox/GuestInfo/Net/1/V4/IP = '192.168.10.10' @ ...
+        let Some(after_eq) = line.split_once('=').map(|(_, r)| r) else {
+            continue;
+        };
+        let Some(start) = after_eq.find('\'') else {
+            continue;
+        };
+        let rest = &after_eq[start + 1..];
+        let Some(end) = rest.find('\'') else {
+            continue;
+        };
+        let ip = rest[..end].trim();
+        if ip.starts_with("192.168.10.") {
+            return Some(ip.to_string());
+        }
+        if fallback.is_none()
+            && !ip.is_empty()
+            && !ip.starts_with("127.")
+            && !ip.starts_with("169.254.")
+            && !ip.starts_with("10.0.2.")
+        {
+            fallback = Some(ip.to_string());
+        }
+    }
+    fallback
+}
+
 async fn detect_tailscale_ip() -> Option<String> {
     let mut cmd = Command::new("tailscale");
     #[cfg(windows)]
@@ -483,10 +533,19 @@ pub async fn refresh_lab_topology(state: SharedState) {
 
     let ts_handle = tokio::spawn(detect_tailscale_ip());
     let wifi_handle = tokio::spawn(detect_host_wifi());
+    let win11_running = running_vms.iter().any(|v| v == "Erronka-Windows11-Pro");
+    let win11_ip_handle = tokio::spawn(async move {
+        if win11_running {
+            detect_vbox_vm_lan_ip("Erronka-Windows11-Pro").await
+        } else {
+            None
+        }
+    });
     let local_net = detect_local_lab_network();
 
     let ts_ip = ts_handle.await.ok().flatten();
     let host_wifi = wifi_handle.await.unwrap_or_default();
+    let win11_live_ip = win11_ip_handle.await.ok().flatten();
     let has_cable_lab =
         local_net.has_lan || local_net.has_dmz || local_net.has_wan || local_net.has_mgmt;
     let via_tailscale = ts_ip.is_some() && !local_net.has_lan && !local_net.has_dmz;
@@ -511,6 +570,7 @@ pub async fn refresh_lab_topology(state: SharedState) {
             _ => false,
         };
 
+        let win11_ip_clone = win11_live_ip.clone();
         handles.push(tokio::spawn(async move {
             if node.id == "admin_laptop" {
                 node.online = true;
@@ -521,6 +581,9 @@ pub async fn refresh_lab_topology(state: SharedState) {
                 return probe_lab_node(node).await;
             }
             if node.id == "win11_vm" {
+                if let Some(ref live_ip) = win11_ip_clone {
+                    node.ip = live_ip.clone();
+                }
                 for port in [2222u16, 3392u16] {
                     let started = Instant::now();
                     if let Ok(Ok(_)) = timeout(
@@ -656,7 +719,13 @@ pub async fn refresh_lab_topology(state: SharedState) {
             _ => false,
         };
         let wifi_clone = host_wifi.clone();
+        let win11_ip_clone = win11_live_ip.clone();
         v_handles.push(tokio::spawn(async move {
+            if vnode.id == "v_win11_vm" {
+                if let Some(ref live_ip) = win11_ip_clone {
+                    vnode.ip = live_ip.clone();
+                }
+            }
             match vnode.id.as_str() {
                 "v_internet" => {
                     vnode.online = internet_online;
