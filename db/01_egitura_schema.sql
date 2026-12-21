@@ -1,8 +1,9 @@
 -- =====================================================================
 -- 1T JATETXEA - DATU-BASEAREN EGITURA (DDL - SCHEMA)
 -- Motorra: MySQL 8.0 InnoDB | Karaktere-jokoa: utf8mb4
--- Bertsioa: 3.1 (Egitura eta Datuak banatuta: 01_egitura_schema.sql)
--- Barne: 17 taula (hornitzaileak barne), CHECK/UNIQUE/FK murrizketak, indizeak eta 3 VIEW
+-- Bertsioa: 4.0 (3NF Normalizazio osoa eta garbiketa: 01_egitura_schema.sql)
+-- Barne: 14 taula operatibo (Odoo HR taula erabili gabeak kenduta),
+--        CHECK/UNIQUE/FK murrizketak, indize optimizatuak eta 3 VIEW
 -- =====================================================================
 
 SET NAMES utf8mb4;
@@ -37,7 +38,7 @@ CREATE TABLE hornitzaileak (
     INDEX idx_hornitzaile_mota (produktu_mota, ezabatua)
 ) ENGINE=InnoDB;
 
--- 1.1 LEHENGAIAK / OSAGAIAK
+-- 1.1 LEHENGAIAK / OSAGAIAK (3NF: hornitzailea FK bidez soilik)
 CREATE TABLE lehengaiak (
     id INT AUTO_INCREMENT PRIMARY KEY,
     izena VARCHAR(100) NOT NULL UNIQUE,
@@ -46,7 +47,6 @@ CREATE TABLE lehengaiak (
     gutxieneko_stocka DECIMAL(10,3) NOT NULL DEFAULT 5.000,
     kostu_unitarioa DECIMAL(8,2) NOT NULL DEFAULT 0.00,
     hornitzailea_id INT NULL,
-    hornitzailea VARCHAR(120) NULL,
     ezabatua TINYINT(1) NOT NULL DEFAULT 0,
     ezabatze_data DATETIME NULL,
     sortze_data DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -63,7 +63,7 @@ CREATE TABLE lehengaiak (
 -- 1.2 PLATERAK ETA EDARIAK (KARTA / MENUA - 14 KATEGORIA)
 CREATE TABLE platerak (
     id INT AUTO_INCREMENT PRIMARY KEY,
-    izena VARCHAR(100) NOT NULL,
+    izena VARCHAR(100) NOT NULL UNIQUE,
     deskribapena TEXT NULL,
     kategoria ENUM(
         'Sarrerakoa', 'Lehena', 'Bigarrena', 'Postrea',
@@ -97,7 +97,7 @@ CREATE TABLE plater_osagaiak (
 ) ENGINE=InnoDB;
 
 -- =====================================================================
--- 2. ARETOA, BEZEROAK ETA GIZA BALIABIDEAK (HR)
+-- 2. ARETOA, BEZEROAK ETA LANGILEAK (ODOO HR LOTURAREKIN)
 -- =====================================================================
 
 -- 2.1 MAHAIAK
@@ -105,7 +105,7 @@ CREATE TABLE mahaiak (
     id INT AUTO_INCREMENT PRIMARY KEY,
     zenbakia INT NOT NULL UNIQUE,
     edukiera INT NOT NULL DEFAULT 4,
-    kokapena ENUM('Barran', 'Barra', 'Jantoki Nagusia', 'Terraza', 'VIP') NOT NULL DEFAULT 'Jantoki Nagusia',
+    kokapena ENUM('Barra', 'Jantoki Nagusia', 'Terraza', 'VIP') NOT NULL DEFAULT 'Jantoki Nagusia',
     egoera ENUM('Libre', 'Okupatuta', 'Erreserbatuta', 'Garbitzen') NOT NULL DEFAULT 'Libre',
     ezabatua TINYINT(1) NOT NULL DEFAULT 0,
     ezabatze_data DATETIME NULL,
@@ -116,20 +116,18 @@ CREATE TABLE mahaiak (
     INDEX idx_mahai_egoera (egoera, ezabatua)
 ) ENGINE=InnoDB;
 
--- 2.2 BEZEROAK
+-- 2.2 BEZEROAK (KONTAKTU ETA FAKTURAZIO DATUAK - 3NF)
 CREATE TABLE bezeroak (
     id INT AUTO_INCREMENT PRIMARY KEY,
     izena VARCHAR(80) NOT NULL,
     abizena VARCHAR(100) NOT NULL,
-    nif VARCHAR(20) NULL,
+    nif VARCHAR(20) NULL UNIQUE,
     helbidea VARCHAR(200) NULL,
     telefonoa VARCHAR(20) NOT NULL,
     emaila VARCHAR(120) NOT NULL UNIQUE,
     ezabatua TINYINT(1) NOT NULL DEFAULT 0,
     ezabatze_data DATETIME NULL,
-    sortze_data DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-
-    INDEX idx_bezero_nif (nif)
+    sortze_data DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB;
 
 -- 2.3 LANGILEAK (BCrypt pasahitzekin eta Odoo HR loturarekin)
@@ -145,7 +143,7 @@ CREATE TABLE langileak (
     rola ENUM('Zerbitzaria', 'Sukaldaria', 'Barrakoa', 'Biltegikoa', 'Kudeatzailea', 'AdminIT', 'Admin') NOT NULL DEFAULT 'Zerbitzaria',
     saila ENUM('Jantokia', 'Sukaldea', 'Barra', 'Biltegia', 'Sistemak_IT', 'Zuzendaritza') NOT NULL DEFAULT 'Jantokia',
     kargua VARCHAR(100) NOT NULL DEFAULT 'Langilea',
-    odoo_employee_id INT NULL,
+    odoo_employee_id INT NULL UNIQUE,
     aktibo TINYINT(1) NOT NULL DEFAULT 1,
     txata_aktibo TINYINT(1) NOT NULL DEFAULT 1,
     ezabatua TINYINT(1) NOT NULL DEFAULT 0,
@@ -156,7 +154,7 @@ CREATE TABLE langileak (
     INDEX idx_langile_saila (saila)
 ) ENGINE=InnoDB;
 
--- 2.3.1 BARNE TXAT MEZUAK (TALDEKOAK ETA PRIBATUAK)
+-- 2.4 BARNE TXAT MEZUAK (TALDEKOAK ETA PRIBATUAK)
 CREATE TABLE txat_mezuak (
     id INT AUTO_INCREMENT PRIMARY KEY,
     langilea_id INT NOT NULL,
@@ -165,6 +163,7 @@ CREATE TABLE txat_mezuak (
     testua TEXT NOT NULL,
     sortze_data DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
+    CONSTRAINT chk_txat_ez_bere_buruari CHECK (hartzailea_id IS NULL OR hartzailea_id <> langilea_id),
     CONSTRAINT fk_txat_mezu_langilea FOREIGN KEY (langilea_id)
         REFERENCES langileak(id) ON DELETE RESTRICT ON UPDATE CASCADE,
     CONSTRAINT fk_txat_mezu_hartzailea FOREIGN KEY (hartzailea_id)
@@ -173,66 +172,11 @@ CREATE TABLE txat_mezuak (
     INDEX idx_txat_pribatua (langilea_id, hartzailea_id, sortze_data)
 ) ENGINE=InnoDB;
 
--- 2.4 LANGILEEN KONTRATUAK (HR)
-CREATE TABLE langile_kontratuak (
-    id INT AUTO_INCREMENT PRIMARY KEY,
-    langilea_id INT NOT NULL,
-    kontratu_zenbakia VARCHAR(50) NOT NULL UNIQUE,
-    kontratu_mota ENUM('Mugagabea', 'Denboraldikoa', 'Praktikak', 'Formakuntza') NOT NULL DEFAULT 'Mugagabea',
-    lanaldia ENUM('Osoa_40h', 'Partziala_30h', 'Partziala_20h') NOT NULL DEFAULT 'Osoa_40h',
-    hasiera_data DATE NOT NULL,
-    amaiera_data DATE NULL,
-    hileroko_soldata_brutoa DECIMAL(8,2) NOT NULL,
-    kategoria_profesionala VARCHAR(100) NOT NULL,
-    egoera ENUM('Aktiboa', 'Amaitua', 'Etenda') NOT NULL DEFAULT 'Aktiboa',
-    oharrak VARCHAR(255) NULL,
-    sortze_data DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-
-    CONSTRAINT fk_kontratua_langilea FOREIGN KEY (langilea_id)
-        REFERENCES langileak(id) ON DELETE RESTRICT ON UPDATE CASCADE,
-    INDEX idx_kontratu_langilea (langilea_id, egoera)
-) ENGINE=InnoDB;
-
--- 2.5 LANGILEEN FITXAKETAK (HR)
-CREATE TABLE langile_fitxaketak (
-    id INT AUTO_INCREMENT PRIMARY KEY,
-    langilea_id INT NOT NULL,
-    sarrera_data DATETIME NOT NULL,
-    irteera_data DATETIME NULL,
-    lan_orduak DECIMAL(5,2) NULL,
-    metodoa ENUM('PIN', 'QR', 'RFID', 'Aplikazioa', 'Eskuzkoa') NOT NULL DEFAULT 'Aplikazioa',
-    egoera ENUM('Zuzena', 'Bete_gabea', 'Zuzendua') NOT NULL DEFAULT 'Zuzena',
-    oharrak VARCHAR(255) NULL,
-    sortze_data DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-
-    CONSTRAINT fk_fitxaketa_langilea FOREIGN KEY (langilea_id)
-        REFERENCES langileak(id) ON DELETE RESTRICT ON UPDATE CASCADE,
-    INDEX idx_fitxaketa_data (langilea_id, sarrera_data)
-) ENGINE=InnoDB;
-
--- 2.6 LANGILEEN BAJAK ETA OPORRAK (HR)
-CREATE TABLE langile_bajak (
-    id INT AUTO_INCREMENT PRIMARY KEY,
-    langilea_id INT NOT NULL,
-    mota ENUM('Gaixotasun_Arrunta', 'Lan_Istripua', 'Amatasun_Aitatasun', 'Oporrak', 'Baimen_Ordaindua', 'Baimen_Ordaindugabea') NOT NULL,
-    hasiera_data DATE NOT NULL,
-    amaiera_data DATE NULL,
-    egun_kopurua INT NOT NULL DEFAULT 1,
-    egoera ENUM('Eskatua', 'Onartua', 'Ukatua', 'Bukatua') NOT NULL DEFAULT 'Eskatua',
-    justifikazio_agiria VARCHAR(255) NULL,
-    oharrak TEXT NULL,
-    sortze_data DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-
-    CONSTRAINT fk_baja_langilea FOREIGN KEY (langilea_id)
-        REFERENCES langileak(id) ON DELETE RESTRICT ON UPDATE CASCADE,
-    INDEX idx_baja_langilea (langilea_id, egoera)
-) ENGINE=InnoDB;
-
 -- =====================================================================
 -- 3. ERAGIKETAK: ERRESERBAK, ESKAERAK, STOCK AUDITORIA ETA IRITZIAK
 -- =====================================================================
 
--- 3.1 ERRESERBAK (UNIQUE gakoak erreserba bikoitzak eragozten ditu)
+-- 3.1 ERRESERBAK (UNIQUE gakoak erreserba aktibo bikoitzak eragozten ditu)
 CREATE TABLE erreserbak (
     id INT AUTO_INCREMENT PRIMARY KEY,
     bezeroa_id INT NOT NULL,
@@ -338,7 +282,7 @@ CREATE TABLE iritziak (
 -- 4. FINANTZAK: FAKTURAK (SALMENTA / TPV TIKETAK ETA HORNITZAILEEN EROSKETAK)
 -- =====================================================================
 
--- 4.1 FAKTURAK (IGORLEA / HARTZAILEA + TPV TIKET FISKALAK ETA HORNITZAILEEN EROSKETAK)
+-- 4.1 FAKTURAK (3NF: hornitzaile_cif kenduta, hornitzailea_id FK bidez ebatzia)
 CREATE TABLE fakturak (
     id INT AUTO_INCREMENT PRIMARY KEY,
     eskaera_id INT NULL,
@@ -352,7 +296,6 @@ CREATE TABLE fakturak (
     igorlea VARCHAR(120) NOT NULL,
     hartzailea VARCHAR(120) NOT NULL,
     kontzeptua VARCHAR(255) NOT NULL,
-    hornitzaile_cif VARCHAR(20) NULL,
     oinarri_zergagarria DECIMAL(10,2) NOT NULL DEFAULT 0.00,
     bez_ehunekoa DECIMAL(4,2) NOT NULL DEFAULT 10.00,
     bez_zenbatekoa DECIMAL(10,2) NOT NULL DEFAULT 0.00,
@@ -392,8 +335,6 @@ CREATE TABLE fakturak (
     INDEX idx_faktura_hornitzailea (hornitzailea_id),
     INDEX idx_faktura_bezeroa (bezeroa_id),
     INDEX idx_faktura_langilea (langilea_id),
-    INDEX idx_faktura_zenbakia (faktura_zenbakia),
-    INDEX idx_faktura_tiket (tiket_zenbakia),
     INDEX idx_faktura_data (data)
 ) ENGINE=InnoDB;
 
@@ -418,7 +359,7 @@ SELECT
     l.uneko_stocka,
     l.gutxieneko_stocka,
     (l.gutxieneko_stocka * 2 - l.uneko_stocka) AS proposatutako_erosketa,
-    COALESCE(h.izena, l.hornitzailea) AS hornitzailea
+    h.izena AS hornitzailea
 FROM lehengaiak l
 LEFT JOIN hornitzaileak h ON l.hornitzailea_id = h.id
 WHERE l.uneko_stocka <= l.gutxieneko_stocka AND l.ezabatua = 0;

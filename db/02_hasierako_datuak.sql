@@ -1,16 +1,15 @@
 -- =====================================================================
 -- 1T JATETXEA - HASIERAKO DATUAK (DML - SEED)
 -- Exekuzio ordena: 01_egitura_schema.sql ondoren (02_hasierako_datuak.sql)
--- Barne: 8 hornitzaile, 65 lehengai, 64 plater/edari (14 kategoria), errezeta osoak,
---        11 mahai, 15 langile (BCrypt), HR (kontratuak/fitxaketak/bajak),
---        bezeroak, iritziak eta 11 faktura.
+-- Barne: 9 hornitzaile, 65 lehengai, 64 plater/edari (14 kategoria), errezeta osoak,
+--        11 mahai, 15 langile (BCrypt), bezeroak, 11 faktura eta 2 iritzi egiaztatu.
 -- =====================================================================
 
 SET NAMES utf8mb4;
 USE jatetxea_db;
 
 -- =====================================================================
--- 0. HORNITZAILEAK (8 HORNITZAILE — PRODUKTU MOTA BAKOITZEKO BAT)
+-- 0. HORNITZAILEAK (9 HORNITZAILE — PRODUKTU ETA ZERBITZU MOTA BAKOITZEKO BAT)
 -- =====================================================================
 INSERT INTO hornitzaileak (id, izena, cif, produktu_mota, bez_ehunekoa, telefonoa, emaila, helbidea) VALUES
 (1, 'Goierri Okela S.L.', 'B20123456', 'Haragia', 10.00, '943112201', 'eskaerak@goierriokela.eus', 'Kale Nagusia 14, Beasain'),
@@ -20,79 +19,80 @@ INSERT INTO hornitzaileak (id, izena, cif, produktu_mota, bez_ehunekoa, telefono
 (5, 'Euskal Okindegia eta Oinarrizkoak S.L.', 'B20567890', 'Okindegia, Olioa eta Oinarrizkoak', 10.00, '943112205', 'banaketa@euskalokindegia.eus', 'Industrialdea 12, Lazkao'),
 (6, 'Euskal Upeltegiak & Edariak', 'B20778899', 'Ardoak, Sagardoa eta Likoreak', 21.00, '943112206', 'upeltegia@euskalupeltegiak.eus', 'Ardo Etorbidea 22, Tolosa'),
 (7, 'Alzola eta Edari Banatzailea S.L.', 'B20889900', 'Urak, Garagardoak eta Freskagarriak', 21.00, '943112207', 'logistik@alzolaedariak.eus', 'Urola Kalea 18, Elgoibar'),
-(8, 'Baque Kafeak eta Infusioak S.A.', 'A48112233', 'Kafea eta Infusioak', 10.00, '944112208', 'horniketa@baquekafeak.eus', 'Ibaizabal 9, Durango');
+(8, 'Baque Kafeak eta Infusioak S.A.', 'A48112233', 'Kafea eta Infusioak', 10.00, '944112208', 'horniketa@baquekafeak.eus', 'Ibaizabal 9, Durango'),
+(9, 'Iberdrola Energia', 'A48010615', 'Energia eta Hornidurak', 21.00, '900225235', 'enpresak@iberdrola.es', 'Plaza Euskadi 5, Bilbo');
 
 -- =====================================================================
--- 1. LEHENGAIAK (65 OSAGAI: SUKALDEA + BARRAKO EDARIAK)
+-- 1. LEHENGAIAK (65 OSAGAI: SUKALDEA + BARRAKO EDARIAK — 3NF hornitzailea_id FK)
 -- =====================================================================
-INSERT INTO lehengaiak (izena, unitatea, uneko_stocka, gutxieneko_stocka, kostu_unitarioa, hornitzailea_id, hornitzailea) VALUES
+INSERT INTO lehengaiak (izena, unitatea, uneko_stocka, gutxieneko_stocka, kostu_unitarioa, hornitzailea_id) VALUES
 -- Sukaldeko lehengaiak
-('Euskal Okela Txuleta', 'kg', 12.000, 5.000, 22.00, 1, 'Goierri Okela S.L.'),
-('Idiazabal Gazta', 'kg', 4.500, 2.000, 18.00, 4, 'Goierriko Esnekiak eta Gazta S.L.'),
-('Tolosako Babarruna', 'kg', 15.000, 5.000, 9.00, 3, 'Ordiziako Barazki Koop.'),
-('Bakailao Gazitua', 'kg', 8.000, 3.000, 16.50, 2, 'Kantauri Arrainak S.A.'),
-('Oliba Olio Birjina', 'l', 25.000, 10.000, 8.50, 5, 'Euskal Okindegia eta Oinarrizkoak S.L.'),
-('Tipula', 'kg', 20.000, 5.000, 1.20, 3, 'Ordiziako Barazki Koop.'),
-('Krema eta Hojaldrea', 'kg', 2.000, 3.000, 6.00, 5, 'Euskal Okindegia eta Oinarrizkoak S.L.'),
-('Intxaurrak', 'kg', 5.000, 1.500, 12.00, 3, 'Ordiziako Barazki Koop.'),
-('Sagardo Membrilloa', 'kg', 4.000, 1.000, 8.00, 4, 'Goierriko Esnekiak eta Gazta S.L.'),
-('Urdaiazpiko Iberikoa', 'kg', 6.000, 2.000, 48.00, 1, 'Goierri Okela S.L.'),
-('Ogia eta Tomatea', 'kg', 10.000, 3.000, 2.50, 5, 'Euskal Okindegia eta Oinarrizkoak S.L.'),
-('Txangurro Haragia', 'kg', 4.000, 1.500, 35.00, 2, 'Kantauri Arrainak S.A.'),
-('Esnea', 'l', 40.000, 15.000, 1.10, 4, 'Goierriko Esnekiak eta Gazta S.L.'),
-('Irina', 'kg', 25.000, 10.000, 1.00, 5, 'Euskal Okindegia eta Oinarrizkoak S.L.'),
-('Antxoak Kantaurikoak', 'kg', 5.000, 2.000, 28.00, 2, 'Kantauri Arrainak S.A.'),
-('Piparrak eta Olibak', 'kg', 6.000, 2.000, 9.50, 3, 'Ordiziako Barazki Koop.'),
-('Puerroak eta Barazkiak', 'kg', 20.000, 5.000, 1.80, 3, 'Ordiziako Barazki Koop.'),
-('Patatak', 'kg', 50.000, 15.000, 0.90, 3, 'Ordiziako Barazki Koop.'),
-('Arroza', 'kg', 30.000, 10.000, 1.50, 5, 'Euskal Okindegia eta Oinarrizkoak S.L.'),
-('Boletus Onddoak', 'kg', 8.000, 2.500, 26.00, 3, 'Ordiziako Barazki Koop.'),
-('Barazki Salda', 'l', 25.000, 8.000, 2.00, 3, 'Ordiziako Barazki Koop.'),
-('Legatza Freskoa', 'kg', 12.000, 4.000, 24.00, 2, 'Kantauri Arrainak S.A.'),
-('Baratxuria eta Gindilla', 'kg', 5.000, 1.500, 4.00, 3, 'Ordiziako Barazki Koop.'),
-('Sagardo Ozpina', 'l', 10.000, 3.000, 3.50, 5, 'Euskal Okindegia eta Oinarrizkoak S.L.'),
-('Txipiroiak', 'kg', 10.000, 3.000, 22.00, 2, 'Kantauri Arrainak S.A.'),
-('Txipiroi Tinta', 'kg', 2.000, 0.500, 18.00, 2, 'Kantauri Arrainak S.A.'),
-('Euskal Arkumea', 'kg', 15.000, 5.000, 19.00, 1, 'Goierri Okela S.L.'),
-('Txerri Solomoa', 'kg', 12.000, 4.000, 11.00, 1, 'Goierri Okela S.L.'),
-('Esnegaina', 'l', 15.000, 5.000, 3.80, 4, 'Goierriko Esnekiak eta Gazta S.L.'),
-('Arrautzak', 'kg', 12.000, 4.000, 3.20, 4, 'Goierriko Esnekiak eta Gazta S.L.'),
-('Eztia', 'kg', 6.000, 2.000, 12.00, 4, 'Goierriko Esnekiak eta Gazta S.L.'),
-('Ardi Esnea Mamia', 'l', 12.000, 4.000, 4.50, 4, 'Goierriko Esnekiak eta Gazta S.L.'),
+('Euskal Okela Txuleta', 'kg', 12.000, 5.000, 22.00, 1),
+('Idiazabal Gazta', 'kg', 4.500, 2.000, 18.00, 4),
+('Tolosako Babarruna', 'kg', 15.000, 5.000, 9.00, 3),
+('Bakailao Gazitua', 'kg', 8.000, 3.000, 16.50, 2),
+('Oliba Olio Birjina', 'l', 25.000, 10.000, 8.50, 5),
+('Tipula', 'kg', 20.000, 5.000, 1.20, 3),
+('Krema eta Hojaldrea', 'kg', 2.000, 3.000, 6.00, 5),
+('Intxaurrak', 'kg', 5.000, 1.500, 12.00, 3),
+('Sagardo Membrilloa', 'kg', 4.000, 1.000, 8.00, 4),
+('Urdaiazpiko Iberikoa', 'kg', 6.000, 2.000, 48.00, 1),
+('Ogia eta Tomatea', 'kg', 10.000, 3.000, 2.50, 5),
+('Txangurro Haragia', 'kg', 4.000, 1.500, 35.00, 2),
+('Esnea', 'l', 40.000, 15.000, 1.10, 4),
+('Irina', 'kg', 25.000, 10.000, 1.00, 5),
+('Antxoak Kantaurikoak', 'kg', 5.000, 2.000, 28.00, 2),
+('Piparrak eta Olibak', 'kg', 6.000, 2.000, 9.50, 3),
+('Puerroak eta Barazkiak', 'kg', 20.000, 5.000, 1.80, 3),
+('Patatak', 'kg', 50.000, 15.000, 0.90, 3),
+('Arroza', 'kg', 30.000, 10.000, 1.50, 5),
+('Boletus Onddoak', 'kg', 8.000, 2.500, 26.00, 3),
+('Barazki Salda', 'l', 25.000, 8.000, 2.00, 3),
+('Legatza Freskoa', 'kg', 12.000, 4.000, 24.00, 2),
+('Baratxuria eta Gindilla', 'kg', 5.000, 1.500, 4.00, 3),
+('Sagardo Ozpina', 'l', 10.000, 3.000, 3.50, 5),
+('Txipiroiak', 'kg', 10.000, 3.000, 22.00, 2),
+('Txipiroi Tinta', 'kg', 2.000, 0.500, 18.00, 2),
+('Euskal Arkumea', 'kg', 15.000, 5.000, 19.00, 1),
+('Txerri Solomoa', 'kg', 12.000, 4.000, 11.00, 1),
+('Esnegaina', 'l', 15.000, 5.000, 3.80, 4),
+('Arrautzak', 'kg', 12.000, 4.000, 3.20, 4),
+('Eztia', 'kg', 6.000, 2.000, 12.00, 4),
+('Ardi Esnea Mamia', 'l', 12.000, 4.000, 4.50, 4),
 -- Barrako eta edarietako lehengaiak
-('Sagardo Botila', 'unitatea', 60.000, 20.000, 2.20, 6, 'Euskal Upeltegiak & Edariak'),
-('Txakolin Botila', 'unitatea', 36.000, 12.000, 7.50, 6, 'Euskal Upeltegiak & Edariak'),
-('Ardo Beltza Crianza Botila', 'unitatea', 48.000, 15.000, 8.00, 6, 'Euskal Upeltegiak & Edariak'),
-('Ardo Beltza Erreserba Botila', 'unitatea', 24.000, 8.000, 14.00, 6, 'Euskal Upeltegiak & Edariak'),
-('Ardo Gorri Botila', 'unitatea', 30.000, 10.000, 6.50, 6, 'Euskal Upeltegiak & Edariak'),
-('Etxeko Ardoa Upela', 'l', 80.000, 25.000, 2.50, 6, 'Euskal Upeltegiak & Edariak'),
-('Basqueland Garagardo Botila', 'unitatea', 48.000, 15.000, 1.80, 7, 'Alzola eta Edari Banatzailea S.L.'),
-('Garagardo Upela', 'l', 100.000, 30.000, 1.90, 7, 'Alzola eta Edari Banatzailea S.L.'),
-('Garagardo 00 Botila', 'unitatea', 36.000, 12.000, 1.20, 7, 'Alzola eta Edari Banatzailea S.L.'),
-('Ur Botila 1L', 'unitatea', 100.000, 30.000, 0.70, 7, 'Alzola eta Edari Banatzailea S.L.'),
-('Ur Gasdun Botila', 'unitatea', 48.000, 15.000, 0.80, 7, 'Alzola eta Edari Banatzailea S.L.'),
-('Freskagarri Lata', 'unitatea', 80.000, 25.000, 0.90, 7, 'Alzola eta Edari Banatzailea S.L.'),
-('Sagar Zuku Botila', 'unitatea', 30.000, 10.000, 1.40, 7, 'Alzola eta Edari Banatzailea S.L.'),
-('Kafe Aleak', 'kg', 8.000, 2.500, 16.00, 8, 'Baque Kafeak eta Infusioak S.A.'),
-('Patxaran Botila', 'l', 10.000, 3.000, 12.00, 6, 'Euskal Upeltegiak & Edariak'),
-('San Pellegrino Ur Botila 75cl', 'unitatea', 40.000, 12.000, 1.30, 7, 'Alzola eta Edari Banatzailea S.L.'),
-('Alzola Ur Botila 50cl', 'unitatea', 90.000, 25.000, 0.45, 7, 'Alzola eta Edari Banatzailea S.L.'),
-('Sagardo Ekologiko Botila', 'unitatea', 42.000, 12.000, 3.10, 6, 'Euskal Upeltegiak & Edariak'),
-('Sagardo Aparduna Botila', 'unitatea', 24.000, 8.000, 5.20, 6, 'Euskal Upeltegiak & Edariak'),
-('Chianti Classico Botila', 'l', 24.000, 6.000, 14.00, 6, 'Euskal Upeltegiak & Edariak'),
-('Prosecco Valdobbiadene Botila', 'l', 18.000, 5.000, 11.50, 6, 'Euskal Upeltegiak & Edariak'),
-('Tonika Premium Botila', 'unitatea', 60.000, 20.000, 1.10, 7, 'Alzola eta Edari Banatzailea S.L.'),
-('Limoia eta Menta Freskoa', 'kg', 12.000, 3.000, 3.20, 3, 'Ordiziako Barazki Koop.'),
-('Mosto Gorria Botila', 'unitatea', 45.000, 15.000, 0.95, 7, 'Alzola eta Edari Banatzailea S.L.'),
-('Peroni Garagardo Botila', 'unitatea', 48.000, 15.000, 1.35, 7, 'Alzola eta Edari Banatzailea S.L.'),
-('Infusio Poltsak (Kamamila/Teak)', 'unitatea', 150.000, 40.000, 0.25, 8, 'Baque Kafeak eta Infusioak S.A.'),
-('Limoncello Botila', 'l', 8.000, 2.000, 14.50, 6, 'Euskal Upeltegiak & Edariak'),
-('Amaretto Botila', 'l', 6.000, 2.000, 16.00, 6, 'Euskal Upeltegiak & Edariak'),
-('Orujo Belar Botila', 'l', 8.000, 2.000, 11.00, 6, 'Euskal Upeltegiak & Edariak'),
-('Aperol Botila', 'l', 12.000, 3.000, 13.50, 6, 'Euskal Upeltegiak & Edariak'),
-('Ginebra Premium eta Vermut', 'l', 14.000, 4.000, 22.00, 6, 'Euskal Upeltegiak & Edariak'),
-('Ron Zuria eta Zaharra Botila', 'l', 12.000, 3.000, 16.00, 6, 'Euskal Upeltegiak & Edariak'),
-('Whisky eta Vodka Botila', 'l', 12.000, 3.000, 18.50, 6, 'Euskal Upeltegiak & Edariak');
+('Sagardo Botila', 'unitatea', 60.000, 20.000, 2.20, 6),
+('Txakolin Botila', 'unitatea', 36.000, 12.000, 7.50, 6),
+('Ardo Beltza Crianza Botila', 'unitatea', 48.000, 15.000, 8.00, 6),
+('Ardo Beltza Erreserba Botila', 'unitatea', 24.000, 8.000, 14.00, 6),
+('Ardo Gorri Botila', 'unitatea', 30.000, 10.000, 6.50, 6),
+('Etxeko Ardoa Upela', 'l', 80.000, 25.000, 2.50, 6),
+('Basqueland Garagardo Botila', 'unitatea', 48.000, 15.000, 1.80, 7),
+('Garagardo Upela', 'l', 100.000, 30.000, 1.90, 7),
+('Garagardo 00 Botila', 'unitatea', 36.000, 12.000, 1.20, 7),
+('Ur Botila 1L', 'unitatea', 100.000, 30.000, 0.70, 7),
+('Ur Gasdun Botila', 'unitatea', 48.000, 15.000, 0.80, 7),
+('Freskagarri Lata', 'unitatea', 80.000, 25.000, 0.90, 7),
+('Sagar Zuku Botila', 'unitatea', 30.000, 10.000, 1.40, 7),
+('Kafe Aleak', 'kg', 8.000, 2.500, 16.00, 8),
+('Patxaran Botila', 'l', 10.000, 3.000, 12.00, 6),
+('San Pellegrino Ur Botila 75cl', 'unitatea', 40.000, 12.000, 1.30, 7),
+('Alzola Ur Botila 50cl', 'unitatea', 90.000, 25.000, 0.45, 7),
+('Sagardo Ekologiko Botila', 'unitatea', 42.000, 12.000, 3.10, 6),
+('Sagardo Aparduna Botila', 'unitatea', 24.000, 8.000, 5.20, 6),
+('Chianti Classico Botila', 'l', 24.000, 6.000, 14.00, 6),
+('Prosecco Valdobbiadene Botila', 'l', 18.000, 5.000, 11.50, 6),
+('Tonika Premium Botila', 'unitatea', 60.000, 20.000, 1.10, 7),
+('Limoia eta Menta Freskoa', 'kg', 12.000, 3.000, 3.20, 3),
+('Mosto Gorria Botila', 'unitatea', 45.000, 15.000, 0.95, 7),
+('Peroni Garagardo Botila', 'unitatea', 48.000, 15.000, 1.35, 7),
+('Infusio Poltsak (Kamamila/Teak)', 'unitatea', 150.000, 40.000, 0.25, 8),
+('Limoncello Botila', 'l', 8.000, 2.000, 14.50, 6),
+('Amaretto Botila', 'l', 6.000, 2.000, 16.00, 6),
+('Orujo Belar Botila', 'l', 8.000, 2.000, 11.00, 6),
+('Aperol Botila', 'l', 12.000, 3.000, 13.50, 6),
+('Ginebra Premium eta Vermut', 'l', 14.000, 4.000, 22.00, 6),
+('Ron Zuria eta Zaharra Botila', 'l', 12.000, 3.000, 16.00, 6),
+('Whisky eta Vodka Botila', 'l', 12.000, 3.000, 18.50, 6);
 
 -- =====================================================================
 -- 2. PLATERAK ETA EDARIAK (64 AUKERA — 14 KATEGORIA ZEHATZ)
@@ -304,7 +304,7 @@ INSERT INTO mahaiak (zenbakia, edukiera, kokapena, egoera) VALUES
 (11, 6, 'VIP', 'Libre');
 
 -- =====================================================================
--- 5. LANGILEAK ETA GIZA BALIABIDEAK (HR — 15 LANGILE BCrypt HASH-EKIN)
+-- 5. LANGILEAK (15 LANGILE BCrypt HASH-EKIN — HR ODOO 17-N KUDEATUA)
 -- =====================================================================
 INSERT INTO langileak (erabiltzailea, pasahitza_hash, izena, abizena, nan_dni, emaila, telefonoa, rola, saila, kargua) VALUES
 ('anderu', '$2a$11$WjOP2N6biVYO1HrvAjYKyOmX5zpj5PZ2U16rjklM/tzSiUwNg6odG', 'Ander', 'Urien Telleria', '72548901A', 'ander.urien@goierrieskola.eus', '688112233', 'AdminIT', 'Sistemak_IT', 'IT Lead / Arkitekto Nagusia'),
@@ -323,35 +323,8 @@ INSERT INTO langileak (erabiltzailea, pasahitza_hash, izena, abizena, nan_dni, e
 ('joseba_r_zuz', '$2a$11$S7r5PkmmbwSvI2RySPVA1OKpEu/kmIxCdJhw9ZeXmCqY6tSSzhJYy', 'Joseba', 'Ramos', '72548914P', 'joseba.ramos@jatetxea.eus', '633112234', 'Kudeatzailea', 'Zuzendaritza', 'Zuzendaritza Kontseilukoa / Zuzendaria'),
 ('estebe_o_zuz', '$2a$11$maFEcb7ZQIzRSKjH0Rm.nu/2O7YLioEgLF0KPTyyXeqS47n6aJMjK', 'Estebe', 'Ormazabal', '72548915Q', 'estebe.ormazabal@jatetxea.eus', '633112235', 'Kudeatzailea', 'Zuzendaritza', 'Zuzendaritza Kontseilukoa / Zuzendaria');
 
-INSERT INTO langile_kontratuak (langilea_id, kontratu_zenbakia, kontratu_mota, lanaldia, hasiera_data, hileroko_soldata_brutoa, kategoria_profesionala) VALUES
-(1, 'KONT-2026-IT01', 'Mugagabea', 'Osoa_40h', '2026-09-01', 2850.00, 'Ingeniari Informatikoa'),
-(2, 'KONT-2026-IT02', 'Mugagabea', 'Osoa_40h', '2026-09-01', 2700.00, 'Sare Administratzailea'),
-(3, 'KONT-2026-IT03', 'Mugagabea', 'Osoa_40h', '2026-09-01', 2700.00, 'Sistema Teknikaria'),
-(4, 'KONT-2026-IT04', 'Mugagabea', 'Osoa_40h', '2026-09-01', 2750.00, 'Zibersegurtasun Espezialista'),
-(5, 'KONT-2026-SUK01', 'Mugagabea', 'Osoa_40h', '2025-01-15', 2500.00, 'Sukaldari Nagusia'),
-(6, 'KONT-2026-SUK02', 'Mugagabea', 'Osoa_40h', '2025-03-01', 1950.00, 'Sukaldaria'),
-(7, 'KONT-2026-JAN01', 'Mugagabea', 'Osoa_40h', '2025-01-15', 2100.00, 'Zerbitzari Burua'),
-(8, 'KONT-2026-JAN02', 'Denboraldikoa', 'Partziala_30h', '2026-06-01', 1400.00, 'Zerbitzaria'),
-(9, 'KONT-2026-JAN03', 'Denboraldikoa', 'Partziala_20h', '2026-06-01', 950.00, 'Zerbitzaria'),
-(10, 'KONT-2026-BAR01', 'Mugagabea', 'Osoa_40h', '2025-02-01', 1850.00, 'Barman Nagusia'),
-(11, 'KONT-2026-BAR02', 'Mugagabea', 'Osoa_40h', '2025-05-10', 1600.00, 'Barrako Laguntzailea'),
-(12, 'KONT-2026-BIL01', 'Mugagabea', 'Osoa_40h', '2025-01-15', 1800.00, 'Biltegizaina'),
-(13, 'KONT-2026-ZUZ01', 'Mugagabea', 'Osoa_40h', '2024-10-01', 3200.00, 'Zuzendari Kudeatzailea'),
-(14, 'KONT-2026-ZUZ02', 'Mugagabea', 'Osoa_40h', '2024-10-01', 3200.00, 'Zuzendari Kudeatzailea'),
-(15, 'KONT-2026-ZUZ03', 'Mugagabea', 'Osoa_40h', '2024-10-01', 3200.00, 'Zuzendari Kudeatzailea');
-
-INSERT INTO langile_fitxaketak (langilea_id, sarrera_data, irteera_data, lan_orduak, metodoa, egoera) VALUES
-(1, '2026-11-14 08:30:00', '2026-11-14 16:30:00', 8.00, 'Aplikazioa', 'Zuzena'),
-(5, '2026-11-14 09:00:00', '2026-11-14 17:00:00', 8.00, 'RFID', 'Zuzena'),
-(7, '2026-11-14 11:30:00', '2026-11-14 16:30:00', 5.00, 'PIN', 'Zuzena'),
-(10, '2026-11-14 10:00:00', '2026-11-14 18:00:00', 8.00, 'QR', 'Zuzena');
-
-INSERT INTO langile_bajak (langilea_id, mota, hasiera_data, amaiera_data, egun_kopurua, egoera, oharrak) VALUES
-(8, 'Oporrak', '2026-11-10', '2026-11-15', 5, 'Onartua', 'Urteko opor egunetatik hartutakoak'),
-(6, 'Gaixotasun_Arrunta', '2026-11-02', '2026-11-05', 3, 'Bukatua', 'Gripe arrunta, mediku agiria aurkeztua');
-
 -- =====================================================================
--- 6. BEZEROAK, IRITZIAK ETA FAKTURAK
+-- 6. BEZEROAK, FAKTURAK ETA IRITZIAK (TIKET BIDEZ EGIAZTATUAK)
 -- =====================================================================
 INSERT INTO bezeroak (izena, abizena, nif, helbidea, telefonoa, emaila) VALUES
 ('Ane', 'Iparragirre', NULL, NULL, '600112233', 'ane@adibidea.eus'),
@@ -359,21 +332,21 @@ INSERT INTO bezeroak (izena, abizena, nif, helbidea, telefonoa, emaila) VALUES
 ('CAF S.A. Enpresa', '-', 'B75123987', 'J.M. Iturrioz 26, Beasain', '943880100', 'faktura@caf.net'),
 ('Goierri Valley Elkartea', '-', 'A20112233', 'Arranbide 2, Ordizia', '943160040', 'admin@goierrivalley.eus');
 
-INSERT INTO iritziak (bezeroa_id, balorazioa, testua) VALUES
-(1, 5, 'Txuleta zoragarria eta zerbitzu bikaina! Seguru itzuliko garela.'),
-(2, 4, 'Babarrun goxoak eta giro atsegina, baina postreetan aukera zabalagoa eskertuko litzateke.');
-
 INSERT INTO fakturak
-(hornitzailea_id, bezeroa_id, faktura_zenbakia, tiket_zenbakia, mota, azpimota, igorlea, hartzailea, kontzeptua, hornitzaile_cif, oinarri_zergagarria, bez_ehunekoa, bez_zenbatekoa, guztira, ordainketa_metodoa, egoera, data)
+(hornitzailea_id, bezeroa_id, faktura_zenbakia, tiket_zenbakia, mota, azpimota, igorlea, hartzailea, kontzeptua, oinarri_zergagarria, bez_ehunekoa, bez_zenbatekoa, guztira, ordainketa_metodoa, egoera, data)
 VALUES
-(NULL, NULL, 'F2026-S001', 'TK-20261117-0001', 'Salmenta', 'Sinplifikatua', '1T Jatetxea S.L.', 'Bezero Arrunta', 'Jatetxe zerbitzua - Mahaia 1', NULL, 74.55, 10.00, 7.45, 82.00, 'Txartela', 'Ordaindua', '2026-11-17 14:30:00'),
-(NULL, NULL, 'F2026-S002', 'TK-20261117-0002', 'Salmenta', 'Sinplifikatua', '1T Jatetxea S.L.', 'Bezero Arrunta', 'Jatetxe zerbitzua - Mahaia 3', NULL, 122.73, 10.00, 12.27, 135.00, 'Txartela', 'Ordaindua', '2026-11-17 15:15:00'),
-(NULL, 3,    'F2026-S003', 'TK-20261118-0003', 'Salmenta', 'Osoa',          '1T Jatetxea S.L.', 'CAF S.A. Enpresa', 'Enpresa bazkaria (12 mahaikide)', NULL, 436.36, 10.00, 43.64, 480.00, 'Transferentzia', 'Ordaindua', '2026-11-18 15:45:00'),
-(NULL, NULL, 'F2026-S004', 'TK-20261119-0004', 'Salmenta', 'Sinplifikatua', '1T Jatetxea S.L.', 'Bezero Arrunta', 'Barra eta menu kontsumoa', NULL, 45.45, 10.00, 4.55, 50.00, 'Eskudirua', 'Ordaindua', '2026-11-19 13:50:00'),
-(NULL, NULL, 'F2026-S005', 'TK-20261119-0005', 'Salmenta', 'Sinplifikatua', '1T Jatetxea S.L.', 'Bezero Arrunta', 'Jatetxe zerbitzua - Mahaia 2', NULL, 89.09, 10.00, 8.91, 98.00, 'Bizum', 'Ordaindua', '2026-11-19 22:10:00'),
-(NULL, 4,    'F2026-S006', 'TK-20261119-0006', 'Salmenta', 'Osoa',          '1T Jatetxea S.L.', 'Goierri Valley Elkartea', 'Batzordearen afaria (8 lagun)', NULL, 290.91, 10.00, 29.09, 320.00, 'Txartela', 'Ordaindua', '2026-11-19 22:45:00'),
-(1,    NULL, 'F2026-G001', NULL,               'Erosketa', 'Osoa',          'Goierri Okela S.L.', '1T Jatetxea S.L.', 'Txuleta eta haragi freskoen hornidura', 'B20123456', 450.00, 10.00, 45.00, 495.00, 'Transferentzia', 'Ordaindua', '2026-11-15 08:30:00'),
-(2,    NULL, 'F2026-G002', NULL,               'Erosketa', 'Osoa',          'Kantauri Arrainak S.A.', '1T Jatetxea S.L.', 'Legatz eta itsaski horniketa', 'A20987654', 320.00, 10.00, 32.00, 352.00, 'Transferentzia', 'Ordaindua', '2026-11-16 09:15:00'),
-(3,    NULL, 'F2026-G003', NULL,               'Erosketa', 'Osoa',          'Ordiziako Barazki Koop.', '1T Jatetxea S.L.', 'Garaiko barazkiak, patatak eta entsaladak', 'F20345678', 180.00, 10.00, 18.00, 198.00, 'Eskudirua', 'Ordaindua', '2026-11-17 07:45:00'),
-(6,    NULL, 'F2026-G004', NULL,               'Erosketa', 'Osoa',          'Euskal Upeltegiak & Edariak', '1T Jatetxea S.L.', 'Ardoak, sagardoa eta likoreak', 'B20778899', 520.00, 21.00, 109.20, 629.20, 'Transferentzia', 'Ordaindua', '2026-11-18 11:00:00'),
-(NULL, NULL, 'F2026-G005', NULL,               'Erosketa', 'Osoa',          'Iberdrola Energia', '1T Jatetxea S.L.', 'Jatetxeko argindarra eta gas hornidura (Urria)', 'A48010615', 680.00, 21.00, 142.80, 822.80, 'Helbideratua', 'Ordaindua', '2026-11-10 12:00:00');
+(NULL, NULL, 'F2026-S001', 'TK-20261117-0001', 'Salmenta', 'Sinplifikatua', '1T Jatetxea S.L.', 'Bezero Arrunta', 'Jatetxe zerbitzua - Mahaia 1', 74.55, 10.00, 7.45, 82.00, 'Txartela', 'Ordaindua', '2026-11-17 14:30:00'),
+(NULL, NULL, 'F2026-S002', 'TK-20261117-0002', 'Salmenta', 'Sinplifikatua', '1T Jatetxea S.L.', 'Bezero Arrunta', 'Jatetxe zerbitzua - Mahaia 3', 122.73, 10.00, 12.27, 135.00, 'Txartela', 'Ordaindua', '2026-11-17 15:15:00'),
+(NULL, 3,    'F2026-S003', 'TK-20261118-0003', 'Salmenta', 'Osoa',          '1T Jatetxea S.L.', 'CAF S.A. Enpresa', 'Enpresa bazkaria (12 mahaikide)', 436.36, 10.00, 43.64, 480.00, 'Transferentzia', 'Ordaindua', '2026-11-18 15:45:00'),
+(NULL, NULL, 'F2026-S004', 'TK-20261119-0004', 'Salmenta', 'Sinplifikatua', '1T Jatetxea S.L.', 'Bezero Arrunta', 'Barra eta menu kontsumoa', 45.45, 10.00, 4.55, 50.00, 'Eskudirua', 'Ordaindua', '2026-11-19 13:50:00'),
+(NULL, NULL, 'F2026-S005', 'TK-20261119-0005', 'Salmenta', 'Sinplifikatua', '1T Jatetxea S.L.', 'Bezero Arrunta', 'Jatetxe zerbitzua - Mahaia 2', 89.09, 10.00, 8.91, 98.00, 'Bizum', 'Ordaindua', '2026-11-19 22:10:00'),
+(NULL, 4,    'F2026-S006', 'TK-20261119-0006', 'Salmenta', 'Osoa',          '1T Jatetxea S.L.', 'Goierri Valley Elkartea', 'Batzordearen afaria (8 lagun)', 290.91, 10.00, 29.09, 320.00, 'Txartela', 'Ordaindua', '2026-11-19 22:45:00'),
+(1,    NULL, 'F2026-G001', NULL,               'Erosketa', 'Osoa',          'Goierri Okela S.L.', '1T Jatetxea S.L.', 'Txuleta eta haragi freskoen hornidura', 450.00, 10.00, 45.00, 495.00, 'Transferentzia', 'Ordaindua', '2026-11-15 08:30:00'),
+(2,    NULL, 'F2026-G002', NULL,               'Erosketa', 'Osoa',          'Kantauri Arrainak S.A.', '1T Jatetxea S.L.', 'Legatz eta itsaski horniketa', 320.00, 10.00, 32.00, 352.00, 'Transferentzia', 'Ordaindua', '2026-11-16 09:15:00'),
+(3,    NULL, 'F2026-G003', NULL,               'Erosketa', 'Osoa',          'Ordiziako Barazki Koop.', '1T Jatetxea S.L.', 'Garaiko barazkiak, patatak eta entsaladak', 180.00, 10.00, 18.00, 198.00, 'Eskudirua', 'Ordaindua', '2026-11-17 07:45:00'),
+(6,    NULL, 'F2026-G004', NULL,               'Erosketa', 'Osoa',          'Euskal Upeltegiak & Edariak', '1T Jatetxea S.L.', 'Ardoak, sagardoa eta likoreak', 520.00, 21.00, 109.20, 629.20, 'Transferentzia', 'Ordaindua', '2026-11-18 11:00:00'),
+(9,    NULL, 'F2026-G005', NULL,               'Erosketa', 'Osoa',          'Iberdrola Energia', '1T Jatetxea S.L.', 'Jatetxeko argindarra eta gas hornidura (Urria)', 680.00, 21.00, 142.80, 822.80, 'Helbideratua', 'Ordaindua', '2026-11-10 12:00:00');
+
+INSERT INTO iritziak (bezeroa_id, tiket_zenbakia, balorazioa, testua) VALUES
+(1, 'TK-20261117-0001', 5, 'Txuleta zoragarria eta zerbitzu bikaina! Seguru itzuliko garela.'),
+(2, 'TK-20261117-0002', 4, 'Babarrun goxoak eta giro atsegina, baina postreetan aukera zabalagoa eskertuko litzateke.');
