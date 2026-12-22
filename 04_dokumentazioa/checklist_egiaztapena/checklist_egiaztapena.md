@@ -6,7 +6,27 @@
 
 ## 0. Hasierako prestaketa
 - [x] **0.1.** Hiru makina birtual izango dituzu: `Erronka-Ubuntu`, `Erronka-WinServer2025`, `Erronka-OPNsense` — **✅ OK**
-- [x] **0.2.** Bakoitzaren txartelen konfigurazioa (`OPNsense`: NAT + `intlan` + `intdmz`; `WinServer2025`: `intlan` bakarra aktibo; `Ubuntu`: `intdmz` bakarra aktibo) — **✅ OK**
+- [x] **0.2.** Bakoitzaren txartelen konfigurazioa (`OPNsense`: NAT + `intlan` + `intdmz`; `WinServer2025`: `intlan` bakarra aktibo, NAT kablea deskonektatuta; `Ubuntu`: `intdmz` bakarra aktibo, NAT kablea deskonektatuta) — **✅ OK**
+
+**Erronka-OPNsense (3 txartel aktibo: NAT + `intlan` + `intdmz`):**
+
+![0.2a — OPNsense Adaptador 1 (NAT aktibo)](argazkiak/0.2a_opnsense_nic1_nat.png)
+
+![0.2b — OPNsense Adaptador 2 (Red interna: intlan)](argazkiak/0.2b_opnsense_nic2_intlan.png)
+
+![0.2c — OPNsense Adaptador 3 (Red interna: intdmz)](argazkiak/0.2c_opnsense_nic3_intdmz.png)
+
+**Erronka-Ubuntu (`intdmz` bakarra aktibo; NAT `Virtual Cable Connected` desmarkatuta):**
+
+![0.2d — Ubuntu Adaptador 1 (NAT deskonektatuta)](argazkiak/0.2d_ubuntu_nic1_nat_off.png)
+
+![0.2e — Ubuntu Adaptador 2 (Red interna: intdmz aktibo)](argazkiak/0.2e_ubuntu_nic2_intdmz.png)
+
+**Erronka-WinServer2025 (`intlan` bakarra aktibo; NAT `Virtual Cable Connected` desmarkatuta):**
+
+![0.2f — WinServer2025 Adaptador 1 (NAT deskonektatuta)](argazkiak/0.2f_winserver_nic1_nat_off.png)
+
+![0.2g — WinServer2025 Adaptador 2 (Red interna: intlan aktibo)](argazkiak/0.2g_winserver_nic2_intlan.png)
 - [x] **0.3.** Hiru ekipoak martxan jarri — **✅ OK**
 
 ---
