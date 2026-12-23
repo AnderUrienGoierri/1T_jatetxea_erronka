@@ -108,6 +108,36 @@ public class PlateraDto
     public int StockAhalmena { get; set; } = 999;
 }
 
+public class PlaterOsagaiaInfoDto
+{
+    [JsonPropertyName("lehengaiaId")]
+    public int LehengaiaId { get; set; }
+
+    [JsonPropertyName("lehengaiaIzena")]
+    public string LehengaiaIzena { get; set; } = string.Empty;
+
+    [JsonPropertyName("kantitatea")]
+    public decimal Kantitatea { get; set; }
+
+    [JsonPropertyName("unitatea")]
+    public string Unitatea { get; set; } = string.Empty;
+}
+
+public class PlaterEskandalloaInfoDto
+{
+    [JsonPropertyName("plateraId")]
+    public int PlateraId { get; set; }
+
+    [JsonPropertyName("platerIzena")]
+    public string PlaterIzena { get; set; } = string.Empty;
+
+    [JsonPropertyName("prezioa")]
+    public decimal Prezioa { get; set; }
+
+    [JsonPropertyName("osagaiak")]
+    public List<PlaterOsagaiaInfoDto> Osagaiak { get; set; } = new();
+}
+
 public class ErabilgarritasunaDto
 {
     [JsonPropertyName("plateraId")]

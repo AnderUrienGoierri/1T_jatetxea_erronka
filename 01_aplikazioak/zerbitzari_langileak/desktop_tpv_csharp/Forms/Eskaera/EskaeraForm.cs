@@ -558,7 +558,27 @@ public partial class EskaeraForm : BaseTpvForm
 
         card.MouseEnter += (_, _) => { isHovered = true; card.Invalidate(); };
         card.MouseLeave += (_, _) => { isHovered = false; card.Invalidate(); };
-        card.Click += (_, _) => GehituKarritora(platera);
+        card.MouseClick += (_, me) =>
+        {
+            int btnSz = S(28);
+            var infoRect = new Rectangle(S(8), S(8), btnSz, btnSz);
+            if (infoRect.Contains(me.Location))
+            {
+                _ = ErakutsiPlaterInfoModalaAsync(platera);
+                return;
+            }
+            bool hasAlergenoak = !string.IsNullOrWhiteSpace(platera.Alergenoak);
+            if (hasAlergenoak)
+            {
+                var alergRect = new Rectangle(S(8) + btnSz + S(5), S(8), btnSz, btnSz);
+                if (alergRect.Contains(me.Location))
+                {
+                    _ = ErakutsiPlaterInfoModalaAsync(platera);
+                    return;
+                }
+            }
+            GehituKarritora(platera);
+        };
 
         card.Paint += (_, e) =>
         {
@@ -590,14 +610,50 @@ public partial class EskaeraForm : BaseTpvForm
                     TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
             }
 
-            // 2. Beheko kolore-banda (izena + prezioa kontraste altuarekin)
+            // 2. Beheko kolore-banda (izena + prezioa + stocka kontraste altuarekin)
             var bandRect = new RectangleF(1f, imgH, w - 2f, h - imgH);
             using (var bandBrush = new SolidBrush(isHovered ? ControlPaint.Light(bandBg, 0.08f) : bandBg))
             {
                 g.FillRectangle(bandBrush, bandRect);
             }
 
-            // 3. Goiko eskuineko "+" pilula azkarra (bektore-lerroekin matematikoki zentratuta)
+            // 3. Goiko ezkerreko "⋯" (3 puntu) botoia eta alergeno ikonotxoa
+            int topBtnSz = S(28);
+            var infoBtnRect = new Rectangle(S(8), S(8), topBtnSz, topBtnSz);
+            using (var infoBg = new SolidBrush(Color.FromArgb(228, Theme.MarbleWhite)))
+            {
+                g.FillEllipse(infoBg, infoBtnRect);
+            }
+            using (var infoPen = new Pen(Theme.WarmTaupe, 1f))
+            {
+                g.DrawEllipse(infoPen, infoBtnRect);
+            }
+            using (var dotBrush = new SolidBrush(Theme.EspressoInk))
+            {
+                int dotR = Math.Max(2, S(2));
+                int dcy = infoBtnRect.Y + infoBtnRect.Height / 2;
+                int dcx = infoBtnRect.X + infoBtnRect.Width / 2;
+                int gap = S(6);
+                g.FillEllipse(dotBrush, dcx - gap - dotR, dcy - dotR, dotR * 2, dotR * 2);
+                g.FillEllipse(dotBrush, dcx - dotR, dcy - dotR, dotR * 2, dotR * 2);
+                g.FillEllipse(dotBrush, dcx + gap - dotR, dcy - dotR, dotR * 2, dotR * 2);
+            }
+
+            if (!string.IsNullOrWhiteSpace(platera.Alergenoak))
+            {
+                var alergRect = new Rectangle(S(8) + topBtnSz + S(5), S(8), topBtnSz, topBtnSz);
+                using (var alergBg = new SolidBrush(Color.FromArgb(235, 217, 119, 6)))
+                {
+                    g.FillEllipse(alergBg, alergRect);
+                }
+                using (var alergFont = Theme.BodyFont(this, 10.5f, bold: true))
+                {
+                    TextRenderer.DrawText(g, "⚠", alergFont, alergRect, Color.White,
+                        TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
+                }
+            }
+
+            // 3b. Goiko eskuineko "+" pilula azkarra (bektore-lerroekin matematikoki zentratuta)
             int plusSz = S(28);
             var plusRect = new Rectangle(w - plusSz - S(8), S(8), plusSz, plusSz);
             using (var plusBg = new SolidBrush(Color.FromArgb(isHovered ? 245 : 220, Theme.MarbleWhite)))
@@ -615,7 +671,7 @@ public partial class EskaeraForm : BaseTpvForm
                 g.DrawLine(plusPen, cx, cy - arm, cx, cy + arm);
             }
 
-            // 4. Produktuaren izena eta prezioa beheko bandan
+            // 4. Produktuaren izena, prezioa eta uneko stock-a beheko bandan
             int padX = S(10);
             var nameRect = new Rectangle(padX, imgH + S(6), w - padX * 2, S(38));
             using (var nameFont = Theme.BodyFont(this, 9.2f, bold: true))
@@ -624,11 +680,34 @@ public partial class EskaeraForm : BaseTpvForm
                     TextFormatFlags.Left | TextFormatFlags.Top | TextFormatFlags.WordBreak | TextFormatFlags.EndEllipsis);
             }
 
-            var priceRect = new Rectangle(padX, h - S(28), w - padX * 2, S(24));
+            var priceRect = new Rectangle(padX, h - S(28), (w - padX * 2) / 2, S(24));
             using (var priceFont = Theme.MonoFont(this, 10.5f, bold: true))
             {
                 TextRenderer.DrawText(g, $"{platera.Prezioa:F2} €", priceFont, priceRect, Theme.GoldTint,
                     TextFormatFlags.Left | TextFormatFlags.VerticalCenter);
+            }
+
+            string stockText = platera.StockAhalmena <= 0
+                ? "AGORTUTA"
+                : platera.StockAhalmena >= 999
+                    ? "Stock: -"
+                    : $"Stock: {platera.StockAhalmena}";
+            Color stockBg = platera.StockAhalmena <= 0
+                ? Color.FromArgb(220, 185, 28, 28)
+                : platera.StockAhalmena <= 5
+                    ? Color.FromArgb(220, 180, 83, 9)
+                    : Color.FromArgb(145, 0, 0, 0);
+            int stW = Math.Max(S(68), (w - padX * 2) / 2);
+            var stockRect = new Rectangle(w - padX - stW, h - S(26), stW, S(20));
+            using (var stockPath = Theme.CreateRoundedRectPath(stockRect, S(6)))
+            using (var stBrush = new SolidBrush(stockBg))
+            {
+                g.FillPath(stBrush, stockPath);
+            }
+            using (var stFont = Theme.BodyFont(this, 7.6f, bold: true))
+            {
+                TextRenderer.DrawText(g, stockText, stFont, stockRect, Color.White,
+                    TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
             }
 
             g.Clip = prevClip;
@@ -639,6 +718,132 @@ public partial class EskaeraForm : BaseTpvForm
         };
 
         return card;
+    }
+
+    private async Task ErakutsiPlaterInfoModalaAsync(PlateraDto platera)
+    {
+        var eskandalloa = await _api.GetPlaterEskandalloaAsync(platera.Id);
+
+        using var dlg = new Form
+        {
+            Text = $"{platera.Izena} — Xehetasunak",
+            Size = new Size(Theme.S(this, 490), Theme.S(this, 520)),
+            StartPosition = FormStartPosition.CenterParent,
+            FormBorderStyle = FormBorderStyle.FixedDialog,
+            MaximizeBox = false,
+            MinimizeBox = false,
+            BackColor = Theme.MarbleWhite
+        };
+
+        var root = new TableLayoutPanel
+        {
+            Dock = DockStyle.Fill,
+            Padding = new Padding(Theme.S(this, 18)),
+            ColumnCount = 1,
+            RowCount = 5
+        };
+        root.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f));
+        root.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        root.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        root.RowStyles.Add(new RowStyle(SizeType.Percent, 100f));
+        root.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        root.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+
+        var lblTitle = new Label
+        {
+            Text = platera.Izena,
+            Font = Theme.DisplayFont(this, 14f),
+            ForeColor = Theme.ChiantiPrimary,
+            AutoSize = true,
+            Margin = new Padding(0, 0, 0, 4)
+        };
+        string stockInfo = platera.StockAhalmena >= 999 ? "Eskuragarri" : $"{platera.StockAhalmena} ale";
+        var lblMeta = new Label
+        {
+            Text = $"{platera.Kategoria} · {platera.Prezioa:F2} € · Stock: {stockInfo} · ~{platera.PrestatzeDenboraMin} min",
+            Font = Theme.BodyFont(this, 9.5f, bold: false),
+            ForeColor = Theme.WarmSlate,
+            AutoSize = true,
+            Margin = new Padding(0, 0, 0, 12)
+        };
+        var pnlHead = new FlowLayoutPanel { FlowDirection = FlowDirection.TopDown, AutoSize = true, WrapContents = false, Dock = DockStyle.Fill };
+        pnlHead.Controls.Add(lblTitle);
+        pnlHead.Controls.Add(lblMeta);
+        root.Controls.Add(pnlHead, 0, 0);
+
+        bool hasAlerg = !string.IsNullOrWhiteSpace(platera.Alergenoak);
+        var pnlAlerg = new Panel
+        {
+            Dock = DockStyle.Fill,
+            AutoSize = true,
+            BackColor = hasAlerg ? Color.FromArgb(254, 243, 199) : Color.FromArgb(220, 252, 231),
+            Padding = new Padding(12, 10, 12, 10),
+            Margin = new Padding(0, 0, 0, 12)
+        };
+        var lblAlerg = new Label
+        {
+            Text = hasAlerg
+                ? $"⚠ ALERGENOAK: {platera.Alergenoak}"
+                : "✓ Alergenorik ez da adierazi.",
+            Font = Theme.BodyFont(this, 9.5f, bold: true),
+            ForeColor = hasAlerg ? Color.FromArgb(146, 64, 14) : Color.FromArgb(22, 101, 52),
+            AutoSize = true,
+            MaximumSize = new Size(Theme.S(this, 420), 0)
+        };
+        pnlAlerg.Controls.Add(lblAlerg);
+        root.Controls.Add(pnlAlerg, 0, 1);
+
+        var rtb = new RichTextBox
+        {
+            Dock = DockStyle.Fill,
+            ReadOnly = true,
+            BorderStyle = BorderStyle.FixedSingle,
+            BackColor = Theme.WarmLinen,
+            Font = Theme.BodyFont(this, 9.8f),
+            Margin = new Padding(0, 0, 0, 12)
+        };
+
+        var sb = new System.Text.StringBuilder();
+        sb.AppendLine("OSAGAIAK:");
+        if (eskandalloa?.Osagaiak != null && eskandalloa.Osagaiak.Count > 0)
+        {
+            foreach (var os in eskandalloa.Osagaiak)
+            {
+                sb.AppendLine($"  • {os.LehengaiaIzena} ({os.Kantitatea:0.##} {os.Unitatea})");
+            }
+        }
+        else
+        {
+            sb.AppendLine("  Ez dago osagairik erregistratuta datu-basean.");
+        }
+
+        sb.AppendLine();
+        sb.AppendLine("PRESTATZEKO MODUA / DESKRIBAPENA:");
+        sb.AppendLine(string.IsNullOrWhiteSpace(platera.Deskribapena)
+            ? "  Ez dago deskribapen zehatzik."
+            : $"  {platera.Deskribapena}");
+
+        rtb.Text = sb.ToString();
+        root.Controls.Add(rtb, 0, 2);
+
+        var btnItxi = new Button
+        {
+            Text = "Itxi",
+            DialogResult = DialogResult.OK,
+            Height = Theme.S(this, 38),
+            Dock = DockStyle.Fill,
+            BackColor = Theme.ChiantiPrimary,
+            ForeColor = Color.White,
+            FlatStyle = FlatStyle.Flat,
+            Font = Theme.BodyFont(this, 10f, bold: true),
+            Cursor = Cursors.Hand
+        };
+        btnItxi.FlatAppearance.BorderSize = 0;
+        root.Controls.Add(btnItxi, 0, 4);
+
+        dlg.Controls.Add(root);
+        dlg.AcceptButton = btnItxi;
+        dlg.ShowDialog(this);
     }
 
     private static (string Code, Color BandBg) LortuPlaterTxartelKolorea(PlateraDto p)

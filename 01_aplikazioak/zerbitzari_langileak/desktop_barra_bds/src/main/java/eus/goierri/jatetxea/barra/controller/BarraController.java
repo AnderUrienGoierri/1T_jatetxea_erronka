@@ -64,8 +64,9 @@ public class BarraController extends BaseEskaeraController {
                         setText(null);
                         setStyle("");
                     } else {
-                        setText(egoera);
                         String e = egoera.trim().toLowerCase();
+                        String erakutsi = e.equals("sukaldean") ? "Barran" : egoera;
+                        setText(erakutsi);
                         if (e.contains("zerbitzat") || e.contains("prest") || e.contains("egin")) {
                             setStyle("-fx-text-fill: #15803d; -fx-font-weight: bold;");
                         } else {

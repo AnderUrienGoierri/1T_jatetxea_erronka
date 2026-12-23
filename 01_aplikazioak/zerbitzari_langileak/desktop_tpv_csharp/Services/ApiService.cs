@@ -416,6 +416,23 @@ public class ApiService : IApiService
     }
 
     /// <summary>
+    /// Plater baten osagaiak (eskandalloa) lortzen ditu API-tik.
+    /// </summary>
+    public async Task<PlaterEskandalloaInfoDto?> GetPlaterEskandalloaAsync(int plateraId)
+    {
+        try
+        {
+            var response = await _http.GetFromJsonAsync<ApiResponse<PlaterEskandalloaInfoDto>>($"platerak/{plateraId}/eskandalloa", JsonOptions);
+            return response?.Data;
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"GetPlaterEskandalloaAsync errorea: {ex.Message}");
+            return null;
+        }
+    }
+
+    /// <summary>
     /// Mahai batean irekita dauden eskaera / kontu guztiak lortzen ditu (lerro guztiekin).
     /// </summary>
     public async Task<List<EskaeraDto>> GetMahaiarenEskaeraGuztiakAsync(int mahaiaId)

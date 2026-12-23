@@ -19,6 +19,7 @@ public interface IApiService
     Task<(bool Arrakasta, string Mezua)> EzabatuEskaeraAsync(int eskaeraId);
     Task<List<PlateraDto>> GetPlaterakAsync(string? kategoria = null);
     Task<Dictionary<int, int>> GetPlaterenStockAhalmenaAsync();
+    Task<PlaterEskandalloaInfoDto?> GetPlaterEskandalloaAsync(int plateraId);
     Task<List<EskaeraDto>> GetMahaiarenEskaeraGuztiakAsync(int mahaiaId);
     Task<EskaeraDto?> GetMahaiarenEskaeraAktiboaAsync(int mahaiaId);
     Task<(bool Arrakasta, string Mezua)> BidaliSukalderaAsync(int eskaeraId);
