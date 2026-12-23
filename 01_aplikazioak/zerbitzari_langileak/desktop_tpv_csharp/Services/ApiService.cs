@@ -33,7 +33,7 @@ public class ApiService : IApiService
         var http = new HttpClient
         {
             BaseAddress = new Uri(baseUrl + "/"),
-            Timeout = TimeSpan.FromSeconds(2.5)
+            Timeout = TimeSpan.FromSeconds(10)
         };
         http.DefaultRequestHeaders.Add("X-App-Id", "csharp_tpv");
         http.DefaultRequestHeaders.Add("X-App-Name", "C# TPV Areto & Kutxazaina");
@@ -116,7 +116,7 @@ public class ApiService : IApiService
         var failures = new List<string>();
         foreach (var candidate in candidates)
         {
-            var attempts = candidate.StartsWith("http://localhost:", StringComparison.OrdinalIgnoreCase) ? 2 : 1;
+            var attempts = 2;
             for (var attempt = 0; attempt < attempts; attempt++)
             {
                 try
@@ -125,7 +125,7 @@ public class ApiService : IApiService
                     using var client = new HttpClient
                     {
                         BaseAddress = new Uri(candidateUri.GetLeftPart(UriPartial.Authority) + "/"),
-                        Timeout = TimeSpan.FromSeconds(2.5)
+                        Timeout = TimeSpan.FromSeconds(10)
                     };
 
                     using var res = await client.GetAsync("health");

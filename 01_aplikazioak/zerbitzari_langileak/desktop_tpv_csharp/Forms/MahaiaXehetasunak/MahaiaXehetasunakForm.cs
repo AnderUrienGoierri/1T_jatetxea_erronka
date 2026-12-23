@@ -767,15 +767,17 @@ public partial class MahaiaXehetasunakForm : BaseTpvForm
             };
             card.Controls.Add(lblPrezioa);
 
-            // Botoia: Sukaldera banaka bidali (▶ Sukaldera)
+            // Botoia: Sukaldera (janaria) edo Barrara (edaria) banaka bidali
+            bool isEdaria = IsEdaria(lerro.Kategoria);
+            string bidaliText = isEdaria ? "▶ Barrara" : "▶ Sukaldera";
             var btnBidaliBanaka = new Button
             {
                 Location = new Point(cardWidth - 250, 16),
                 Size = new Size(130, 40),
-                BackColor = Color.FromArgb(22, 101, 52), // Berde iluna
+                BackColor = isEdaria ? Color.FromArgb(14, 116, 144) : Color.FromArgb(22, 101, 52), // Urdin-berdea edarietarako, berde iluna janarietarako
                 ForeColor = Color.White,
                 Font = new Font("Segoe UI", 9.5F, FontStyle.Bold),
-                Text = "▶ Sukaldera",
+                Text = bidaliText,
                 FlatStyle = FlatStyle.Flat,
                 Cursor = Cursors.Hand,
                 Anchor = AnchorStyles.Top | AnchorStyles.Right,
@@ -799,9 +801,9 @@ public partial class MahaiaXehetasunakForm : BaseTpvForm
                     }
                     else
                     {
-                        MessageBox.Show("Ezin izan da platera sukaldera bidali.", "Errorea", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                        MessageBox.Show(isEdaria ? "Ezin izan da edaria barrara bidali." : "Ezin izan da platera sukaldera bidali.", "Errorea", MessageBoxButtons.OK, MessageBoxIcon.Error);
                         btnBidaliBanaka.Enabled = true;
-                        btnBidaliBanaka.Text = "▶ Sukaldera";
+                        btnBidaliBanaka.Text = bidaliText;
                     }
                 }
                 finally
