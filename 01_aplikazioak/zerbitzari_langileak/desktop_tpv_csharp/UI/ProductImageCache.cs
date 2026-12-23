@@ -19,6 +19,74 @@ public static class ProductImageCache
     private static readonly string[] Extensions = { ".jpg", ".jpeg", ".png", ".webp" };
     private static readonly HttpClient MediaClient = new() { Timeout = TimeSpan.FromSeconds(5) };
 
+    private static readonly Dictionary<string, string> ExactNameImageMap = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["idiazabal_gazta_dastaketa"] = "platera_1",
+        ["iberiar_urdaiazpiko_ezkur_jana"] = "platera_2",
+        ["txangurro_kroketa_etxekoak_8_un"] = "platera_3",
+        ["gildak_eta_antxoak_olio_epelekin"] = "platera_4",
+        ["tolosako_babarrunak"] = "platera_5",
+        ["porrusalda_bakailao_miguekin"] = "platera_6",
+        ["sasoiko_barazki_menestra"] = "platera_7",
+        ["onddo_eta_idiazabal_risotto_kremozua"] = "platera_8",
+        ["txuleta_errea_kg"] = "platera_9",
+        ["bakailaoa_bizkaitar_erara"] = "platera_10",
+        ["legatz_errea_orio_erara"] = "platera_11",
+        ["txipiroiak_beren_tintan"] = "platera_12",
+        ["arkume_errea_labean"] = "platera_13",
+        ["euskal_txerri_solomoa_gazta_saltsarekin"] = "platera_14",
+        ["pantxineta_etxekoa"] = "platera_15",
+        ["goxua_tradizionala"] = "platera_16",
+        ["idiazabal_gazta_tarta_eztiarekin"] = "platera_17",
+        ["etxeko_mamia_intxaur_eta_eztiarekin"] = "platera_18",
+        ["arroz_esnea_kanelarekin"] = "platera_19",
+        ["ur_mineral_naturala_1l"] = "platera_20",
+        ["ur_mineral_gasduna_50cl"] = "platera_21",
+        ["san_pellegrino_ur_gasduna_75cl"] = "platera_22",
+        ["alzola_ur_botilatxoa_50cl"] = "platera_23",
+        ["freskagarria_kola_laranja_limoia_33cl"] = "platera_24",
+        ["etxeko_sagar_zuku_ekologikoa_25cl"] = "platera_25",
+        ["tonika_premium_20cl"] = "platera_26",
+        ["limonada_etxekoa_menta_freskoarekin"] = "platera_27",
+        ["mosto_gorria_20cl"] = "platera_28",
+        ["eskulangile_garagardoa_basqueland_33cl"] = "platera_29",
+        ["garagardo_kana_zirriborroa_33cl"] = "platera_30",
+        ["garagardo_zuritoa_20cl"] = "platera_31",
+        ["garagardo_0_0_alkohol_gabea_33cl"] = "platera_32",
+        ["peroni_nastro_azzurro_33cl"] = "platera_33",
+        ["euskal_sagardo_naturala_75cl"] = "platera_34",
+        ["bereziartua_sagardo_ekologikoa_75cl"] = "platera_35",
+        ["sagardo_aparduna_extra_75cl"] = "platera_36",
+        ["getariako_txakolina_d_o_75cl"] = "platera_37",
+        ["errioxako_ardo_beltza_crianza_d_o_75cl"] = "platera_38",
+        ["errioxako_ardo_beltza_erreserba_d_o_75cl"] = "platera_39",
+        ["nafarroako_ardo_gorria_d_o_75cl"] = "platera_40",
+        ["etxeko_ardoa_pitxerra_1l"] = "platera_41",
+        ["chianti_classico_d_o_c_g_kopa"] = "platera_42",
+        ["prosecco_valdobbiadene_kopa"] = "platera_43",
+        ["kafe_ebakia_esnearekin"] = "platera_44",
+        ["espresso_italiarra"] = "platera_45",
+        ["cappuccino_krematsua"] = "platera_46",
+        ["kafe_amerikanoa"] = "platera_47",
+        ["carajillo_patxaranarekin"] = "platera_48",
+        ["kamamila_infusio_naturala"] = "platera_49",
+        ["te_berdea_menta_freskoarekin"] = "platera_50",
+        ["te_beltza_earl_grey"] = "platera_51",
+        ["poleo_menta_digestiboa"] = "platera_52",
+        ["patxaran_tradizionala_kopa"] = "platera_53",
+        ["limoncello_etxekoa_txupitoa"] = "platera_54",
+        ["amaretto_di_saronno_kopa"] = "platera_55",
+        ["orujo_belar_likorea_txupitoa"] = "platera_56",
+        ["gin_tonic_premium"] = "platera_57",
+        ["ron_kola_barcelo_brugal"] = "platera_58",
+        ["whisky_kola_ginger_ale"] = "platera_59",
+        ["vodka_limoi_laranja"] = "platera_60",
+        ["aperol_spritz_italiarra"] = "platera_61",
+        ["negroni_klasikoa"] = "platera_62",
+        ["mojito_klasikoa"] = "platera_63",
+        ["espresso_martini"] = "platera_64"
+    };
+
     public static async Task PreloadAsync(IEnumerable<PlateraDto> platerak, Uri mediaBaseUri)
     {
         var keys = platerak.Select(p => p.IrudiErreferentzia)
@@ -61,10 +129,19 @@ public static class ProductImageCache
     }
 
     /// <summary>
-    /// Plater edo edari baten irudia lortzen du cachetik (3 mailako fallback hierarkikoarekin).
+    /// Plater edo edari baten irudia lortzen du cachetik (izen zehatzeko mapa lehenetsita).
     /// </summary>
     public static Bitmap? GetImage(PlateraDto platera)
     {
+        // 0. Lehentasuna: 64 plater/edari ofizialen izen zehatzeko mapa (API/DB ID nahasketak eta cache zaharra saihesteko!)
+        string slug = ToSlug(platera.Izena);
+        if (ExactNameImageMap.TryGetValue(slug, out string? exactFile))
+        {
+            string platerakDir = Path.Combine(BaseImagesDir, "Platerak");
+            var byExact = TryLoadFromFolder(platerakDir, exactFile);
+            if (byExact != null) return byExact;
+        }
+
         if (!string.IsNullOrEmpty(platera.IrudiErreferentzia)
             && Cache.TryGetValue("media:" + platera.IrudiErreferentzia, out var remoteImage)
             && remoteImage != null)
@@ -82,14 +159,21 @@ public static class ProductImageCache
         string platerakDir = Path.Combine(BaseImagesDir, "Platerak");
         string kategoriakDir = Path.Combine(BaseImagesDir, "Kategoriak");
 
-        // 1. Maila: ID zehatza (platera_{id}.jpg/png)
-        var byId = TryLoadFromFolder(platerakDir, $"platera_{p.Id}");
-        if (byId != null) return byId;
-
-        // 2. Maila: Izenaren slug-a edo gako-hitz espezifikoa
+        // 0. Maila: Izenaren araberako mapa zehatza (DB ID-en aldaketekiko immunea!)
         string slug = ToSlug(p.Izena);
+        if (ExactNameImageMap.TryGetValue(slug, out string? exactFile))
+        {
+            var byExact = TryLoadFromFolder(platerakDir, exactFile);
+            if (byExact != null) return byExact;
+        }
+
+        // 1. Maila: Izenaren slug zuzena fitxategi gisa
         var bySlug = TryLoadFromFolder(platerakDir, slug);
         if (bySlug != null) return bySlug;
+
+        // 2. Maila: ID zehatza (platera_{id}.jpg/png)
+        var byId = TryLoadFromFolder(platerakDir, $"platera_{p.Id}");
+        if (byId != null) return byId;
 
         string? keywordFile = MapKeywordImage(p.Izena, p.Kategoria);
         if (!string.IsNullOrEmpty(keywordFile))
