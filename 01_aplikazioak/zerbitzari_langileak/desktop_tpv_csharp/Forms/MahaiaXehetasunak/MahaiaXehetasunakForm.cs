@@ -248,6 +248,8 @@ public partial class MahaiaXehetasunakForm : BaseTpvForm
         }
     }
 
+    public void FreskatuOrain() => _ = AutoFreskatuAsync();
+
     private async Task AutoFreskatuAsync()
     {
         // Eragiketa bat (bidali, kobratu) martxan dagoenean, ez freskatu

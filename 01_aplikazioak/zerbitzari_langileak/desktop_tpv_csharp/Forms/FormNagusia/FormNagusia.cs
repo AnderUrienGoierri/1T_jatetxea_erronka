@@ -113,6 +113,8 @@ public partial class FormNagusia : BaseTpvForm
                                         _mahaiakView?.FreskatuOrain();
                                     else if (_unekoBista == _erreserbakView)
                                         _erreserbakView?.FreskatuOrain();
+                                    else if (_unekoBista is MahaiaXehetasunakForm xehetasunak)
+                                        xehetasunak.FreskatuOrain();
                                 });
                             }
                         }
@@ -143,6 +145,8 @@ public partial class FormNagusia : BaseTpvForm
                 _mahaiakView?.FreskatuOrain();
             else if (_unekoBista == _erreserbakView)
                 _erreserbakView?.FreskatuOrain();
+            else if (_unekoBista is MahaiaXehetasunakForm xehetasunak)
+                xehetasunak.FreskatuOrain();
         };
         mnuSaioaItxi.Click += (_, _) => Close();
         mnuIrten.Click += (_, _) => Application.Exit();
