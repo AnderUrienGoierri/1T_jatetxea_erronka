@@ -99,7 +99,7 @@ INSERT INTO lehengaiak (izena, unitatea, uneko_stocka, gutxieneko_stocka, kostu_
 -- =====================================================================
 INSERT INTO platerak (izena, deskribapena, kategoria, prezioa, alergenoak, irudi_erreferentzia) VALUES
 -- Sarrerakoak (4)
-('Idiazabal Gazta Dastaketa', 'Bertako gazta ondua intxaurrekin eta sagardo membrilloarekin', 'Sarrerakoa', 12.00, 'Laktosa, Fruitu lehorrak', NULL),
+('Idiazabal Gazta Dastaketa', 'Bertako gazta ondua intxaurrekin eta sagardo membrilloarekin', 'Postrea', 12.00, 'Laktosa, Fruitu lehorrak', NULL),
 ('Iberiar Urdaiazpiko Ezkur-jana', 'Ezkurrez elikatutako 100% iberiarra ogi txigortu eta tomatearekin', 'Sarrerakoa', 19.50, 'Glutena', NULL),
 ('Txangurro Kroketa Etxekoak (8 un.)', 'Itsas zapore sakoneko kroketa krematsuak', 'Sarrerakoa', 11.50, 'Krustazeoak, Glutena, Laktosa', NULL),
 ('Gildak eta Antxoak Olio Epelekin', 'Kantauriko antxoak, Ibarrako piparrak eta oliba berdeak', 'Sarrerakoa', 9.50, 'Arraina', NULL),
