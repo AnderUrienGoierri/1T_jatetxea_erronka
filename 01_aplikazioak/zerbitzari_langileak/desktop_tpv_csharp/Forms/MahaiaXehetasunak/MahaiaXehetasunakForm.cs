@@ -20,6 +20,7 @@ public partial class MahaiaXehetasunakForm : BaseTpvForm
     private bool _kargatzen = false;
     private bool _eragiketanAri = false; // Eragiketa bat (bidali, kobratu, etab.) martxan dagoenean true
     private readonly List<(Panel Card, Button BtnZerbitzatu, EskaeraLerroaDto Lerro)> _egindaControls = new();
+    private Button _btnBarraraBidali = null!;
 
     private static readonly HashSet<string> EdariKategoriak = new(StringComparer.OrdinalIgnoreCase)
     {
@@ -102,6 +103,33 @@ public partial class MahaiaXehetasunakForm : BaseTpvForm
             b.MinimumSize = new Size(92, 40);
             b.Padding = new Padding(12, 6, 12, 6);
         }
+        // "BARRARA BIDALI" botoia "SUKALDERA BIDALI" botoiaren gainean gehitu
+        _btnBarraraBidali = new Button
+        {
+            BackColor = Color.FromArgb(14, 116, 144),
+            Cursor = Cursors.Hand,
+            Dock = DockStyle.Fill,
+            FlatStyle = FlatStyle.Flat,
+            Font = new Font("Segoe UI", 11.5F, FontStyle.Bold),
+            ForeColor = Color.White,
+            Margin = new Padding(0, 0, 0, 8),
+            Name = "btnBarraraBidali",
+            Text = "BARRARA BIDALI",
+            UseVisualStyleBackColor = false,
+            Visible = false
+        };
+        _btnBarraraBidali.FlatAppearance.BorderSize = 0;
+        Theme.ApplyRoundedRegion(_btnBarraraBidali, 10);
+        tblActions.RowCount = 6;
+        tblActions.RowStyles.Insert(0, new RowStyle(SizeType.Absolute, 0F));
+        tblActions.Controls.Add(btnAldatuMahaiaz, 0, 5);
+        tblActions.Controls.Add(btnKontuaEskatu, 0, 4);
+        tblActions.Controls.Add(btnGehituKontua, 0, 3);
+        tblActions.Controls.Add(btnGehituEskaera, 0, 2);
+        tblActions.Controls.Add(btnSukalderaBidali, 0, 1);
+        tblActions.Controls.Add(_btnBarraraBidali, 0, 0);
+        _btnBarraraBidali.Click += async (s, e) => await BarraraBidaliKlikatuaAsync();
+
         Theme.ApplyRoundedRegion(btnSukalderaBidali, 10);
         Theme.ApplyRoundedRegion(btnKontuaEskatu, 10);
         Theme.ApplyRoundedRegion(btnEgoeraLibre, 10);
@@ -471,6 +499,7 @@ public partial class MahaiaXehetasunakForm : BaseTpvForm
                 ? "Mahaia garbitu eta prest utzi bezero berrientzat" 
                 : (isLibre ? "Mahaia libre dago bezero berrientzat" : "Eskaerarik gabe");
             lblEgoeraOrokorra.ForeColor = isGarbitzen || isLibre ? Color.FromArgb(22, 101, 52) : Color.FromArgb(100, 116, 139);
+            EguneratuBarraraBotoia(0, 0, 0, 0);
 
             if (isGarbitzen)
             {
@@ -494,6 +523,9 @@ public partial class MahaiaXehetasunakForm : BaseTpvForm
         int guztiraKop = eskaera.Lerroak.Sum(l => l.Kantitatea);
         int zaiKop = eskaera.Lerroak.Where(l => !IsEdaria(l.Kategoria) && NormalizatuEgoera(l.Egoera) == "Zai").Sum(l => l.Kantitatea);
         int edariZaiKop = eskaera.Lerroak.Where(l => IsEdaria(l.Kategoria) && NormalizatuEgoera(l.Egoera) == "Zai").Sum(l => l.Kantitatea);
+        int edariMartxanKop = eskaera.Lerroak.Where(l => IsEdaria(l.Kategoria) && NormalizatuEgoera(l.Egoera) == "Martxan").Sum(l => l.Kantitatea);
+        int edariEgindaKop = eskaera.Lerroak.Where(l => IsEdaria(l.Kategoria) && NormalizatuEgoera(l.Egoera) == "Eginda").Sum(l => l.Kantitatea);
+        int edariZerbKop = eskaera.Lerroak.Where(l => IsEdaria(l.Kategoria) && NormalizatuEgoera(l.Egoera) == "Zerbitzatua").Sum(l => l.Kantitatea);
         int martxanKop = eskaera.Lerroak.Where(l => NormalizatuEgoera(l.Egoera) == "Martxan").Sum(l => l.Kantitatea);
         int egindaKop = eskaera.Lerroak.Where(l => NormalizatuEgoera(l.Egoera) == "Eginda").Sum(l => l.Kantitatea);
         int zerbitzatuaKop = eskaera.Lerroak.Where(l => NormalizatuEgoera(l.Egoera) == "Zerbitzatua").Sum(l => l.Kantitatea);
@@ -508,6 +540,7 @@ public partial class MahaiaXehetasunakForm : BaseTpvForm
         lblBez.Text = $"BEZ (%10 barne):  {bez:F2} €";
         lblGuztira.Text = $"GUZTIRA:  {eskaera.Guztira:F2} €";
 
+        EguneratuBarraraBotoia(edariZaiKop, edariMartxanKop, edariEgindaKop, edariZerbKop);
         if (guztiraKop == 0)
         {
             lblEgoeraOrokorra.Text = "Ez dago platerik kontu honetan (0,00 €)";
@@ -989,6 +1022,88 @@ public partial class MahaiaXehetasunakForm : BaseTpvForm
     /// <summary>
     /// Zai dauden platerak sukaldera bidaltzen ditu, edo Eginda daudenak zerbitzatuta markatzen ditu
     /// </summary>
+    private void EguneratuBarraraBotoia(int edariZaiKop, int edariMartxanKop, int edariEgindaKop, int edariZerbKop)
+    {
+        if (_btnBarraraBidali == null) return;
+        bool edariakDitu = (edariZaiKop + edariMartxanKop + edariEgindaKop + edariZerbKop) > 0;
+        _btnBarraraBidali.Visible = edariakDitu;
+        if (tblActions.RowStyles.Count >= 6)
+        {
+            tblActions.RowStyles[0].Height = edariakDitu ? 58F : 0F;
+        }
+        if (!edariakDitu) return;
+
+        if (edariZaiKop > 0)
+        {
+            _btnBarraraBidali.Text = $"BARRARA BIDALI ({edariZaiKop} ZAI)";
+            _btnBarraraBidali.BackColor = Color.FromArgb(14, 116, 144);
+            _btnBarraraBidali.Enabled = true;
+        }
+        else if (edariEgindaKop > 0)
+        {
+            _btnBarraraBidali.Text = $"EDARIAK PREST ({edariEgindaKop} EGINDA)";
+            _btnBarraraBidali.BackColor = Color.FromArgb(14, 116, 144);
+            _btnBarraraBidali.Enabled = false;
+        }
+        else if (edariMartxanKop > 0)
+        {
+            _btnBarraraBidali.Text = "BARRAN MARTXAN...";
+            _btnBarraraBidali.BackColor = Color.FromArgb(71, 85, 105);
+            _btnBarraraBidali.Enabled = false;
+        }
+        else
+        {
+            _btnBarraraBidali.Text = "EDARIAK ZERBITZATUTA";
+            _btnBarraraBidali.BackColor = Color.FromArgb(71, 85, 105);
+            _btnBarraraBidali.Enabled = false;
+        }
+    }
+
+    private async Task BarraraBidaliKlikatuaAsync()
+    {
+        if (_eskaerak.Count == 0 || _hautatutakoEskaeraIndex >= _eskaerak.Count || _eragiketanAri) return;
+        var eskaera = _eskaerak[_hautatutakoEskaeraIndex];
+        var edariZaiak = eskaera.Lerroak
+            .Where(l => IsEdaria(l.Kategoria) && NormalizatuEgoera(l.Egoera) == "Zai")
+            .ToList();
+        if (edariZaiak.Count == 0) return;
+
+        _eragiketanAri = true;
+        _btnBarraraBidali.Enabled = false;
+        _btnBarraraBidali.Text = "BARRARA BIDALTZEN...";
+        int ondo = 0;
+        try
+        {
+            foreach (var lerro in edariZaiak)
+            {
+                bool ok = await _api.EguneratuLerroEgoeraAsync(lerro.Id, "Sukaldean");
+                if (ok)
+                {
+                    lerro.Egoera = "Sukaldean";
+                    ondo++;
+                }
+            }
+            if (ondo > 0)
+            {
+                _mahaia.Egoera = "Okupatuta";
+                await KargatuDatuakAsync();
+                MessageBox.Show(
+                    $"{ondo} edari arrakastaz bidali dira barrara!\n\nBarrako BDS pantailan ikusgai daude.",
+                    "Barrara Bidalita",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Information);
+            }
+            else
+            {
+                MessageBox.Show("Ezin izan dira edariak barrara bidali.", "Errorea", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
+        finally
+        {
+            _eragiketanAri = false;
+        }
+    }
+
     private async Task SukalderaBidaliKlikatuaAsync()
     {
         if (_eragiketanAri) return;

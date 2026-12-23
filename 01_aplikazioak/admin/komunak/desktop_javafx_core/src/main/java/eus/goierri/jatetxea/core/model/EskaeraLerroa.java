@@ -50,6 +50,14 @@ public class EskaeraLerroa {
     public boolean isEdaria() {
         String kat = getKategoria().trim().toLowerCase();
         String izena = getPlaterIzena().toLowerCase();
+
+        // Janari-kategoriak beti sukaldera (inoiz ez barran, nahiz eta "intxaur" hitzak "ur " eduki!)
+        if (kat.contains("postre") || kat.contains("sarrera") || kat.contains("hastek") ||
+            kat.contains("lehen") || kat.contains("bigarren") || kat.contains("haragi") ||
+            kat.contains("arrain")) {
+            return false;
+        }
+
         return kat.equals("urak") || kat.equals("freskagarriak") || kat.equals("garagardoak") ||
                kat.equals("sagardoak") || kat.equals("ardoak") || kat.equals("kafeak") ||
                kat.equals("infusioak") || kat.equals("likoreak") || kat.equals("konbinatuak") ||
@@ -59,7 +67,7 @@ public class EskaeraLerroa {
                kat.contains("sagardo") || kat.contains("infusio") || kat.contains("likore") ||
                kat.contains("konbinatu") || kat.contains("koktail") ||
                izena.contains("ardo") || izena.contains("kafe") || izena.contains("garagardo") ||
-               izena.contains("ura") || izena.contains("ur ") || izena.contains("sagardo") ||
+               izena.matches(".*\\b(ur|ura)\\b.*") || izena.contains("sagardo") ||
                izena.contains("refresco") || izena.contains("coca") || izena.contains("freskagarri") ||
                izena.contains("tonika") || izena.contains("mosto") || izena.contains("patxaran");
     }

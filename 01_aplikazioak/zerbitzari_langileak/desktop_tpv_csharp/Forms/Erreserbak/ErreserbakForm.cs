@@ -61,6 +61,27 @@ public partial class ErreserbakForm : BaseTpvForm
         Theme.StyleButton(btnFreskatu, Theme.StoneMist, Theme.EspressoInk, Theme.WarmTaupe, radius: 10, fontSize: 9.5f);
         Theme.StyleButton(btnBerriaTop, Theme.ChiantiPrimary, Theme.MarbleWhite, null, radius: 10, fontSize: 9.5f);
         Theme.StyleButton(btnEgunekoErreserba, Theme.ChiantiPrimary, Theme.MarbleWhite, null, radius: 10, fontSize: 9.5f);
+
+        // Goiburuan "< Itzuli" botoia gehitu aurreko pantailara itzultzeko
+        var btnItzuli = new Button
+        {
+            AutoSize = true,
+            AutoSizeMode = AutoSizeMode.GrowAndShrink,
+            MinimumSize = new Size(100, 40),
+            Padding = new Padding(14, 6, 14, 6),
+            Margin = new Padding(0, 4, 10, 4),
+            Text = "< Itzuli",
+            Cursor = Cursors.Hand,
+            Name = "btnItzuli"
+        };
+        Theme.StyleButton(btnItzuli, Theme.StoneMist, Theme.EspressoInk, Theme.WarmTaupe, radius: 10, fontSize: 9.5f);
+        btnItzuli.Click += (s, e) =>
+        {
+            if (ItzuliMahaietara != null) ItzuliMahaietara();
+            else Close();
+        };
+        pnlHeaderButtons.Controls.Add(btnItzuli);
+        pnlHeaderButtons.Controls.SetChildIndex(btnItzuli, 0);
         pnlHeader.AutoSize = true;
         pnlHeader.AutoSizeMode = AutoSizeMode.GrowAndShrink;
         pnlHeader.MinimumSize = new Size(0, 88);
