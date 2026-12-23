@@ -83,3 +83,12 @@ Fase hau bukatutzat emateko entregatu behar diren elementuak:
 - [ ] Kodeak edo konfigurazioak ez du akats larririk ezta segurtasun-zuluskarik.
 - [ ] Dokumentazio teknikoa eta iruzkinak behar bezala osatu dira.
 - [ ] Proba-ingurunean funtzionamendu zuzena baieztatu da.
+
+
+---
+
+## Eguneraketa: Polling-etik SSE Gertaera Bidezko Freskatzera
+
+- **Aurretik:** `MahaiakForm` (3s), `ErreserbakForm` (5s) eta `MahaiaXehetasunakForm` (1.5s) pantailak aldizkako tenporizadoreekin (`System.Windows.Forms.Timer`) etengabe kontsultatzen zuten APIa/MySQL.
+- **Orain:** Aldizkako *polling* tenporizadoreak kendu dira eta `FormNagusia.cs`-en **SSE entzule bakarra** (`HasiSseEntzulea()` → `GET /api/v1/events/stream`) ezarri da. Aldaketa bat gertatzen denean bakarrik freskatzen da unean ikusgai dagoen bista, sare-trafikoa eta MySQL karga nabarmen murriztuz.
+- Horrez gain, saioa hastean (`LoginForm` → `FormNagusia`) leihoaren tamaina eta kokapena (`Bounds`) mantentzen dira, nahi gabe maximizatu gabe.

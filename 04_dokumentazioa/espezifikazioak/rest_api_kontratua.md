@@ -150,3 +150,16 @@ public async Task<EmaitzaOperazioa> GehituPlateraEtaDeskontatuStockAsync(int esk
     }
 }
 ```
+
+
+---
+
+## Denbora Errealeko Eguneraketa (SSE) eta SQL Aplikazio-Etiketatzea
+
+### 1. Server-Sent Events (`GET /api/v1/events/stream`)
+- **Helburua:** Bezeroek (`TPV C#`, `Barra BDS`, `Sukaldea KDS`) aldizkako *polling*-a (3s / 10s-ro `SELECT` etengabeak) ez egitea, eta datu-basean benetako aldaketa bat dagoenean bakarrik freskatzea.
+- **Funtzionamendua:** `eskaerak`, `mahaiak`, `erreserbak` edo `platerak` endpoint-etan edozein `POST`, `PUT`, `PATCH` edo `DELETE` arrakastatsu (HTTP 2xx) burutzean, `SseEventHub`-ek `event: aldatu` gertaera bidaltzen die konektatutako bezero guztiei `text/event-stream` bidez.
+
+### 2. SQL Aplikazio-Etiketatzea (`/* app=... */`)
+- Bezeroek `X-App-Id` / `X-App-Name` HTTP goiburua bidaltzen dute (`csharp_tpv`, `desktop_barra_bds`, `desktop_sukaldea_kds`, `desktop_biltegia_stock`, `desktop_admin_kudeaketa`).
+- APIko `AppContextSqlInterceptor` (NHibernate `IInterceptor`) osagaiak `/* app=TPV */`, `/* app=BARRA_BDS */`, `/* app=SUKALDEA_KDS */` iruzkina txertatzen du MySQL-era bidaltzen den kontsulta bakoitzaren hasieran, auditoretza eta monitorizazioa (`mysql_general.log`) errazteko.

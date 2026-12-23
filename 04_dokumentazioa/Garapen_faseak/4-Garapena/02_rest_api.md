@@ -91,3 +91,11 @@ Fase hau bukatutzat emateko entregatu behar diren elementuak:
 - [ ] Kodeak edo konfigurazioak ez du akats larririk ezta segurtasun-zuluskarik.
 - [ ] Dokumentazio teknikoa eta iruzkinak behar bezala osatu dira.
 - [ ] Proba-ingurunean funtzionamendu zuzena baieztatu da.
+
+
+---
+
+## Eguneraketa: SSE (Gertaera Bidezko Freskatzea) eta SQL Trazabilitatea
+
+- **`Services/SseEventHub.cs` + `GET /api/v1/events/stream` (`Program.cs`):** Hari-segurua den *Server-Sent Events* hub-a gehitu da. `eskaerak`, `mahaiak`, `erreserbak` eta `platerak` baliabideetan idazketa-eragiketa (`POST/PUT/PATCH/DELETE`) bat arrakastaz amaitzen denean, `event: aldatu` jakinarazpena igortzen die harpidetutako bezeroei.
+- **`Data/AppContextSqlInterceptor.cs` + `NHibernateHelper.cs`:** `AsyncLocal<string?>` bidez uneko eskaeraren aplikazioa (`X-App-Id` / `X-App-Name`) jasotzen da, eta NHibernate-ren `OnPrepareStatement` interzeptoreak `/* app=TPV */` moduko iruzkina gehitzen dio MySQL kontsulta bakoitzari.

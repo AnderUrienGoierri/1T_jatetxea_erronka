@@ -83,3 +83,12 @@ Fase hau bukatutzat emateko entregatu behar diren elementuak:
 - [ ] Kodeak edo konfigurazioak ez du akats larririk ezta segurtasun-zuluskarik.
 - [ ] Dokumentazio teknikoa eta iruzkinak behar bezala osatu dira.
 - [ ] Proba-ingurunean funtzionamendu zuzena baieztatu da.
+
+
+---
+
+## Eguneraketa: Polling (10s) → SSE Denbora Errealeko Freskatzea (`Sukaldea KDS` eta `Barra BDS`)
+
+- **Aurretik:** `desktop_javafx_core`-ko `BaseEskaeraController.java`-k 10 segundoro (`Timeline`) `GET /api/v1/eskaerak` eskatzen zuen, nahiz eta aldaketarik ez egon.
+- **Orain:** 10 segundoko *polling*-a kendu eta `hasiSseEntzulea()` daemon hari bidez `GET /api/v1/events/stream` (**SSE**) jarioari harpidetzen zaio (`X-App-Id` goiburuarekin). Zerbitzariak `event: aldatu` bidaltzean bakarrik exekutatzen da `kargatuDatuak()`, eta konexioa galtzen bada automatikoki berriz konektatzen da.
+- Aldaketa `desktop-javafx-core-1.0.0.jar` liburutegi komunean dagoenez, **`Sukaldea_KDS`**, **`Barra_BDS`** eta gainerako JavaFX aplikazioetan aplikatzen da.
