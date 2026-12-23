@@ -46,6 +46,7 @@ fn main() -> eframe::Result<()> {
             .with_title("1T Jatetxea — IT Kontrol Zentrala (Rust)")
             .with_inner_size([1240.0, 780.0])
             .with_min_inner_size([920.0, 600.0]),
+        hardware_acceleration: eframe::HardwareAcceleration::Preferred,
         ..Default::default()
     };
 
@@ -54,6 +55,11 @@ fn main() -> eframe::Result<()> {
         native_options,
         Box::new(move |cc| Ok(Box::new(AdminZentralaApp::new(cc, shared_state, rt_handle)))),
     );
+
+    if let Err(ref err) = res {
+        let log_path = std::env::temp_dir().join("admin_it_zentrala_error.log");
+        let _ = std::fs::write(log_path, format!("eframe startup error: {err:?}\n"));
+    }
 
     runtime.shutdown_background();
     res
