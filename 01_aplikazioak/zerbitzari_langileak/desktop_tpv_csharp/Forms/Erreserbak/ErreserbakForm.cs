@@ -155,7 +155,19 @@ public partial class ErreserbakForm : BaseTpvForm
 
         _autoRefreshTimer.Tick += async (s, e) => await KargatuErreserbakGuztiakAsync(behartu: false);
 
+        VisibleChanged += (s, e) =>
+        {
+            if (IsDisposed) return;
+            if (!Visible) _autoRefreshTimer.Stop();
+        };
+
         FormClosing += (s, e) =>
+        {
+            _autoRefreshTimer.Stop();
+            _autoRefreshTimer.Dispose();
+        };
+
+        Disposed += (s, e) =>
         {
             _autoRefreshTimer.Stop();
             _autoRefreshTimer.Dispose();
@@ -165,7 +177,6 @@ public partial class ErreserbakForm : BaseTpvForm
         {
             EgokituResponsiveDiseinua();
             await KargatuErreserbakGuztiakAsync(behartu: true);
-            _autoRefreshTimer.Start();
         };
 
         Resize += (s, e) => EgokituResponsiveDiseinua();

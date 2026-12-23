@@ -151,7 +151,7 @@ public partial class MahaiakForm : BaseTpvForm
             else Close();
         };
 
-        // Tenporizadorea 3 segundoro AJAX-moduko diff freskatze isila egiteko (0 parpadeo)
+        // SSE bidez freskatuko da aldaketa bat dagoenean (3s polling gabe)
         _tenporizadorea = new System.Windows.Forms.Timer { Interval = 3000 };
         _tenporizadorea.Tick += async (s, e) => await KargatuMahaiakAsync(isSilent: true);
 
@@ -160,7 +160,6 @@ public partial class MahaiakForm : BaseTpvForm
             EguneratuLangileProfila();
             EgokituMahaiTxartelak();
             await KargatuMahaiakAsync(isSilent: false, behartuEguneratzea: true);
-            _tenporizadorea.Start();
         };
 
         Resize += (s, e) =>
@@ -175,7 +174,23 @@ public partial class MahaiakForm : BaseTpvForm
             EgokituMahaiTxartelak();
         });
 
+        VisibleChanged += (s, e) =>
+        {
+            if (IsDisposed) return;
+            if (!Visible) _tenporizadorea.Stop();
+        };
+
         FormClosed += (s, e) =>
+        {
+            if (_txatPresentzia != null)
+            {
+                _txatPresentzia.UnreadCountChanged -= OnTxatUnreadChanged;
+            }
+            _tenporizadorea.Stop();
+            _tenporizadorea.Dispose();
+        };
+
+        Disposed += (s, e) =>
         {
             if (_txatPresentzia != null)
             {

@@ -173,7 +173,22 @@ public partial class MahaiaXehetasunakForm : BaseTpvForm
         _autoRefreshTimer.Tick += async (s, e) => await AutoFreskatuAsync();
         _pulseTimer.Tick += (s, e) => AnimatuDirDir();
 
+        VisibleChanged += (s, e) =>
+        {
+            if (IsDisposed) return;
+            if (Visible) { _pulseTimer.Start(); }
+            else { _autoRefreshTimer.Stop(); _pulseTimer.Stop(); }
+        };
+
         FormClosing += (s, e) =>
+        {
+            _autoRefreshTimer.Stop();
+            _autoRefreshTimer.Dispose();
+            _pulseTimer.Stop();
+            _pulseTimer.Dispose();
+        };
+
+        Disposed += (s, e) =>
         {
             _autoRefreshTimer.Stop();
             _autoRefreshTimer.Dispose();
@@ -185,7 +200,6 @@ public partial class MahaiaXehetasunakForm : BaseTpvForm
         {
             EgokituSplitMain();
             await KargatuDatuakAsync();
-            _autoRefreshTimer.Start();
             _pulseTimer.Start();
         };
 

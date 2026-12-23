@@ -937,11 +937,31 @@ public partial class LoginForm : BaseTpvForm
             _autoKonexioTimer.Stop();
 
             var formNagusia = new FormNagusia(sesioLangilea, _api);
-            Theme.PlaceOnActiveScreen(formNagusia, this);
+            formNagusia.StartPosition = FormStartPosition.Manual;
+            if (WindowState == FormWindowState.Normal)
+            {
+                formNagusia.WindowState = FormWindowState.Normal;
+                formNagusia.Bounds = Bounds;
+            }
+            else
+            {
+                formNagusia.WindowState = WindowState;
+                Theme.PlaceOnActiveScreen(formNagusia, this);
+            }
             formNagusia.FormClosed += async (s, e) =>
             {
                 _api.EzarriUnekoLangilea(null, null, null);
-                Theme.PlaceOnActiveScreen(this);
+                StartPosition = FormStartPosition.Manual;
+                if (formNagusia.WindowState == FormWindowState.Normal)
+                {
+                    WindowState = FormWindowState.Normal;
+                    Bounds = formNagusia.Bounds;
+                }
+                else
+                {
+                    WindowState = formNagusia.WindowState;
+                    Theme.PlaceOnActiveScreen(this);
+                }
                 Show();
                 _pin = string.Empty;
                 FreskatuPinDots();

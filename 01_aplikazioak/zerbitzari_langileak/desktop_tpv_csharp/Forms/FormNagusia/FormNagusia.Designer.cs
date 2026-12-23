@@ -236,9 +236,9 @@ partial class FormNagusia
         MainMenuStrip = menuStrip;
         MinimumSize = new Size(900, 600);
         Name = "FormNagusia";
-        StartPosition = FormStartPosition.CenterScreen;
+        StartPosition = FormStartPosition.Manual;
         Text = "T1 Jatetxea · TPV (FormNagusia)";
-        WindowState = FormWindowState.Maximized;
+        WindowState = FormWindowState.Normal;
         menuStrip.ResumeLayout(false);
         menuStrip.PerformLayout();
         statusStrip.ResumeLayout(false);

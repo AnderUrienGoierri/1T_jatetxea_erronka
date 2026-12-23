@@ -20,6 +20,7 @@ public partial class FormNagusia : BaseTpvForm
     private MahaiakForm? _mahaiakView;
     private ErreserbakForm? _erreserbakView;
     private Form? _unekoBista;
+    private CancellationTokenSource? _sseCts;
 
     public FormNagusia() : this(new LangileaDto { Id = 1, Izena = "Ane G.", Rola = "Zerbitzaria" }, new ApiService())
     {
@@ -60,15 +61,78 @@ public partial class FormNagusia : BaseTpvForm
         Load += (_, _) =>
         {
             _txatPresentzia.Start();
+            HasiSseEntzulea();
             ErakutsiMahaiak();
         };
         FormClosed += (_, _) =>
         {
+            _sseCts?.Cancel();
+            _sseCts?.Dispose();
             _txatPresentzia.UnreadCountChanged -= OnTxatUnreadChanged;
             _txatPresentzia.Dispose();
             _mahaiakView?.Dispose();
             _erreserbakView?.Dispose();
         };
+    }
+
+    /// <summary>
+    /// SSE (/api/v1/events/stream) bidez aldaketak bakarrik jasotzen ditu (3s polling gabe),
+    /// eta unean aktibo dagoen bista (Mahaiak / Erreserbak) freskatzen du.
+    /// </summary>
+    private void HasiSseEntzulea()
+    {
+        _sseCts = new CancellationTokenSource();
+        var ct = _sseCts.Token;
+        _ = Task.Run(async () =>
+        {
+            using var http = new HttpClient { Timeout = Timeout.InfiniteTimeSpan };
+            http.DefaultRequestHeaders.Add("X-App-Id", "csharp_tpv");
+            var url = _api.BaseUrl.TrimEnd('/') + "/events/stream";
+
+            while (!ct.IsCancellationRequested)
+            {
+                try
+                {
+                    using var req = new HttpRequestMessage(HttpMethod.Get, url);
+                    req.Headers.Accept.ParseAdd("text/event-stream");
+                    using var resp = await http.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, ct);
+                    if (resp.IsSuccessStatusCode)
+                    {
+                        using var stream = await resp.Content.ReadAsStreamAsync(ct);
+                        using var reader = new StreamReader(stream);
+                        while (!ct.IsCancellationRequested)
+                        {
+                            var line = await reader.ReadLineAsync(ct);
+                            if (line == null) break;
+                            if (line.StartsWith("event:", StringComparison.OrdinalIgnoreCase) && !IsDisposed)
+                            {
+                                BeginInvoke(() =>
+                                {
+                                    if (IsDisposed) return;
+                                    if (_unekoBista == _mahaiakView)
+                                        _mahaiakView?.FreskatuOrain();
+                                    else if (_unekoBista == _erreserbakView)
+                                        _erreserbakView?.FreskatuOrain();
+                                });
+                            }
+                        }
+                    }
+                }
+                catch (OperationCanceledException)
+                {
+                    break;
+                }
+                catch
+                {
+                    // APIa ez badago eskuragarri, itxaron eta berriz saiatu
+                }
+
+                if (!ct.IsCancellationRequested)
+                {
+                    try { await Task.Delay(5000, ct); } catch (OperationCanceledException) { break; }
+                }
+            }
+        }, ct);
     }
 
     private void LotuMenua()
@@ -91,7 +155,7 @@ public partial class FormNagusia : BaseTpvForm
         mnuLeihoNormala.Click += (_, _) =>
         {
             FormBorderStyle = FormBorderStyle.Sizable;
-            WindowState = FormWindowState.Maximized;
+            WindowState = FormWindowState.Normal;
         };
 
         mnuJangela.Click += (_, _) => { ErakutsiMahaiak(); _mahaiakView?.HautatuEremua("Jangela Nagusia"); };
