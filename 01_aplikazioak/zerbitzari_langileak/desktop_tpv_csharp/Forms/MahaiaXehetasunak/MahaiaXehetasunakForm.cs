@@ -1350,6 +1350,30 @@ public partial class MahaiaXehetasunakForm : BaseTpvForm
             return;
         }
 
+        // Ezin da kontua kobratu oraindik Zai, Martxan edo Eginda (zerbitzatu gabe) dauden produktuak badaude:
+        // bestela sukalde/barrako KDS/BDS pantailetatik desagertuko lirateke!
+        var lerroakEsk = eskaera.Lerroak ?? new List<EskaeraLerroaDto>();
+        int zaiKopEsk = lerroakEsk.Where(l => NormalizatuEgoera(l.Egoera) == "Zai").Sum(l => l.Kantitatea);
+        int martxanKopEsk = lerroakEsk.Where(l => NormalizatuEgoera(l.Egoera) == "Martxan").Sum(l => l.Kantitatea);
+        int egindaKopEsk = lerroakEsk.Where(l => NormalizatuEgoera(l.Egoera) == "Eginda").Sum(l => l.Kantitatea);
+        if (zaiKopEsk > 0 || martxanKopEsk > 0 || egindaKopEsk > 0)
+        {
+            var xehetasunak = new List<string>();
+            if (zaiKopEsk > 0) xehetasunak.Add($"• {zaiKopEsk} Zai (sukaldera/barrara bidali gabe)");
+            if (martxanKopEsk > 0) xehetasunak.Add($"• {martxanKopEsk} Martxan (sukaldean/barran prestatzen)");
+            if (egindaKopEsk > 0) xehetasunak.Add($"• {egindaKopEsk} Eginda (zerbitzatzeko prest)");
+
+            MessageBox.Show(
+                "Ezin da kontua kobratu oraindik prestatzeke edo zerbitzatzeke dauden produktuak daudelako:\n\n" +
+                string.Join("\n", xehetasunak) +
+                "\n\nBestela sukaldetik eta barratik ezabatuko lirateke egin behar dituzten eskaerak.\n" +
+                "Mesedez, bidali/zerbitzatu produktu guztiak kobratu baino lehen (edo ezabatu nahi ez diren 'Zai' lerroak).",
+                "Kontua Ezin Da Kobratu",
+                MessageBoxButtons.OK,
+                MessageBoxIcon.Warning);
+            return;
+        }
+
         _eragiketanAri = true;
         try
         {
