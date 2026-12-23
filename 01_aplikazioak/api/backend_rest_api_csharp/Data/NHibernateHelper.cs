@@ -65,6 +65,7 @@ public static class NHibernateHelper
                     cfg.SetProperty(NHibernate.Cfg.Environment.Hbm2ddlKeyWords, "none");
                     // Ez exekutatu SchemaExport/SchemaUpdate automatikoki,
                     // jatetxea_db eskemak ENUM, CHECK, FK eta VIEW propioak baititu.
+                    cfg.SetInterceptor(new AppContextSqlInterceptor());
                 })
                 .BuildSessionFactory();
 

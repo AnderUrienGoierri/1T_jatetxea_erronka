@@ -80,6 +80,7 @@ builder.Services.AddScoped<LangileaRepository>();
 
 // Datu-basearen konexioa denbora errealean (atzeko planoan) monitorizatzen duen zerbitzua
 builder.Services.AddHostedService<DatuBaseaMonitorZerbitzua>();
+builder.Services.AddSingleton<SseEventHub>();
 
 // CORS baimentzea edozein jatorritatik (Web, WinForms eta JavaFX bezeroentzat)
 builder.Services.AddCors(options =>
@@ -427,6 +428,78 @@ app.MapGet("/api/v1/api-logak/fitxategia", (string? data) =>
         : Results.NotFound(new { status = "error", message = $"Ez da aurkitu {izena} log fitxategia." });
 });
 
+app.Use(async (context, next) =>
+{
+    var appId = context.Request.Headers["X-App-Id"].FirstOrDefault();
+    var appName = context.Request.Headers["X-App-Name"].FirstOrDefault();
+    var raw = !string.IsNullOrWhiteSpace(appId) ? appId : appName;
+    if (!string.IsNullOrWhiteSpace(raw))
+    {
+        if (raw.Contains("tpv", StringComparison.OrdinalIgnoreCase)) raw = "TPV";
+        else if (raw.Contains("barra", StringComparison.OrdinalIgnoreCase)) raw = "BARRA_BDS";
+        else if (raw.Contains("sukalde", StringComparison.OrdinalIgnoreCase)) raw = "SUKALDEA_KDS";
+        else if (raw.Contains("biltegi", StringComparison.OrdinalIgnoreCase)) raw = "BILTEGIA";
+        else if (raw.Contains("kudeaketa", StringComparison.OrdinalIgnoreCase) || raw.Contains("admin", StringComparison.OrdinalIgnoreCase)) raw = "ADMIN";
+    }
+    else
+    {
+        var ua = context.Request.Headers.UserAgent.ToString();
+        if (ua.Contains("TPV", StringComparison.OrdinalIgnoreCase) || ua.Contains("Jatetxea.Desktop", StringComparison.OrdinalIgnoreCase)) raw = "TPV";
+        else if (ua.Contains("Barra", StringComparison.OrdinalIgnoreCase)) raw = "BARRA_BDS";
+        else if (ua.Contains("Sukalde", StringComparison.OrdinalIgnoreCase)) raw = "SUKALDEA_KDS";
+    }
+    AppRequestContext.CurrentApp = raw;
+    try
+    {
+        await next();
+    }
+    finally
+    {
+        var method = context.Request.Method;
+        var path = context.Request.Path.Value ?? string.Empty;
+        if (context.Response.StatusCode >= 200 && context.Response.StatusCode < 300 &&
+            (method == "POST" || method == "PUT" || method == "PATCH" || method == "DELETE") &&
+            (path.StartsWith("/api/v1/eskaerak", StringComparison.OrdinalIgnoreCase) ||
+             path.StartsWith("/api/v1/mahaiak", StringComparison.OrdinalIgnoreCase) ||
+             path.StartsWith("/api/v1/erreserbak", StringComparison.OrdinalIgnoreCase) ||
+             path.StartsWith("/api/v1/platerak", StringComparison.OrdinalIgnoreCase)))
+        {
+            var hub = context.RequestServices.GetService<SseEventHub>();
+            hub?.Broadcast("aldatu");
+        }
+        AppRequestContext.CurrentApp = null;
+    }
+});
+
 app.MapControllers();
+
+// Server-Sent Events (SSE): aldaketa bat dagoenean bakarrik jakinarazten die bezeroei
+app.MapGet("/api/v1/events/stream", async (HttpContext ctx, SseEventHub hub) =>
+{
+    ctx.Response.Headers.ContentType = "text/event-stream; charset=utf-8";
+    ctx.Response.Headers.CacheControl = "no-cache";
+    ctx.Response.Headers.Connection = "keep-alive";
+
+    var (clientId, reader) = hub.Subscribe();
+    try
+    {
+        await ctx.Response.WriteAsync(": connected\n\n", ctx.RequestAborted);
+        await ctx.Response.Body.FlushAsync(ctx.RequestAborted);
+
+        await foreach (var evt in reader.ReadAllAsync(ctx.RequestAborted))
+        {
+            await ctx.Response.WriteAsync($"event: {evt}\ndata: {DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()}\n\n", ctx.RequestAborted);
+            await ctx.Response.Body.FlushAsync(ctx.RequestAborted);
+        }
+    }
+    catch (OperationCanceledException)
+    {
+        // Bezeroak konexioa itxi du
+    }
+    finally
+    {
+        hub.Unsubscribe(clientId);
+    }
+}).ExcludeFromDescription();
 
 app.Run();
