@@ -103,6 +103,10 @@ pub struct VBoxVmInfo {
     pub installed: bool,
     pub running: bool,
     pub vm_state: String,
+    #[serde(default)]
+    pub nic1_connected: bool,
+    #[serde(default)]
+    pub nic2_connected: bool,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

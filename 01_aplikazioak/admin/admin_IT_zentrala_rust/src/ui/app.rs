@@ -7,7 +7,9 @@ use crate::services::setup::{
     find_project_root, import_all_missing_vms, import_single_vm, install_all_missing_tools,
     install_tool_via_winget, prepare_project_environment, run_setup_scan,
 };
-use crate::services::vbox::{refresh_vbox_status, vbox_infra_group_action, vbox_vm_action};
+use crate::services::vbox::{
+    refresh_vbox_status, vbox_infra_group_action, vbox_set_win11_network_mode, vbox_vm_action,
+};
 use crate::state::{PortStatus, ServiceGroup, SharedState, WebServerState};
 use crate::ui::theme::{self, Palette, AMBER, BURGUNDY, CRIMSON, EMERALD, GOLD, ROSE};
 use crate::ui::topology::{
@@ -1189,11 +1191,19 @@ impl AdminZentralaApp {
     }
 
     fn draw_vbox_tab(&mut self, ui: &mut egui::Ui, p: Palette) {
-        let (available, busy, vms) = self
+        let (available, busy, vms, via_tailscale, has_local_lab_ip) = self
             .state
             .read()
-            .map(|g| (g.vbox_available, g.vbox_busy, g.vbox_vms.clone()))
-            .unwrap_or((false, false, Vec::new()));
+            .map(|g| {
+                (
+                    g.vbox_available,
+                    g.vbox_busy,
+                    g.vbox_vms.clone(),
+                    g.via_tailscale,
+                    !g.local_lab_ips.is_empty(),
+                )
+            })
+            .unwrap_or((false, false, Vec::new(), false, false));
 
         ui.horizontal(|ui| {
             let color = if available { EMERALD } else { AMBER };
@@ -1356,6 +1366,93 @@ impl AdminZentralaApp {
                             });
                         });
                     });
+
+                    // Erronka-Windows11-Pro sare-aldagailua (Sare Fisikoa NAT/Tailscale <-> Sare Birtuala intlan)
+                    if vm.name == "Erronka-Windows11-Pro" && vm.installed {
+                        ui.add_space(10.0);
+                        let is_phys = vm.nic1_connected && !vm.nic2_connected;
+                        let is_virt = vm.nic2_connected && !vm.nic1_connected;
+                        let (mode_txt, mode_col) = if is_phys {
+                            if has_local_lab_ip && !via_tailscale {
+                                (
+                                    "SARE FISIKOA AKTIBO (Ethernet kablea -> Eskolako mahaia)",
+                                    Color32::from_rgb(56, 189, 248),
+                                )
+                            } else if via_tailscale {
+                                (
+                                    "SARE FISIKOA AKTIBO (Tailscale bidez -> Urrunetik)",
+                                    Color32::from_rgb(56, 189, 248),
+                                )
+                            } else {
+                                (
+                                    "SARE FISIKOA AKTIBO (NAT -> Eskolako Rack)",
+                                    Color32::from_rgb(56, 189, 248),
+                                )
+                            }
+                        } else if is_virt {
+                            ("SARE BIRTUALA AKTIBO (intlan -> WinServer2025 / OPNsense VM)", EMERALD)
+                        } else if vm.nic1_connected && vm.nic2_connected {
+                            ("BI TXARTELAK AKTIBO (NAT + intlan)", AMBER)
+                        } else {
+                            ("SARE-KABLEAK DESKONEKTATUTA", ROSE)
+                        };
+
+                        Frame::none()
+                            .fill(p.bg)
+                            .stroke(Stroke::new(1.0_f32, p.card_border))
+                            .rounding(Rounding::same(8.0))
+                            .inner_margin(Margin::symmetric(10.0, 8.0))
+                            .show(ui, |ui| {
+                                ui.horizontal(|ui| {
+                                    ui.label(RichText::new("Sare-modua:").strong().size(12.0).color(p.text_primary));
+                                    ui.label(RichText::new(format!("● {mode_txt}")).strong().size(11.5).color(mode_col));
+
+                                    ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                                        ui.add_enabled_ui(available && !busy, |ui| {
+                                            let virt_btn = egui::Button::new(
+                                                RichText::new("Sare Birtuala (intlan)")
+                                                    .size(11.5)
+                                                    .strong()
+                                                    .color(if is_virt { Color32::BLACK } else { p.text_primary }),
+                                            )
+                                            .fill(if is_virt { EMERALD } else { p.card_bg })
+                                            .stroke(Stroke::new(1.0, if is_virt { EMERALD } else { p.card_border }))
+                                            .rounding(Rounding::same(6.0));
+                                            if ui
+                                                .add(virt_btn)
+                                                .on_hover_text("Konektatu intlan txartelera (Erronka-WinServer2025 + Erronka-OPNsense) eta deskonektatu NAT")
+                                                .clicked()
+                                            {
+                                                let st = self.state.clone();
+                                                self.rt.spawn(async move {
+                                                    let _ = vbox_set_win11_network_mode(st, "virtual").await;
+                                                });
+                                            }
+
+                                            let phys_btn = egui::Button::new(
+                                                RichText::new("Sare Fisikoa (NAT / Rack)")
+                                                    .size(11.5)
+                                                    .strong()
+                                                    .color(if is_phys { Color32::BLACK } else { p.text_primary }),
+                                            )
+                                            .fill(if is_phys { Color32::from_rgb(56, 189, 248) } else { p.card_bg })
+                                            .stroke(Stroke::new(1.0, if is_phys { Color32::from_rgb(56, 189, 248) } else { p.card_border }))
+                                            .rounding(Rounding::same(6.0));
+                                            if ui
+                                                .add(phys_btn)
+                                                .on_hover_text("Konektatu NAT txartelera (Etxetik Tailscale bidez Eskolako Rack fisikora sartzeko) eta deskonektatu intlan")
+                                                .clicked()
+                                            {
+                                                let st = self.state.clone();
+                                                self.rt.spawn(async move {
+                                                    let _ = vbox_set_win11_network_mode(st, "physical").await;
+                                                });
+                                            }
+                                        });
+                                    });
+                                });
+                            });
+                    }
                 });
             ui.add_space(8.0);
         }

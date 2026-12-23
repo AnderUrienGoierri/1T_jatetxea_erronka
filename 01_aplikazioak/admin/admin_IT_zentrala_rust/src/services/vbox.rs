@@ -47,7 +47,12 @@ fn parse_vm_names(stdout: &str) -> Vec<String> {
         .collect()
 }
 
-async fn query_vm_state(name: &str, in_running_list: bool) -> String {
+async fn query_vm_details(name: &str, in_running_list: bool) -> (String, bool, bool) {
+    let default_state = if in_running_list {
+        "running".to_string()
+    } else {
+        "poweroff".to_string()
+    };
     match timeout(
         Duration::from_secs(4),
         hidden_vbox_cmd()
@@ -58,26 +63,23 @@ async fn query_vm_state(name: &str, in_running_list: bool) -> String {
     {
         Ok(Ok(out)) if out.status.success() => {
             let stdout = String::from_utf8_lossy(&out.stdout);
+            let mut vm_state = default_state;
+            let mut nic1 = false;
+            let mut nic2 = false;
             for line in stdout.lines() {
                 if let Some(rest) = line.strip_prefix("VMState=\"") {
                     if let Some(val) = rest.strip_suffix('"') {
-                        return val.to_string();
+                        vm_state = val.to_string();
                     }
+                } else if line == "cableconnected1=\"on\"" {
+                    nic1 = true;
+                } else if line == "cableconnected2=\"on\"" {
+                    nic2 = true;
                 }
             }
-            if in_running_list {
-                "running".into()
-            } else {
-                "poweroff".into()
-            }
+            (vm_state, nic1, nic2)
         }
-        _ => {
-            if in_running_list {
-                "running".into()
-            } else {
-                "poweroff".into()
-            }
-        }
+        _ => (default_state, false, false),
     }
 }
 
@@ -99,10 +101,10 @@ pub async fn refresh_vbox_status(state: SharedState) {
                 let is_inst = installed.iter().any(|n| n == name);
                 let in_run = running_list.iter().any(|n| n == name);
                 handles.push(tokio::spawn(async move {
-                    let vm_state = if is_inst {
-                        query_vm_state(name, in_run).await
+                    let (vm_state, nic1_connected, nic2_connected) = if is_inst {
+                        query_vm_details(name, in_run).await
                     } else {
-                        "missing".into()
+                        ("missing".into(), false, false)
                     };
                     VBoxVmInfo {
                         name: name.into(),
@@ -111,6 +113,8 @@ pub async fn refresh_vbox_status(state: SharedState) {
                         installed: is_inst,
                         running: vm_state == "running",
                         vm_state,
+                        nic1_connected,
+                        nic2_connected,
                     }
                 }));
             }
@@ -137,6 +141,8 @@ pub async fn refresh_vbox_status(state: SharedState) {
                     installed: false,
                     running: false,
                     vm_state: "missing".into(),
+                    nic1_connected: false,
+                    nic2_connected: false,
                 })
                 .collect();
             if let Ok(mut guard) = state.write() {
@@ -202,6 +208,90 @@ pub async fn vbox_infra_group_action(state: SharedState, action: &str) -> Result
         }
     }
     Ok(results.join(" | "))
+}
+
+pub async fn vbox_set_win11_network_mode(state: SharedState, mode: &str) -> Result<String, String> {
+    let vm = "Erronka-Windows11-Pro";
+    let (nic1, nic2, label) = match mode {
+        "physical" => ("on", "off", "Sare Fisikoa (NAT / Tailscale)"),
+        "virtual" => ("off", "on", "Sare Birtuala (intlan)"),
+        _ => return Err(format!("Sare modu ezezaguna: {mode}")),
+    };
+
+    let is_running = state
+        .read()
+        .ok()
+        .and_then(|g| g.vbox_vms.iter().find(|v| v.name == vm).map(|v| v.running))
+        .unwrap_or(false);
+
+    if let Ok(mut g) = state.write() {
+        g.vbox_busy = true;
+        g.push_audit("VirtualBox", format!("{vm} sarea aldatzen -> {label}..."));
+    }
+
+    let outcome = if is_running {
+        let r1 = timeout(
+            Duration::from_secs(10),
+            hidden_vbox_cmd().args(["controlvm", vm, "setlinkstate1", nic1]).output(),
+        )
+        .await;
+        let r2 = timeout(
+            Duration::from_secs(10),
+            hidden_vbox_cmd().args(["controlvm", vm, "setlinkstate2", nic2]).output(),
+        )
+        .await;
+        let _ = timeout(
+            Duration::from_secs(10),
+            hidden_vbox_cmd().args(["controlvm", vm, "setlinkstate3", "off"]).output(),
+        )
+        .await;
+        match (r1, r2) {
+            (Ok(Ok(o1)), Ok(Ok(o2))) if o1.status.success() && o2.status.success() => {
+                Ok(format!("{vm} -> {label}"))
+            }
+            (Ok(Ok(o1)), _) if !o1.status.success() => {
+                Err(String::from_utf8_lossy(&o1.stderr).trim().to_string())
+            }
+            (_, Ok(Ok(o2))) if !o2.status.success() => {
+                Err(String::from_utf8_lossy(&o2.stderr).trim().to_string())
+            }
+            _ => Err("Ezin izan da VirtualBox sare-kablea aldatu".into()),
+        }
+    } else {
+        let r = timeout(
+            Duration::from_secs(10),
+            hidden_vbox_cmd()
+                .args([
+                    "modifyvm",
+                    vm,
+                    "--cableconnected1",
+                    nic1,
+                    "--cableconnected2",
+                    nic2,
+                    "--cableconnected3",
+                    "off",
+                ])
+                .output(),
+        )
+        .await;
+        match r {
+            Ok(Ok(out)) if out.status.success() => Ok(format!("{vm} -> {label}")),
+            Ok(Ok(out)) => Err(String::from_utf8_lossy(&out.stderr).trim().to_string()),
+            Ok(Err(e)) => Err(format!("VBoxManage errorea: {e}")),
+            Err(_) => Err("VBoxManage denbora-muga gaindituta".into()),
+        }
+    };
+
+    if let Ok(mut g) = state.write() {
+        g.vbox_busy = false;
+        match &outcome {
+            Ok(m) => g.push_audit("VirtualBox", m),
+            Err(e) => g.push_audit("VirtualBox", format!("Errorea ({vm}): {e}")),
+        }
+    }
+
+    refresh_vbox_status(state).await;
+    outcome
 }
 
 pub fn start_vbox_monitor_loop(state: SharedState) {
