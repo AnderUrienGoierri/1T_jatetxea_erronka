@@ -630,11 +630,14 @@ public partial class MahaiaXehetasunakForm : BaseTpvForm
             btnSukalderaBidali.Enabled = false;
         }
 
-        // 3. Plateren zerrenda eraiki (parpadeorik gabe + scroll posizioa mantenduz)
+        // 3. Plateren zerrenda eraiki (parpadeorik gabe + AutoScroll hutsune bug-a saihestuz)
+        int prevScrollY = -pnlTicketLines.AutoScrollPosition.Y;
         UiPerf.RunFlickerFree(pnlTicketLines, () =>
         {
             _egindaControls.Clear();
             pnlTicketLines.Controls.Clear();
+            // WinForms AutoScroll: beti (0,0)-ra itzuli kontrol berriak jarri aurretik, goiko hutsunerik ez sortzeko!
+            pnlTicketLines.AutoScrollPosition = Point.Empty;
 
             int y = 8;
 
@@ -664,7 +667,12 @@ public partial class MahaiaXehetasunakForm : BaseTpvForm
                 pnlTicketLines.Controls.Add(rowCard);
                 y += rowCard.Height + 10;
             }
-        }, preserveScroll: true);
+        }, preserveScroll: false);
+        if (prevScrollY > 0)
+        {
+            int maxScroll = Math.Max(0, pnlTicketLines.DisplayRectangle.Height - pnlTicketLines.ClientSize.Height);
+            pnlTicketLines.AutoScrollPosition = new Point(0, Math.Min(prevScrollY, maxScroll));
+        }
     }
 
     private Control SortuLerroTxartela(EskaeraLerroaDto lerro, int cardWidth)

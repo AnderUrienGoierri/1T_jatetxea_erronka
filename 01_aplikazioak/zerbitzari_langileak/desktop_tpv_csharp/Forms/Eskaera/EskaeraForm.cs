@@ -646,11 +646,33 @@ public partial class EskaeraForm : BaseTpvForm
                 {
                     g.FillEllipse(alergBg, alergRect);
                 }
-                using (var alergFont = Theme.BodyFont(this, 10.5f, bold: true))
+                // Triangelua eta "!" bektore-geometriarekin matematikoki zentratuta (Unicode "⚠" desbideratzea saihesteko)
+                float acx = alergRect.X + alergRect.Width / 2f;
+                float acy = alergRect.Y + alergRect.Height / 2f;
+                float triHalfW = topBtnSz * 0.28f;
+                float triTop = acy - topBtnSz * 0.24f;
+                float triBot = acy + topBtnSz * 0.21f;
+                var triPts = new PointF[]
                 {
-                    TextRenderer.DrawText(g, "⚠", alergFont, alergRect, Color.White,
-                        TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
-                }
+                    new(acx, triTop),
+                    new(acx - triHalfW, triBot),
+                    new(acx + triHalfW, triBot)
+                };
+                using var triPen = new Pen(Color.White, Math.Max(1.6f, S(2) * 0.85f))
+                {
+                    LineJoin = LineJoin.Round,
+                    StartCap = LineCap.Round,
+                    EndCap = LineCap.Round
+                };
+                g.DrawPolygon(triPen, triPts);
+                using var exclPen = new Pen(Color.White, Math.Max(1.6f, S(2) * 0.85f))
+                {
+                    StartCap = LineCap.Round,
+                    EndCap = LineCap.Round
+                };
+                g.DrawLine(exclPen, acx, triTop + topBtnSz * 0.16f, acx, triBot - topBtnSz * 0.13f);
+                float dotD = Math.Max(2f, topBtnSz * 0.08f);
+                g.FillEllipse(Brushes.White, acx - dotD / 2f, triBot - topBtnSz * 0.07f - dotD / 2f, dotD, dotD);
             }
 
             // 3b. Goiko eskuineko "+" pilula azkarra (bektore-lerroekin matematikoki zentratuta)
