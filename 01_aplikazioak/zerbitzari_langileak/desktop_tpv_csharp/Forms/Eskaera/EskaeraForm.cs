@@ -20,6 +20,7 @@ public partial class EskaeraForm : BaseTpvForm
     private string _aukeratutakoKategoria = "Edariak";
     private string _aukeratutakoEdariAzpikat = "Guztiak";
     private FlowLayoutPanel _pnlEdariAzpikategoriak = null!;
+    private Button _btnKatLehena = null!;
 
     private static readonly string[] EdariAzpikategoriakLehenetsiak =
     {
@@ -69,15 +70,38 @@ public partial class EskaeraForm : BaseTpvForm
         btnAtzera.Click += (s, e) => Close();
         btnBidali.Click += async (s, e) => await EskaeraBidaliAsync();
 
+        // 4 janari kategoriak zehatz (DBko ENUM-arekin bat): Sarrerakoa, Lehena, Bigarrena, Postrea
+        btnKatHastekoak.Text = "Sarrerakoa";
+        btnKatHaragiak.Text = "Bigarrena";
+        btnKatPostreak.Text = "Postrea";
+        _btnKatLehena = new Button
+        {
+            BackColor = Color.White,
+            Cursor = Cursors.Hand,
+            FlatStyle = FlatStyle.Flat,
+            Font = btnKatHastekoak.Font,
+            ForeColor = btnKatHastekoak.ForeColor,
+            Margin = new Padding(0, 0, 10, 0),
+            Name = "btnKatLehena",
+            Padding = new Padding(12, 0, 12, 0),
+            Size = new Size(140, 48),
+            Text = "Lehena",
+            UseVisualStyleBackColor = false
+        };
+        _btnKatLehena.FlatAppearance.BorderSize = 0;
+        pnlKategoriak.Controls.Add(_btnKatLehena);
+        pnlKategoriak.Controls.SetChildIndex(_btnKatLehena, pnlKategoriak.Controls.GetChildIndex(btnKatHastekoak) + 1);
+
         // Barrako langileen rol mugaketa: soilik edariak, kafeak eta barrako produktuak
         bool isBarrakoa = _langilea.Rola.Contains("Barra", StringComparison.OrdinalIgnoreCase);
         if (isBarrakoa)
         {
             btnKatHastekoak.Visible = false;
+            _btnKatLehena.Visible = false;
             btnKatHaragiak.Visible = false;
             btnKatGuztiak.Visible = false;
             btnKatEdariak.Text = "Edariak";
-            btnKatPostreak.Text = "Postreak & Kafeak";
+            btnKatPostreak.Text = "Postrea & Kafeak";
             lblZerbitzaria.Text = $"Barrakoa: {_langilea.Izena} (Edariak & Kafeak soilik)";
             lblMahaiaTit.Text = $"T1 Jatetxea (Barra TPV) - Mahaia {_mahaia.Zenbakia}";
         }
@@ -91,9 +115,10 @@ public partial class EskaeraForm : BaseTpvForm
 
         // Kategoriak botoien ekitaldiak
         btnKatEdariak.Click += (s, e) => AldatuKategoria("Edariak");
-        btnKatHastekoak.Click += (s, e) => AldatuKategoria("Hastekoak");
-        btnKatHaragiak.Click += (s, e) => AldatuKategoria("Haragiak");
-        btnKatPostreak.Click += (s, e) => AldatuKategoria("Postreak");
+        btnKatHastekoak.Click += (s, e) => AldatuKategoria("Sarrerakoa");
+        _btnKatLehena.Click += (s, e) => AldatuKategoria("Lehena");
+        btnKatHaragiak.Click += (s, e) => AldatuKategoria("Bigarrena");
+        btnKatPostreak.Click += (s, e) => AldatuKategoria("Postrea");
         btnKatGuztiak.Click += (s, e) => AldatuKategoria("Guztiak");
 
         // Edarien azpikategorien barra (Urak, Freskagarriak, Garagardoak, Ardoak, Kafeak...)
@@ -214,7 +239,7 @@ public partial class EskaeraForm : BaseTpvForm
         lblZerbitzaria.Visible = ClientSize.Width >= 900;
         _pnlEdariAzpikategoriak.MaximumSize = new Size(Math.Max(300, splitMain.Panel1.ClientSize.Width - 24), 0);
 
-        Button[] katBtns = { btnKatEdariak, btnKatHastekoak, btnKatHaragiak, btnKatPostreak, btnKatGuztiak };
+        Button[] katBtns = { btnKatEdariak, btnKatHastekoak, _btnKatLehena, btnKatHaragiak, btnKatPostreak, btnKatGuztiak };
         foreach (var b in katBtns)
         {
             b.AutoSize = true;
@@ -392,29 +417,6 @@ public partial class EskaeraForm : BaseTpvForm
 
                 _pnlEdariAzpikategoriak.Controls.Add(btn);
             }
-            var kredituak = new LinkLabel
-            {
-                Text = "Irudien egileak",
-                AutoSize = true,
-                Margin = new Padding(Theme.S(this, 8), Theme.S(this, 10), 0, 0)
-            };
-            kredituak.LinkClicked += (_, _) =>
-            {
-                try
-                {
-                    string localCredits = Path.Combine(AppContext.BaseDirectory, "Assets", "Images", "kredituak.html");
-                    string target = File.Exists(localCredits)
-                        ? localCredits
-                        : new Uri(_api.MediaBaseUri, "kredituak.html").ToString();
-                    System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(
-                        target) { UseShellExecute = true });
-                }
-                catch (System.ComponentModel.Win32Exception ex)
-                {
-                    MessageBox.Show($"Ezin izan da lizentzien orria ireki: {ex.Message}", "Irudien egileak");
-                }
-            };
-            _pnlEdariAzpikategoriak.Controls.Add(kredituak);
         }, preserveScroll: true);
     }
 
@@ -431,9 +433,10 @@ public partial class EskaeraForm : BaseTpvForm
         var btns = new[]
         {
             (btnKatEdariak, "Edariak"),
-            (btnKatHastekoak, "Hastekoak"),
-            (btnKatHaragiak, "Haragiak"),
-            (btnKatPostreak, "Postreak"),
+            (btnKatHastekoak, "Sarrerakoa"),
+            (_btnKatLehena, "Lehena"),
+            (btnKatHaragiak, "Bigarrena"),
+            (btnKatPostreak, "Postrea"),
             (btnKatGuztiak, "Guztiak")
         };
 
@@ -525,11 +528,14 @@ public partial class EskaeraForm : BaseTpvForm
         if (aKat.StartsWith("edari"))
             return DaEdariKategoria(platerKategoria);
 
-        if (aKat.StartsWith("hastek") || aKat.StartsWith("sarrera") || aKat.StartsWith("lehen"))
-            return pKat.Contains("sarrera") || pKat.Contains("lehen") || pKat.Contains("hastek");
+        if (aKat.StartsWith("sarrera"))
+            return pKat.StartsWith("sarrera");
 
-        if (aKat.StartsWith("haragi") || aKat.StartsWith("arrain") || aKat.StartsWith("bigarren"))
-            return pKat.Contains("bigarren") || pKat.Contains("haragi") || pKat.Contains("arrain");
+        if (aKat.StartsWith("lehen"))
+            return pKat.StartsWith("lehen");
+
+        if (aKat.StartsWith("bigarren"))
+            return pKat.StartsWith("bigarren");
 
         if (aKat.StartsWith("postre"))
             return pKat.StartsWith("postre");
