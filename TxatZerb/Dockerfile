@@ -10,19 +10,20 @@ WORKDIR /app
 FROM mcr.microsoft.com/dotnet/sdk:8.0 AS build
 ARG BUILD_CONFIGURATION=Release
 WORKDIR /src
-COPY ["2MG3_1Erronka_TxatZerbitzaria.csproj", "."]
-RUN dotnet restore "./2MG3_1Erronka_TxatZerbitzaria.csproj"
+COPY ["Taldea1_TxatZerbitzaria.csproj", "."]
+RUN dotnet restore "./Taldea1_TxatZerbitzaria.csproj"
 COPY . .
 WORKDIR "/src/."
-RUN dotnet build "./2MG3_1Erronka_TxatZerbitzaria.csproj" -c $BUILD_CONFIGURATION -o /app/build
+RUN dotnet build "./Taldea1_TxatZerbitzaria.csproj" -c $BUILD_CONFIGURATION -o /app/build
 
 # Esta fase se usa para publicar el proyecto de servicio que se copiará en la fase final.
 FROM build AS publish
 ARG BUILD_CONFIGURATION=Release
-RUN dotnet publish "./2MG3_1Erronka_TxatZerbitzaria.csproj" -c $BUILD_CONFIGURATION -o /app/publish /p:UseAppHost=false
+RUN dotnet publish "./Taldea1_TxatZerbitzaria.csproj" -c $BUILD_CONFIGURATION -o /app/publish /p:UseAppHost=false
 
 # Esta fase se usa en producción o cuando se ejecuta desde VS en modo normal (valor predeterminado cuando no se usa la configuración de depuración)
 FROM base AS final
 WORKDIR /app
 COPY --from=publish /app/publish .
-ENTRYPOINT ["dotnet", "2MG3_1Erronka_TxatZerbitzaria.dll"]
+EXPOSE 5555
+ENTRYPOINT ["dotnet", "Taldea1_TxatZerbitzaria.dll"]

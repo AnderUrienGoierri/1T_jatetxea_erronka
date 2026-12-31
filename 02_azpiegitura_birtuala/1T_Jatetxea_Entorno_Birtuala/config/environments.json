@@ -8,64 +8,42 @@
       "api_port": 5050,
       "api_base_url": "http://127.0.0.1:5050/api/v1",
       "web_url": "http://127.0.0.1:8085",
-      "chat_url": "http://127.0.0.1:3001",
+      "chat_url": "tcp://127.0.0.1:5555",
       "odoo_url": "http://127.0.0.1:8070",
       "tv_kds_url": "http://127.0.0.1:8086"
     },
     "etxean": {
-      "deskribapena": "Etxeko WiFi Lokala (euskaltel_urite)",
-      "wifi_ssid": "euskaltel_urite",
-      "api_host": "192.168.1.130",
+      "deskribapena": "Etxeko WiFi Lokala",
+      "wifi_ssid": "",
+      "api_host": "127.0.0.1",
       "api_port": 5050,
-      "api_base_url": "http://192.168.1.130:5050/api/v1",
-      "web_url": "http://192.168.1.130:8085",
-      "chat_url": "http://192.168.1.130:3001",
-      "odoo_url": "http://192.168.1.130:8070",
-      "tv_kds_url": "http://192.168.1.130:8086"
-    },
-    "innovatek": {
-      "deskribapena": "Innovatek Sarea (Router ASUS / INN-WPRIVATE / Kablez)",
-      "wifi_ssid": "INN-WPRIVATE",
-      "api_host": "10.100.30.127",
-      "api_port": 5050,
-      "api_base_url": "http://10.100.30.127:5050/api/v1",
-      "web_url": "http://10.100.30.127:8085",
-      "chat_url": "http://10.100.30.127:3001",
-      "odoo_url": "http://10.100.30.127:8070",
-      "tv_kds_url": "http://10.100.30.127:8086"
-    },
-    "tolosako_etxea": {
-      "deskribapena": "Tolosako Etxeko WiFi Sarea",
-      "wifi_ssid": "MIWIFI_dc7U",
-      "api_host": "192.168.1.180",
-      "api_port": 5050,
-      "api_base_url": "http://192.168.1.180:5050/api/v1",
-      "web_url": "http://192.168.1.180:8085",
-      "chat_url": "http://192.168.1.180:3001",
-      "odoo_url": "http://192.168.1.180:8070",
-      "tv_kds_url": "http://192.168.1.180:8086"
+      "api_base_url": "http://127.0.0.1:5050/api/v1",
+      "web_url": "http://127.0.0.1:8085",
+      "chat_url": "tcp://127.0.0.1:5555",
+      "odoo_url": "http://127.0.0.1:8070",
+      "tv_kds_url": "http://127.0.0.1:8086"
     },
     "eskola": {
-      "deskribapena": "Goierri Eskolako laborategiko WiFi/LAN sarea",
-      "wifi_ssid": "GOI_Ikasleak",
-      "api_host": "172.16.243.72",
+      "deskribapena": "Goierri Eskolako laborategi fisikoa (DMZ 192.168.20.5 / LAN MySQL 192.168.10.5)",
+      "wifi_ssid": "Taldea1",
+      "api_host": "192.168.20.5",
       "api_port": 5050,
-      "api_base_url": "http://172.16.243.72:5050/api/v1",
-      "web_url": "http://172.16.243.72:8085",
-      "chat_url": "http://172.16.243.72:3001",
-      "odoo_url": "http://172.16.243.72:8070",
-      "tv_kds_url": "http://172.16.243.72:8086"
+      "api_base_url": "http://192.168.20.5:5050/api/v1",
+      "web_url": "http://192.168.20.5:80",
+      "chat_url": "tcp://192.168.20.5:5555",
+      "odoo_url": "http://192.168.20.5:8070",
+      "tv_kds_url": "http://127.0.0.1:8086"
     },
     "vbox_erronka": {
-      "deskribapena": "VirtualBox 3 Makina Birtualen Ingurunea (OPNsense + Ubuntu + Windows)",
+      "deskribapena": "VirtualBox 4 Makina Birtualen Ingurunea (OPNsense + WinServer2025 + Ubuntu DMZ + Win11)",
       "wifi_ssid": "",
       "api_host": "127.0.0.1",
       "api_port": 5051,
       "api_base_url": "http://127.0.0.1:5051/api/v1",
       "web_url": "http://127.0.0.1:8088",
-      "chat_url": "http://192.168.10.10:3001",
-      "odoo_url": "http://192.168.10.10:8069",
-      "tv_kds_url": "http://192.168.10.10:8086"
+      "chat_url": "tcp://192.168.20.5:5555",
+      "odoo_url": "http://192.168.20.5:8069",
+      "tv_kds_url": "http://127.0.0.1:8086"
     }
   }
 }
