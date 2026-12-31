@@ -200,7 +200,33 @@ app.Use(async (context, next) =>
         if (context.User?.Identity?.IsAuthenticated == true)
         {
             erabiltzailea = context.User.FindFirst(System.Security.Claims.ClaimTypes.Name)?.Value
+                ?? context.User.FindFirst("izena")?.Value
+                ?? context.User.FindFirst("name")?.Value
+                ?? context.User.FindFirst("unique_name")?.Value
+                ?? context.User.FindFirst("erabiltzailea")?.Value
+                ?? context.User.FindFirst("sub")?.Value
                 ?? context.User.Identity?.Name;
+        }
+        if (string.IsNullOrWhiteSpace(erabiltzailea) &&
+            context.Request.Headers.TryGetValue("Authorization", out var authVal))
+        {
+            var authStr = authVal.ToString();
+            if (authStr.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase))
+            {
+                try
+                {
+                    var jwtToken = new System.IdentityModel.Tokens.Jwt.JwtSecurityTokenHandler()
+                        .ReadJwtToken(authStr["Bearer ".Length..].Trim());
+                    erabiltzailea = jwtToken.Claims.FirstOrDefault(c =>
+                        c.Type == "izena" ||
+                        c.Type == "name" ||
+                        c.Type == "unique_name" ||
+                        c.Type == "erabiltzailea" ||
+                        c.Type == System.Security.Claims.ClaimTypes.Name ||
+                        c.Type == "sub")?.Value;
+                }
+                catch { }
+            }
         }
         if (string.IsNullOrWhiteSpace(erabiltzailea))
         {
