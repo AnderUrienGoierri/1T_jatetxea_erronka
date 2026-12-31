@@ -13,7 +13,7 @@ Dokumentu honek **1T Jatetxea Kudeaketa Sistema Integralaren** multi-agente egit
 | `agente_03` | **Desktop C# TPV Ingeniaria** | `01_aplikazioak/zerbitzari_langileak/desktop_tpv_csharp` | C# .NET 10 Windows Forms, JWT Bearer, TCP NDJSON Txat (`:5555`) |
 | `agente_04` | **Desktop JavaFX & Txat Sistema** | `01_aplikazioak/admin/admin_desktop_java`, `01_aplikazioak/sukalde_langileak/desktop_sukaldea_kds`, `01_aplikazioak/zerbitzari_langileak/desktop_barra_bds`, `01_aplikazioak/biltegi_langileak/desktop_biltegia_stock`, `01_aplikazioak/admin/komunak/desktop_javafx_*`, `01_aplikazioak/txat_java_app/TxatAplikazioa` | Java 21, JavaFX 21.0.6, FXML, Maven Multi-Modulua, Java NDJSON Txat (`:5555`) |
 | `agente_05` | **Web PHP Garatzailea & DMZ Zaindaria** | `01_aplikazioak/bezeroak/web_php_bezeroak` | Apache, PHP 8.4, VLAN 20 DMZ (`:80` / `:8085`), cURL REST Client (Zero Direct DB Access) |
-| `agente_06` | **Mugikor eta Android TV Garatzailea** | `01_aplikazioak/zerbitzari_langileak/zerbitzaria_komandera_android`, `01_aplikazioak/sukalde_langileak/sukaldea_kds_android_tv`, `01_aplikazioak/admin/admin_IT_zentrala/mobile_android` | Kotlin, Jetpack Compose, Retrofit, ADB Scripts |
+| `agente_06` | **Mugikor eta Android TV Garatzailea** | `01_aplikazioak/bezeroak/mobile_bezeroa_flutter`, `01_aplikazioak/zerbitzari_langileak/zerbitzaria_komandera_android`, `01_aplikazioak/sukalde_langileak/sukaldea_kds_android_tv`, `01_aplikazioak/admin/admin_IT_zentrala/mobile_android` | Flutter/Dart, Kotlin, Jetpack Compose, Retrofit, ADB Scripts |
 | `agente_07` | **Sare, Segurtasun eta DevSecOps Ingeniaria** | `02_azpiegitura_birtuala`, `03_laborategi_fisikoa`, `.github/workflows` | OPNsense (`re0` LAN / `re1` DMZ / `:8443`), Cisco SG200-50, Docker Compose, CI/CD |
 | `agente_08` | **Figma UI/UX Ikuskatzaile eta Auditorea** | `.gemini/`, Figma Educational Workspace | Figma Auto-Layout, Token Sistema, Inter / JetBrains Mono, Zinc Dark Mode |
 
@@ -36,6 +36,7 @@ Ataka      Zerbitzua                       Protokoloa   Helbide Ofiziala
 5432       PostgreSQL 15 (Odoo DB)         TCP/PG       local 127.0.0.1:5432
 8081       phpMyAdmin                      HTTP         127.0.0.1:8081
 8082       Adminer                         HTTP         127.0.0.1:8082
+9443       Portainer CE (Docker UI)        HTTPS        DMZ 192.168.20.5:9443 / Tailscale 100.123.223.123:9443
 8443       OPNsense WebGUI                 HTTP         192.168.10.1:8443 / VBox 127.0.0.1:8443
 3391/3392  WinServer / Win11 RDP           TCP/RDP      VBox NAT
 2222-2232  SSH Administrazio Atakak        TCP/SSH      VBox NAT
@@ -51,4 +52,4 @@ Ataka      Zerbitzua                       Protokoloa   Helbide Ofiziala
 
 1. **Diseinu Ate (`agente_08`):** `.gemini/FIGMA_DISEINU_ARAUAK.md` arauak betetzen ditu (zinc iluna, semantika bakarrik, geruza-izenak = kode-izenak).
 2. **Segurtasun Ate (`agente_07`):** `Zero Secret Leakage`, JWT Bearer + RBAC, Admin IT localhost binding eta isolamendu sare-arauak betetzen ditu; zero emoji.
-3. **Integrazio Ate (`agente_01`/`agente_02`):** API kontratuak (`90` ibilbide totalak, `86` OpenAPI), MySQL 8.4 (`14` taula + `3` bista) eta ataka finkoak errespetatzen ditu.
+3. **Integrazio Ate (`agente_01`/`agente_02`):** API kontratuak (`90` ibilbide totalak, `86` OpenAPI, **SSE `/api/v1/events/stream`** eta **`/* app=... */` SQL trazabilitatea**), MySQL 8.4 (`14` taula + `3` bista) eta ataka finkoak errespetatzen ditu.
