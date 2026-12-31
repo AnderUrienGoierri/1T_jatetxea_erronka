@@ -5,47 +5,69 @@
 <?import javafx.scene.control.Label?>
 <?import javafx.scene.control.PasswordField?>
 <?import javafx.scene.control.TextField?>
+<?import javafx.scene.control.Tooltip?>
+<?import javafx.scene.image.Image?>
+<?import javafx.scene.image.ImageView?>
 <?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
 <?import javafx.scene.layout.StackPane?>
 <?import javafx.scene.layout.VBox?>
 <?import javafx.scene.shape.Circle?>
 
 <StackPane styleClass="login-screen" stylesheets="@../css/app.css" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="eus.goierri.jatetxea.admin.controller.SaioHasieraKontrolagailua">
     <HBox maxHeight="570" maxWidth="980" styleClass="login-card">
-        <VBox prefWidth="430" spacing="22" styleClass="login-brand-panel">
+        <VBox prefWidth="430" spacing="20" styleClass="login-brand-panel">
             <padding>
-                <Insets bottom="42" left="42" right="42" top="46" />
+                <Insets bottom="44" left="44" right="44" top="46" />
             </padding>
-            <Label styleClass="brand-mark" text="T1" />
-            <VBox spacing="10">
-                <Label styleClass="login-brand-title" text="Jatetxea" />
+            <ImageView fitHeight="92" fitWidth="92" pickOnBounds="true" preserveRatio="true" styleClass="login-logo">
+                <image>
+                    <Image url="@../img/t1_logo.png" />
+                </image>
+            </ImageView>
+            <VBox spacing="8">
+                <Label styleClass="login-brand-title" text="1T Jatetxea" />
                 <Label styleClass="login-brand-subtitle" text="Kudeaketa, xehetasunez." />
-               <Label styleClass="brand-eyebrow" text="ITALO-EUSKAL SUKALDEA" />
+                <Label styleClass="brand-eyebrow" text="ITALO-EUSKAL SUKALDEA" />
             </VBox>
-            <Label styleClass="login-brand-copy" text="Back-office plataforma&#10;Jabearentzat eta kudeatzaileentzat" wrapText="true" />
+            <Region styleClass="brand-divider" maxWidth="72" minHeight="3" prefHeight="3" />
+            <Region VBox.vgrow="ALWAYS" />
+            <Label styleClass="login-brand-copy" text="Back-office plataforma&#10;Kudeatzaile eta IT taldearentzat" wrapText="true" />
         </VBox>
-        <VBox prefWidth="550" spacing="18" styleClass="login-form-panel">
-            <padding>
-                <Insets bottom="52" left="64" right="64" top="58" />
-            </padding>
-            <HBox alignment="CENTER_LEFT" spacing="8" styleClass="api-status">
-                <Circle fx:id="apiStatusDot" fill="#d97706" radius="5" />
-                <Label fx:id="apiStatusLabel" styleClass="api-status-pending" text="API egoera egiaztatzen..." HBox.hgrow="ALWAYS" />
-                <Button fx:id="refreshApiButton" onAction="#eguneratuApiEgoera" styleClass="text-button" text="Berritu" />
+        <VBox prefWidth="550" spacing="0" styleClass="login-form-panel">
+            <HBox alignment="CENTER_RIGHT">
+                <padding>
+                    <Insets bottom="0" left="24" right="22" top="18" />
+                </padding>
+                <HBox alignment="CENTER_LEFT" spacing="8" styleClass="api-status-compact">
+                    <Circle fx:id="apiStatusDot" fill="#d97706" radius="4.5" />
+                    <Label fx:id="apiStatusLabel" styleClass="api-status-pending" text="API egiaztatzen..." />
+                    <Button fx:id="refreshApiButton" onAction="#eguneratuApiEgoera" styleClass="icon-refresh-button" text="↻">
+                        <tooltip>
+                            <Tooltip text="API egoera berritu" />
+                        </tooltip>
+                    </Button>
+                </HBox>
             </HBox>
-            <Label styleClass="page-title" text="Ongi etorri" />
-            <Label styleClass="muted-text" text="Hasi saioa zure kudeatzaile edo admin kontuarekin." />
-            <VBox spacing="8">
-                <Label styleClass="field-label" text="Erabiltzailea" />
-                <TextField fx:id="usernameField" promptText="Erabiltzaile-izena" />
+            <VBox spacing="18" VBox.vgrow="ALWAYS" alignment="CENTER_LEFT">
+                <padding>
+                    <Insets bottom="48" left="64" right="64" top="26" />
+                </padding>
+                <VBox spacing="6">
+                    <Label styleClass="page-title" text="Ongi etorri" />
+                    <Label styleClass="muted-text" text="Hasi saioa zure kudeatzaile edo IT kontuarekin." />
+                </VBox>
+                <VBox spacing="8">
+                    <Label styleClass="field-label" text="Erabiltzailea" />
+                    <TextField fx:id="usernameField" promptText="Erabiltzaile-izena" />
+                </VBox>
+                <VBox spacing="8">
+                    <Label styleClass="field-label" text="PIN" />
+                    <PasswordField fx:id="pinField" onAction="#hasiSaioa" promptText="Sartu PINa" />
+                </VBox>
+                <Button fx:id="signInButton" maxWidth="Infinity" onAction="#hasiSaioa" styleClass="primary-button" text="Saioa hasi" />
+                <Label fx:id="errorLabel" maxWidth="Infinity" minHeight="22" styleClass="inline-message" wrapText="true" />
             </VBox>
-            <VBox spacing="8">
-                <Label styleClass="field-label" text="PIN" />
-                <PasswordField fx:id="pinField" promptText="Sartu PINa" />
-            </VBox>
-            <Label fx:id="errorLabel" styleClass="inline-message" wrapText="true" />
-            <Button fx:id="signInButton" maxWidth="Infinity" onAction="#hasiSaioa" styleClass="primary-button" text="Saioa hasi" />
-            <Label styleClass="fine-print" text="Konexioa: REST API · Ez da datu-basera zuzenean konektatzen" wrapText="true" />
         </VBox>
     </HBox>
 </StackPane>
