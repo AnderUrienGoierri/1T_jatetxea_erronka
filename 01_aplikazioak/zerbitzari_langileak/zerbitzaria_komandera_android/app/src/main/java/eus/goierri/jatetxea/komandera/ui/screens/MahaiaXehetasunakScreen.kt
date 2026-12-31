@@ -42,6 +42,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import eus.goierri.jatetxea.komandera.data.api.ApiClient
+import eus.goierri.jatetxea.komandera.data.api.parseApiError
 import eus.goierri.jatetxea.komandera.data.model.*
 import eus.goierri.jatetxea.komandera.ui.components.PlateraIrudia
 import eus.goierri.jatetxea.komandera.ui.state.AppPreferences
@@ -144,11 +145,12 @@ fun MahaiaXehetasunakScreen(
                 if (res.isSuccessful) {
                     kargatuDatuak(erakutsiKargatzen = false)
                 } else {
-                    val msg = res.body()?.message ?: AppPreferences.tr(
+                    val fallback = AppPreferences.tr(
                         "Ezin izan da mahaiaren egoera aldatu.",
                         "No se pudo cambiar el estado de la mesa.",
                         "Could not update table status."
                     )
+                    val msg = parseApiError(res.errorBody()?.string(), fallback)
                     Toast.makeText(context, msg, Toast.LENGTH_LONG).show()
                 }
             } catch (_: Exception) {
@@ -192,11 +194,12 @@ fun MahaiaXehetasunakScreen(
                     ).show()
                     kargatuDatuak(erakutsiKargatzen = false)
                 } else {
-                    val msg = res.body()?.message ?: AppPreferences.tr(
+                    val fallback = AppPreferences.tr(
                         "Ezin da lerro hau ezabatu (sukaldean edo zerbitzatuta dago).",
                         "No se puede eliminar esta línea.",
                         "Cannot delete this item."
                     )
+                    val msg = parseApiError(res.errorBody()?.string(), fallback)
                     Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
                 }
             } catch (_: Exception) {

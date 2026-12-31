@@ -46,6 +46,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import eus.goierri.jatetxea.komandera.R
 import eus.goierri.jatetxea.komandera.data.api.ApiClient
+import eus.goierri.jatetxea.komandera.data.api.parseApiError
 import eus.goierri.jatetxea.komandera.data.model.LangileaDto
 import eus.goierri.jatetxea.komandera.data.model.LoginRequestDto
 import eus.goierri.jatetxea.komandera.data.network.NetworkProfiles
@@ -200,16 +201,23 @@ fun LoginScreen(
                     )
                     val res = ApiClient.createService(ApiClient.baseUrl).login(req)
                     if (res.isSuccessful && res.body()?.data?.arrakasta == true) {
-                        val saioLangilea = res.body()?.data?.langilea ?: langilea
+                        val saioData = res.body()?.data
+                        val saioLangilea = saioData?.langilea ?: langilea
+                        ApiClient.authToken = saioData?.token
                         AppPreferences.unekoPina = unekoPina
                         pinModalIrekita = false
                         onLoginSuccess(saioLangilea)
                     } else {
-                        pinErrorea = res.body()?.message ?: AppPreferences.tr(
+                        val fallback = AppPreferences.tr(
                             "PIN okerra. Saiatu berriro.",
                             "PIN incorrecto. Inténtalo de nuevo.",
                             "Incorrect PIN. Try again."
                         )
+                        pinErrorea = if (!res.isSuccessful) {
+                            parseApiError(res.errorBody()?.string(), fallback)
+                        } else {
+                            res.body()?.message ?: fallback
+                        }
                         unekoPina = ""
                     }
                 } catch (e: Exception) {
@@ -354,7 +362,7 @@ fun LoginScreenContent(
                     }
 
                     ApiStatusFooterPill(
-                        puntuaKolorea = StatusFreeDark,
+                        puntuaKolorea = puntuaKolorea,
                         egoeraAzalpena = egoeraAzalpena,
                         apiUrl = apiUrl,
                         unekoWifiSsid = unekoWifiSsid,
@@ -1068,18 +1076,6 @@ fun PinSarreraDialog(
                         }
                     }
                 }
-
-                Spacer(modifier = Modifier.height(12.dp))
-                Text(
-                    text = AppPreferences.tr(
-                        "Demo PINak: Maite (1002) · Gorka Barra (2001)",
-                        "PINs demo: Maite (1002) · Gorka Barra (2001)",
-                        "Demo PINs: Maite (1002) · Gorka Bar (2001)"
-                    ),
-                    fontFamily = JetBrainsMono,
-                    fontSize = 10.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
             }
         }
     }

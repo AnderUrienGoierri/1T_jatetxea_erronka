@@ -227,48 +227,49 @@ fun EzarpenakDialog(
                                         color = TextMuted
                                     )
                                 }
-                                if (kredituakIrekita) {
-                                    AlertDialog(
-                                        onDismissRequest = { kredituakIrekita = false },
-                                        title = { Text(AppPreferences.tr("Irudien kredituak", "Créditos de imágenes", "Image credits")) },
-                                        text = {
-                                            SelectionContainer {
-                                                Text(
-                                                    text = """
-                                                        Wikimedia Commons: argazkien tamaina murriztu da eta irudiak moztu daitezke.
-
-                                                        Sagar zukua: Verband der deutschen Fruchtsaftindustrie e.V., CC BY-SA 3.0
-                                                        https://commons.wikimedia.org/wiki/File:Apfelsaft_im_Glas.jpg
-
-                                                        Freskagarria: Jun, CC BY-SA 4.0
-                                                        https://commons.wikimedia.org/wiki/File:Coca-Cola_Okinawa_can.jpg
-
-                                                        Tonika: Reedy, CC BY-SA 3.0
-                                                        https://commons.wikimedia.org/wiki/File:Schweppes_Indian_Tonic_Water_(front).jpg
-
-                                                        Limonada: Mervat, CC BY-SA 4.0
-                                                        https://commons.wikimedia.org/wiki/File:Lemon_%26_Mint.jpg
-
-                                                        Mostoa: Augustus Binu, CC BY-SA 3.0
-                                                        https://commons.wikimedia.org/wiki/File:Grape_Juice.jpg
-
-                                                        https://creativecommons.org/licenses/by-sa/3.0/
-                                                        https://creativecommons.org/licenses/by-sa/4.0/
-                                                    """.trimIndent(),
-                                                    modifier = Modifier.verticalScroll(rememberScrollState())
-                                                )
-                                            }
-                                        },
-                                        confirmButton = {
-                                            TextButton(onClick = { kredituakIrekita = false }) {
-                                                Text(AppPreferences.tr("Itxi", "Cerrar", "Close"))
-                                            }
-                                        }
-                                    )
-                                }
                             }
 
                             Spacer(modifier = Modifier.height(16.dp))
+                        }
+
+                        if (kredituakIrekita) {
+                            AlertDialog(
+                                onDismissRequest = { kredituakIrekita = false },
+                                title = { Text(AppPreferences.tr("Irudien kredituak", "Créditos de imágenes", "Image credits")) },
+                                text = {
+                                    SelectionContainer {
+                                        Text(
+                                            text = """
+                                                Wikimedia Commons: argazkien tamaina murriztu da eta irudiak moztu daitezke.
+
+                                                Sagar zukua: Verband der deutschen Fruchtsaftindustrie e.V., CC BY-SA 3.0
+                                                https://commons.wikimedia.org/wiki/File:Apfelsaft_im_Glas.jpg
+
+                                                Freskagarria: Jun, CC BY-SA 4.0
+                                                https://commons.wikimedia.org/wiki/File:Coca-Cola_Okinawa_can.jpg
+
+                                                Tonika: Reedy, CC BY-SA 3.0
+                                                https://commons.wikimedia.org/wiki/File:Schweppes_Indian_Tonic_Water_(front).jpg
+
+                                                Limonada: Mervat, CC BY-SA 4.0
+                                                https://commons.wikimedia.org/wiki/File:Lemon_%26_Mint.jpg
+
+                                                Mostoa: Augustus Binu, CC BY-SA 3.0
+                                                https://commons.wikimedia.org/wiki/File:Grape_Juice.jpg
+
+                                                https://creativecommons.org/licenses/by-sa/3.0/
+                                                https://creativecommons.org/licenses/by-sa/4.0/
+                                            """.trimIndent(),
+                                            modifier = Modifier.verticalScroll(rememberScrollState())
+                                        )
+                                    }
+                                },
+                                confirmButton = {
+                                    TextButton(onClick = { kredituakIrekita = false }) {
+                                        Text(AppPreferences.tr("Itxi", "Cerrar", "Close"))
+                                    }
+                                }
+                            )
                         }
 
                         // 2. MODO ARGIA / ILUNA (GAUA / EGUNA)
@@ -571,9 +572,12 @@ fun EzarpenakDialog(
                         }
                         Button(
                             onClick = {
-                                ApiClient.saveBaseUrl(context, behinBehinekoUrl)
-                                onApiConfigAldatua?.invoke()
-                                onDismiss()
+                                if (ApiClient.saveBaseUrl(context, behinBehinekoUrl)) {
+                                    onApiConfigAldatua?.invoke()
+                                    onDismiss()
+                                } else {
+                                    testEmaitza = "URL baliogabea (http:// edo https:// behar da)."
+                                }
                             },
                             modifier = Modifier
                                 .weight(1.4f)

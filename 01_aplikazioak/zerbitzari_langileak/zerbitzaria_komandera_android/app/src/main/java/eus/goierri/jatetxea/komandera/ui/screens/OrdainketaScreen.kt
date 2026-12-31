@@ -31,6 +31,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -39,6 +40,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import eus.goierri.jatetxea.komandera.data.api.ApiClient
+import eus.goierri.jatetxea.komandera.data.api.parseApiError
 import eus.goierri.jatetxea.komandera.data.model.EskaeraDto
 import eus.goierri.jatetxea.komandera.data.model.LangileaDto
 import eus.goierri.jatetxea.komandera.data.model.MahaiaDto
@@ -632,6 +634,8 @@ fun OrdainketaPantailaDialog(
                                         value = cvv,
                                         onValueChange = { cvv = it },
                                         label = { Text("CVV") },
+                                        visualTransformation = PasswordVisualTransformation(),
+                                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
                                         modifier = Modifier.weight(1f),
                                         colors = OutlinedTextFieldDefaults.colors(
                                             focusedTextColor = MaterialTheme.colorScheme.onSurface,
@@ -781,7 +785,10 @@ fun OrdainketaPantailaDialog(
                                         ApiClient.service.eguneratuMahaiarenEgoera(mahaia.id, eus.goierri.jatetxea.komandera.data.model.EgoeraEguneratuRequest("Garbitzen"))
                                         onOrdainketaBurutua(emaitza)
                                     } else {
-                                        ordainketaErrorea = res.body()?.message ?: "Ezin izan da ordainketa burutu."
+                                        ordainketaErrorea = parseApiError(
+                                            res.errorBody()?.string(),
+                                            "Ezin izan da ordainketa burutu (HTTP ${res.code()})."
+                                        )
                                     }
                                 } catch (e: Exception) {
                                     ordainketaErrorea = "Errorea ordaintzean: ${e.localizedMessage ?: "Konexio akatsa"}"
@@ -1017,7 +1024,10 @@ private fun gordeTiketaFitxategian(context: Context, ordainketa: OrdainketaErant
             }
         )
         val dir = context.getExternalFilesDir(null) ?: context.filesDir
-        val fitxategia = File(dir, "Tiket_${ordainketa.tiketZenbakia.replace("/", "_")}.txt")
+        val safeTicketName = ordainketa.tiketZenbakia
+            .replace(Regex("[^A-Za-z0-9_-]"), "_")
+            .ifBlank { "tiketa" }
+        val fitxategia = File(dir, "Tiket_${safeTicketName}.txt")
         fitxategia.writeText(testua)
         Toast.makeText(context, "Tiketa ondo gorde da: ${fitxategia.name}", Toast.LENGTH_LONG).show()
     } catch (e: Exception) {
@@ -1044,11 +1054,18 @@ private fun inprimatuHTML(context: Context, lanIzena: String, html: String) {
     }
 }
 
+private fun escapeHtml(text: String): String =
+    text.replace("&", "&amp;")
+        .replace("<", "&lt;")
+        .replace(">", "&gt;")
+        .replace("\"", "&quot;")
+        .replace("'", "&#39;")
+
 private fun sortuProformaHtml(mahaia: MahaiaDto, eskaera: EskaeraDto, zerbitzaria: LangileaDto): String {
     val subtotal = eskaera.guztira / 1.10
     val bez = eskaera.guztira - subtotal
     val lerroakHtml = eskaera.lerroak.joinToString("") { l ->
-        "<tr><td>${l.kantitatea}x ${l.platerIzena}</td><td style='text-align:right;'>${String.format(Locale.ROOT, "%.2f €", l.azpitotala)}</td></tr>"
+        "<tr><td>${l.kantitatea}x ${escapeHtml(l.platerIzena)}</td><td style='text-align:right;'>${String.format(Locale.ROOT, "%.2f €", l.azpitotala)}</td></tr>"
     }
 
     return """
@@ -1071,8 +1088,8 @@ private fun sortuProformaHtml(mahaia: MahaiaDto, eskaera: EskaeraDto, zerbitzari
             <div class='center'>Goierri Kalea 1, Ordizia<br/>IFZ: B-20123456 · Tel: 943 12 34 56</div>
             <hr/>
             <div class='center bold'>*** PROFORMA / KONTU ESKAERA ***</div>
-            <div>Mahaia: ${mahaia.zenbakia} (${mahaia.kokapena})</div>
-            <div>Zerbitzaria: ${zerbitzaria.izena}</div>
+            <div>Mahaia: ${mahaia.zenbakia} (${escapeHtml(mahaia.kokapena)})</div>
+            <div>Zerbitzaria: ${escapeHtml(zerbitzaria.izena)}</div>
             <div>Eskaera #: ${eskaera.id} · Pax: ${eskaera.pertsonaKopurua}</div>
             <hr/>
             <table>
@@ -1092,12 +1109,14 @@ private fun sortuProformaHtml(mahaia: MahaiaDto, eskaera: EskaeraDto, zerbitzari
 }
 
 private fun sortuTiketHtml(ordainketa: OrdainketaErantzunaDto): String {
-    val testua = formatuTiketaTestua(
-        if (ordainketa.tiketTestua.isNotBlank()) {
-            ordainketa.tiketTestua
-        } else {
-            sortuFallbackTiketTestua(ordainketa)
-        }
+    val testua = escapeHtml(
+        formatuTiketaTestua(
+            if (ordainketa.tiketTestua.isNotBlank()) {
+                ordainketa.tiketTestua
+            } else {
+                sortuFallbackTiketTestua(ordainketa)
+            }
+        )
     )
     return """
         <!DOCTYPE html>

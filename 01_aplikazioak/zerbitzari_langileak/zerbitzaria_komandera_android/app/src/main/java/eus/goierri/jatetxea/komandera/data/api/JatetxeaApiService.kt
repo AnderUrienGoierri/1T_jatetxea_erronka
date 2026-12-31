@@ -3,10 +3,12 @@ package eus.goierri.jatetxea.komandera.data.api
 import eus.goierri.jatetxea.komandera.data.model.*
 import okhttp3.OkHttpClient
 import okhttp3.logging.HttpLoggingInterceptor
+import org.json.JSONObject
 import retrofit2.Response
 import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
 import retrofit2.http.*
+import java.net.URI
 import java.util.concurrent.TimeUnit
 
 /**
@@ -90,12 +92,45 @@ interface JatetxeaApiService {
     suspend fun getHealth(): Response<Map<String, Any>>
 }
 
+fun parseApiError(errorBody: String?, fallback: String): String {
+    if (errorBody.isNullOrBlank()) return fallback
+    return try {
+        val json = JSONObject(errorBody)
+        val msg = json.optString("message").takeIf { it.isNotBlank() }
+            ?: json.optString("error").takeIf { it.isNotBlank() }
+        msg ?: fallback
+    } catch (_: Exception) {
+        fallback
+    }
+}
+
 object ApiClient {
     private const val PREFS_NAME = "komandera_prefs"
     private const val KEY_BASE_URL = "api_base_url"
 
     // Lehenetsia: mDNS (ANDER-SGB5PRO.local:5050) — IP aldakorrik gabe
     var baseUrl: String = "http://ANDER-SGB5PRO.local:5050/api/v1/"
+
+    @Volatile
+    var authToken: String? = null
+
+    fun isValidBaseUrl(url: String): Boolean {
+        val trimmed = url.trim()
+        if (!trimmed.startsWith("http://", ignoreCase = true) &&
+            !trimmed.startsWith("https://", ignoreCase = true)
+        ) {
+            return false
+        }
+        return try {
+            val uri = URI(trimmed)
+            val scheme = uri.scheme?.lowercase()
+            (scheme == "http" || scheme == "https") &&
+                !uri.host.isNullOrBlank() &&
+                (uri.port == -1 || uri.port in 1..65535)
+        } catch (_: Exception) {
+            false
+        }
+    }
 
     fun init(context: android.content.Context) {
         val prefs = context.getSharedPreferences(PREFS_NAME, android.content.Context.MODE_PRIVATE)
@@ -106,14 +141,13 @@ object ApiClient {
         val zaharkitutakoUrlak = setOf(
             "http://192.168.5.166:5050/api/v1",
             "http://10.100.30.101:5050/api/v1",
-            "http://172.16.243.221:5050/api/v1",
-            "http://192.168.1.134:5050/api/v1"
+            "http://172.16.243.221:5050/api/v1"
         )
         val daZaharkitua = savedUrl in zaharkitutakoUrlak ||
             (savedUrl == "http://10.0.2.2:5050/api/v1" && recommendedProfile.id != "emuladorea") ||
             (recommendedProfile.id == "taldea1_dmz" && savedUrl != recommendedProfile.baseUrl.trimEnd('/'))
 
-        if (gordetakoUrl.isNullOrBlank() || daZaharkitua) {
+        if (gordetakoUrl.isNullOrBlank() || !isValidBaseUrl(gordetakoUrl) || daZaharkitua) {
             baseUrl = recommendedProfile.baseUrl
             prefs.edit().putString(KEY_BASE_URL, baseUrl).apply()
         } else {
@@ -121,12 +155,17 @@ object ApiClient {
         }
     }
 
-    fun saveBaseUrl(context: android.content.Context, url: String) {
-        baseUrl = garbituUrl(url)
+    fun saveBaseUrl(context: android.content.Context, url: String): Boolean {
+        val garbia = garbituUrl(url)
+        if (!isValidBaseUrl(garbia)) {
+            return false
+        }
+        baseUrl = garbia
         cachedUrl = null
         cachedService = null
         val prefs = context.getSharedPreferences(PREFS_NAME, android.content.Context.MODE_PRIVATE)
         prefs.edit().putString(KEY_BASE_URL, baseUrl).apply()
+        return true
     }
 
     private fun garbituUrl(url: String): String {
@@ -138,17 +177,20 @@ object ApiClient {
     }
 
     private val logging = HttpLoggingInterceptor().apply {
-        level = HttpLoggingInterceptor.Level.BODY
+        level = HttpLoggingInterceptor.Level.NONE
     }
 
     private val okHttpClient = OkHttpClient.Builder()
         .addInterceptor { chain ->
-            val request = chain.request().newBuilder()
+            val builder = chain.request().newBuilder()
                 .header("X-App-Id", "android_komandera")
                 .header("X-App-Name", "Android Zerbitzaria (Komandera)")
                 .header("User-Agent", "1T-Jatetxea-Android-Komandera/1.0 (Android; Jetpack Compose)")
-                .build()
-            chain.proceed(request)
+            val token = authToken
+            if (!token.isNullOrBlank()) {
+                builder.header("Authorization", "Bearer $token")
+            }
+            chain.proceed(builder.build())
         }
         .addInterceptor(logging)
         .connectTimeout(5, TimeUnit.SECONDS)

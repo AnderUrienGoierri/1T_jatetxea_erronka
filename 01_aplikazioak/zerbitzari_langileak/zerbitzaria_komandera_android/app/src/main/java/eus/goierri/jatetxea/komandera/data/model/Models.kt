@@ -26,7 +26,8 @@ data class LoginRequestDto(
 data class LoginEmaitzaDto(
     @SerializedName("arrakasta") val arrakasta: Boolean = false,
     @SerializedName("mezua") val mezua: String = "",
-    @SerializedName("langilea") val langilea: LangileaDto? = null
+    @SerializedName("langilea") val langilea: LangileaDto? = null,
+    @SerializedName("token") val token: String? = null
 )
 
 data class MahaiaDto(
@@ -55,7 +56,7 @@ data class PlateraDto(
 
 data class ErabilgarritasunaDto(
     @SerializedName("plateraId") val plateraId: Int,
-    @SerializedName("plateraIzena") val plateraIzena: String = "",
+    @SerializedName(value = "platerIzena", alternate = ["plateraIzena"]) val plateraIzena: String = "",
     @SerializedName("eginDaitezkeenPlaterak") val eginDaitezkeenPlaterak: Int = 0
 )
 

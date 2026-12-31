@@ -23,9 +23,9 @@ object NetworkProfiles {
             id = "taldea1_dmz",
             izena = "Taldea1 Wi-Fi (DMZ Laborategia)",
             wifiSsid = "Taldea1",
-            baseUrl = "http://192.168.20.10:5050/api/v1/",
+            baseUrl = "http://192.168.20.5:5050/api/v1/",
             kokapena = "Goierri Eskola (DMZ 192.168.20.x)",
-            deskribapena = "192.168.20.10:5050 (Taldea1)"
+            deskribapena = "192.168.20.5:5050 (Taldea1)"
         ),
         NetworkProfile(
             id = "etxean",
@@ -162,7 +162,7 @@ object NetworkProfiles {
         if (daEmuladorea()) {
             return PROFILAK.firstOrNull { it.id == "emuladorea" } ?: PROFILAK.last()
         }
-        // Laborategiko Taldea1 Wi-Fi (192.168.20.x DMZ) edo LAN (192.168.10.x) sarean -> Ubuntu DMZ API (192.168.20.10:5050)
+        // Laborategiko Taldea1 Wi-Fi (192.168.20.x DMZ) edo LAN (192.168.10.x) sarean -> Ubuntu DMZ API (192.168.20.5:5050)
         val ipLokala = lortuIpLokala()
         val wifiIzena = lortuUnekoWifiIzena(context)
         if (ipLokala?.startsWith("192.168.20.") == true ||
