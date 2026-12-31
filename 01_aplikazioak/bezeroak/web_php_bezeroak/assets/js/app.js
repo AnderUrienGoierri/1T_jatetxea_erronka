@@ -91,9 +91,12 @@ document.addEventListener("DOMContentLoaded", () => {
     konfiguratuIragazkiak();
   }
 
-  // 4. Egiaztatu txartelak (fallback zerbitzari arazoetarako)
+  // 4. Egiaztatu txartelak eta iritziak (fallback zerbitzari arazoetarako)
   if (typeof egiaztatuEdoKargatuKarta === "function") {
     egiaztatuEdoKargatuKarta();
+  }
+  if (typeof egiaztatuEdoKargatuIritziak === "function") {
+    egiaztatuEdoKargatuIritziak();
   }
 
   // 5. Goiburuko izenean edo logoan klikatzean orria freskatu eta goran kokatu
