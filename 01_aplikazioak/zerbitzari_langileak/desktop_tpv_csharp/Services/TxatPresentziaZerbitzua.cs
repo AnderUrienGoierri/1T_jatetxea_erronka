@@ -94,13 +94,22 @@ public sealed class TxatPresentziaZerbitzua : IDisposable
 
         while (!ct.IsCancellationRequested && !_disposed)
         {
+            if (string.IsNullOrWhiteSpace(_api.UnekoPina))
+            {
+                IsAuthenticated = false;
+                LastStatusInfo = "Ez dago txatera autentifikatzeko PIN aktiborik.";
+                ConnectionStateChanged?.Invoke(false, LastStatusInfo);
+                break;
+            }
+
             TcpClient? connected = null;
             foreach (string host in candidates)
             {
                 if (ct.IsCancellationRequested || _disposed) break;
+                TcpClient? client = null;
                 try
                 {
-                    var client = new TcpClient();
+                    client = new TcpClient();
                     using var timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
                     timeoutCts.CancelAfter(2500);
                     await client.ConnectAsync(host, 5555, timeoutCts.Token);
@@ -108,7 +117,10 @@ public sealed class TxatPresentziaZerbitzua : IDisposable
                     connected = client;
                     break;
                 }
-                catch { }
+                catch
+                {
+                    try { client?.Dispose(); } catch { }
+                }
             }
 
             if (connected == null)
@@ -120,12 +132,21 @@ public sealed class TxatPresentziaZerbitzua : IDisposable
                 continue;
             }
 
+            string? pin = _api.UnekoPina;
+            if (string.IsNullOrWhiteSpace(pin))
+            {
+                try { connected.Dispose(); } catch { }
+                IsAuthenticated = false;
+                LastStatusInfo = "Ez dago txatera autentifikatzeko PIN aktiborik.";
+                ConnectionStateChanged?.Invoke(false, LastStatusInfo);
+                break;
+            }
+
             _tcp = connected;
             var stream = _tcp.GetStream();
             _reader = new StreamReader(stream, new UTF8Encoding(false));
             _writer = new StreamWriter(stream, new UTF8Encoding(false)) { AutoFlush = true };
 
-            string pin = string.IsNullOrWhiteSpace(_api.UnekoPina) ? "admin" : _api.UnekoPina!;
             await SendPacketAsync(new
             {
                 type = "AUTH_1T",

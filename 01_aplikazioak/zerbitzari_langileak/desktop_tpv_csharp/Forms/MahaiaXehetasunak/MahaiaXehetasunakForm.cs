@@ -20,6 +20,7 @@ public partial class MahaiaXehetasunakForm : BaseTpvForm
     private bool _kargatzen = false;
     private bool _eragiketanAri = false; // Eragiketa bat (bidali, kobratu, etab.) martxan dagoenean true
     private readonly List<(Panel Card, Button BtnZerbitzatu, EskaeraLerroaDto Lerro)> _egindaControls = new();
+    private readonly ToolTip _toolTip = new();
     private Button _btnBarraraBidali = null!;
 
     private static readonly HashSet<string> EdariKategoriak = new(StringComparer.OrdinalIgnoreCase)
@@ -194,6 +195,7 @@ public partial class MahaiaXehetasunakForm : BaseTpvForm
             _autoRefreshTimer.Dispose();
             _pulseTimer.Stop();
             _pulseTimer.Dispose();
+            _toolTip.Dispose();
         };
 
         Load += async (s, e) =>
@@ -433,8 +435,7 @@ public partial class MahaiaXehetasunakForm : BaseTpvForm
                     };
                     btnX.FlatAppearance.BorderSize = 0;
 
-                    var tip = new ToolTip();
-                    tip.SetToolTip(btnX, "Ezabatu kontu hutsa (platerik gabe)");
+                    _toolTip.SetToolTip(btnX, "Ezabatu kontu hutsa (platerik gabe)");
 
                     btnX.MouseEnter += (s, e) =>
                     {
@@ -1168,6 +1169,16 @@ public partial class MahaiaXehetasunakForm : BaseTpvForm
 
             // 1. API bidez egoerak eguneratu
             var (ok, mezua) = await _api.BidaliSukalderaAsync(eskaera.Id);
+            if (!ok)
+            {
+                MessageBox.Show(
+                    string.IsNullOrWhiteSpace(mezua) ? "Ezin izan da sukaldera bidali." : mezua,
+                    "Errorea",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Error);
+                BistaratuHautatutakoEskaera();
+                return;
+            }
 
             // 2. Tokiko memoriako lerroak 'Martxan' jarri feedback azkarra emateko (sukaldeko platerak soilik)
             foreach (var l in zaiLerroak)

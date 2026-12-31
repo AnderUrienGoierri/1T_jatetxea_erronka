@@ -1,3 +1,4 @@
+using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
 using Jatetxea.Desktop.Models;
@@ -6,8 +7,10 @@ namespace Jatetxea.Desktop.Services;
 
 public class ApiService : IApiService
 {
+    private readonly HttpClient _healthHttp = new() { Timeout = TimeSpan.FromSeconds(10) };
     private HttpClient _http;
     private string _baseUrl;
+    private string? _jwtToken;
 
     public string BaseUrl => _baseUrl;
     public string? UnekoPina { get; private set; }
@@ -55,6 +58,8 @@ public class ApiService : IApiService
         if (string.IsNullOrWhiteSpace(izena))
         {
             UnekoPina = null;
+            _jwtToken = null;
+            _http.DefaultRequestHeaders.Authorization = null;
         }
         if (!string.IsNullOrWhiteSpace(izena))
             _http.DefaultRequestHeaders.Add("X-Langilea", izena.Trim());
@@ -72,7 +77,23 @@ public class ApiService : IApiService
         }
 
         var aurrekoHttp = _http;
-        _http = SortuHttpClient(baseUrl);
+        var berriHttp = SortuHttpClient(baseUrl);
+        if (!string.IsNullOrWhiteSpace(_jwtToken))
+        {
+            berriHttp.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", _jwtToken);
+        }
+        else if (aurrekoHttp.DefaultRequestHeaders.Authorization != null)
+        {
+            berriHttp.DefaultRequestHeaders.Authorization = aurrekoHttp.DefaultRequestHeaders.Authorization;
+        }
+        foreach (var headerName in new[] { "X-Langilea", "X-Erabiltzailea", "X-Rola" })
+        {
+            if (aurrekoHttp.DefaultRequestHeaders.TryGetValues(headerName, out var values))
+            {
+                berriHttp.DefaultRequestHeaders.TryAddWithoutValidation(headerName, values);
+            }
+        }
+        _http = berriHttp;
         _baseUrl = baseUrl;
         aurrekoHttp.Dispose();
     }
@@ -122,13 +143,8 @@ public class ApiService : IApiService
                 try
                 {
                     var candidateUri = new Uri(candidate);
-                    using var client = new HttpClient
-                    {
-                        BaseAddress = new Uri(candidateUri.GetLeftPart(UriPartial.Authority) + "/"),
-                        Timeout = TimeSpan.FromSeconds(10)
-                    };
-
-                    using var res = await client.GetAsync("health");
+                    var healthUri = new Uri(candidateUri.GetLeftPart(UriPartial.Authority) + "/health");
+                    using var res = await _healthHttp.GetAsync(healthUri);
                     if (res.IsSuccessStatusCode)
                     {
                         EguneratuBaseUrl(candidate);
@@ -225,6 +241,10 @@ public class ApiService : IApiService
             if (apiRes?.Data != null && apiRes.Data.Arrakasta && apiRes.Data.Langilea != null)
             {
                 UnekoPina = pasahitza;
+                _jwtToken = string.IsNullOrWhiteSpace(apiRes.Data.Token) ? null : apiRes.Data.Token;
+                _http.DefaultRequestHeaders.Authorization = _jwtToken != null
+                    ? new AuthenticationHeaderValue("Bearer", _jwtToken)
+                    : null;
                 TpvLogger.Info("LOGIN", $"Saioa hasita: {apiRes.Data.Langilea.Izena} ({apiRes.Data.Langilea.Rola})");
                 return (true, apiRes.Data.Mezua, apiRes.Data.Langilea);
             }
@@ -712,87 +732,6 @@ public class ApiService : IApiService
         catch (Exception ex)
         {
             return (false, $"Errorea erreserba ezeztatzean: {ex.Message}");
-        }
-    }
-
-    /// <summary>
-    /// Langileak barne-txata aktibatuta daukan egiaztatzen du.
-    /// </summary>
-    public async Task<(bool Arrakasta, string Mezua, TxatEgoeraDto? Egoera)> GetTxatEgoeraAsync(int langileaId)
-    {
-        try
-        {
-            var response = await _http.GetAsync($"txata/egoera/{langileaId}");
-            if (!response.IsSuccessStatusCode)
-            {
-                var apiErr = await response.Content.ReadFromJsonAsync<ApiResponse<object>>(JsonOptions);
-                return (false, apiErr?.Message ?? "Ezin izan da txat-egoera egiaztatu.", null);
-            }
-            var apiRes = await response.Content.ReadFromJsonAsync<ApiResponse<TxatEgoeraDto>>(JsonOptions);
-            return (true, apiRes?.Message ?? "", apiRes?.Data);
-        }
-        catch (Exception ex)
-        {
-            return (false, $"Konexio errorea: {ex.Message}", null);
-        }
-    }
-
-    /// <summary>
-    /// Gela bateko azken txat mezuak eskuratzen ditu.
-    /// </summary>
-    public async Task<(bool Arrakasta, string Mezua, List<TxatMezuaDto> Mezuak)> GetTxatMezuakAsync(string gela, int langileaId)
-    {
-        try
-        {
-            string url = $"txata/mezuak?gela={Uri.EscapeDataString(gela)}&limit=80&langileaId={langileaId}";
-            var response = await _http.GetAsync(url);
-            if (!response.IsSuccessStatusCode)
-            {
-                try
-                {
-                    var apiErr = await response.Content.ReadFromJsonAsync<ApiResponse<object>>(JsonOptions);
-                    if (!string.IsNullOrWhiteSpace(apiErr?.Message))
-                        return (false, apiErr.Message, new List<TxatMezuaDto>());
-                }
-                catch { }
-                return (false, "Txata ez dago erabilgarri.", new List<TxatMezuaDto>());
-            }
-
-            var apiRes = await response.Content.ReadFromJsonAsync<ApiResponse<TxatMezuaDto>>(JsonOptions);
-            return (true, apiRes?.Message ?? "", apiRes?.DataList ?? new List<TxatMezuaDto>());
-        }
-        catch (Exception ex)
-        {
-            return (false, $"Konexio errorea: {ex.Message}", new List<TxatMezuaDto>());
-        }
-    }
-
-    /// <summary>
-    /// Txat mezu berria bidaltzen du REST APIra.
-    /// </summary>
-    public async Task<(bool Arrakasta, string Mezua)> BidaliTxatMezuaAsync(int langileaId, string gela, string testua)
-    {
-        try
-        {
-            var payload = new { langileaId, gela, testua };
-            var response = await _http.PostAsJsonAsync("txata/mezuak", payload);
-            if (!response.IsSuccessStatusCode)
-            {
-                try
-                {
-                    var apiErr = await response.Content.ReadFromJsonAsync<ApiResponse<object>>(JsonOptions);
-                    if (!string.IsNullOrWhiteSpace(apiErr?.Message))
-                        return (false, apiErr.Message);
-                }
-                catch { }
-                return (false, "Ezin izan da mezua bidali.");
-            }
-            TpvLogger.Info("TXAT_BIDALI", $"LangileaId={langileaId} Gela={gela}");
-            return (true, "Mezua bidali da.");
-        }
-        catch (Exception ex)
-        {
-            return (false, $"Konexio errorea: {ex.Message}");
         }
     }
 }

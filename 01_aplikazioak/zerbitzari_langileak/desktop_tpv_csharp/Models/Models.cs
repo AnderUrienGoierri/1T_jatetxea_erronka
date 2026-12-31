@@ -51,6 +51,9 @@ public class LoginEmaitzaDto
 
     [JsonPropertyName("langilea")]
     public LangileaDto? Langilea { get; set; }
+
+    [JsonPropertyName("token")]
+    public string? Token { get; set; }
 }
 
 public class MahaiaDto
@@ -143,8 +146,20 @@ public class ErabilgarritasunaDto
     [JsonPropertyName("plateraId")]
     public int PlateraId { get; set; }
 
-    [JsonPropertyName("plateraIzena")]
+    [JsonPropertyName("platerIzena")]
     public string PlateraIzena { get; set; } = string.Empty;
+
+    [JsonPropertyName("plateraIzena")]
+    public string? PlateraIzenaLegacy
+    {
+        set
+        {
+            if (string.IsNullOrEmpty(PlateraIzena) && value != null)
+            {
+                PlateraIzena = value;
+            }
+        }
+    }
 
     [JsonPropertyName("eginDaitezkeenPlaterak")]
     public int EginDaitezkeenPlaterak { get; set; }
@@ -224,8 +239,17 @@ public class CartItem
 {
     public PlateraDto Platera { get; set; } = null!;
     public int Kopurua { get; set; } = 1;
-    public string Oharrak { get; set; } = string.Empty;
+    public string? Oharrak { get; set; }
     public decimal Azpitotala => Platera.Prezioa * Kopurua;
+
+    public CartItem() { }
+
+    public CartItem(PlateraDto platera, int kopurua = 1, string? oharrak = null)
+    {
+        Platera = platera;
+        Kopurua = kopurua;
+        Oharrak = oharrak;
+    }
 }
 
 public class OrdainketaEskaeraDto
