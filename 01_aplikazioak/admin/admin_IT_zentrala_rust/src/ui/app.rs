@@ -1869,6 +1869,16 @@ impl AdminZentralaApp {
         let filtered_logs: Vec<_> = mon
             .logs
             .iter()
+            .filter(|l| l.id > mon.cleared_before_id)
+            .filter(|l| {
+                // API_Logak_Zuzenean bezala: /health zarata iragazi
+                let p_low = l.path.to_lowercase();
+                !(p_low == "/health"
+                    || p_low == "/osasuna"
+                    || p_low == "/api/v1/health"
+                    || p_low == "/api/v1/osasuna"
+                    || l.app_id == "api_log_monitor")
+            })
             .filter(|l| {
                 let hhmm: String = l.time.chars().take(5).collect();
                 let entry_dt = format!("{} {}", l.date, hhmm);
@@ -1905,6 +1915,9 @@ impl AdminZentralaApp {
                     || l.path.to_lowercase().contains(&q)
                     || l.app_name.to_lowercase().contains(&q)
                     || l.user.to_lowercase().contains(&q)
+                    || l.machine.to_lowercase().contains(&q)
+                    || l.win_user.to_lowercase().contains(&q)
+                    || l.role.to_lowercase().contains(&q)
                     || l.location.to_lowercase().contains(&q)
                     || l.ip.to_lowercase().contains(&q)
                     || l.method.to_lowercase().contains(&q)
@@ -2011,7 +2024,7 @@ impl AdminZentralaApp {
             .show(ui, |ui| {
                 ui.horizontal(|ui| {
                     ui.label(
-                        RichText::new(format!("API Deien Log-a ({} erregistro)", filtered_logs.len()))
+                        RichText::new(format!("API Deien Log-a ({} erregistro · /health iragazita)", filtered_logs.len()))
                             .size(14.0)
                             .strong()
                             .color(p.text_primary),
@@ -2019,6 +2032,20 @@ impl AdminZentralaApp {
                     if mon.paused {
                         ui.label(RichText::new("PAUSATUTA").size(11.0).strong().color(AMBER));
                     }
+                    ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                        if ui
+                            .add(
+                                egui::Button::new(RichText::new("Garbitu").size(11.5).color(p.text_primary))
+                                    .rounding(Rounding::same(6.0)),
+                            )
+                            .clicked()
+                        {
+                            let max_id = mon.logs.iter().map(|l| l.id).max().unwrap_or(0);
+                            if let Ok(mut guard) = self.state.write() {
+                                guard.api_monitor.cleared_before_id = max_id;
+                            }
+                        }
+                    });
                 });
                 ui.add_space(8.0);
 
@@ -2030,40 +2057,41 @@ impl AdminZentralaApp {
                         .color(p.text_muted),
                     );
                 } else {
+                    let col_cyan = Color32::from_rgb(34, 211, 238);
+                    let col_blue = Color32::from_rgb(96, 165, 250);
+                    let col_magenta = Color32::from_rgb(217, 70, 239);
+                    let col_header = Color32::from_rgb(56, 189, 248);
+
                     ScrollArea::both()
                         .id_salt("api_logs_table_scroll")
                         .max_height(460.0)
                         .auto_shrink([false, false])
                         .show(ui, |ui| {
                             egui::Grid::new("api_logs_table")
-                                .num_columns(10)
+                                .num_columns(11)
                                 .striped(true)
-                                .spacing([14.0, 7.0])
+                                .spacing([12.0, 6.0])
                                 .show(ui, |ui| {
-                                    for h in ["Data", "Ordua", "Lekua", "Metodoa", "Egoera", "Denbora", "Aplikazioa", "Erabiltzailea", "Endpoint Bidea", "IP Helbidea"] {
-                                        ui.label(RichText::new(h).strong().color(GOLD));
+                                    for h in [
+                                        "ORDUA",
+                                        "KOD.",
+                                        "APLIKAZIOA",
+                                        "MAKINA",
+                                        "WIN/AD",
+                                        "ERABILTZ.",
+                                        "ROLA/SAILA",
+                                        "METODOA",
+                                        "MS",
+                                        "IP",
+                                        "BIDEA",
+                                    ] {
+                                        ui.label(RichText::new(h).monospace().strong().size(11.5).color(col_header));
                                     }
                                     ui.end_row();
 
                                     for entry in filtered_logs {
-                                        ui.label(RichText::new(&entry.date).monospace().size(11.5).color(p.text_muted));
-                                        ui.label(RichText::new(&entry.time).monospace().size(11.5).color(p.text_muted));
-
-                                        let loc_col = if entry.location.contains("Rack") {
-                                            GOLD
-                                        } else {
-                                            p.text_primary
-                                        };
-                                        ui.label(RichText::new(&entry.location).strong().size(11.5).color(loc_col));
-
-                                        let m_col = match entry.method.as_str() {
-                                            "GET" => EMERALD,
-                                            "POST" => GOLD,
-                                            "PUT" | "PATCH" => AMBER,
-                                            "DELETE" => ROSE,
-                                            _ => p.text_primary,
-                                        };
-                                        ui.label(RichText::new(&entry.method).monospace().strong().size(11.5).color(m_col));
+                                        let ordua_short: String = entry.time.chars().take(8).collect();
+                                        ui.label(RichText::new(ordua_short).monospace().size(11.5).color(p.text_muted));
 
                                         let s_col = if entry.status_code >= 500 {
                                             ROSE
@@ -2074,11 +2102,90 @@ impl AdminZentralaApp {
                                         };
                                         ui.label(RichText::new(entry.status_code.to_string()).monospace().strong().size(11.5).color(s_col));
 
-                                        ui.label(RichText::new(format!("{} ms", entry.duration_ms)).monospace().size(11.5).color(p.text_muted));
-                                        ui.label(RichText::new(&entry.app_name).size(11.5).color(p.text_primary));
-                                        ui.label(RichText::new(&entry.user).size(11.5).color(if entry.user == "-" { p.text_muted } else { EMERALD }));
+                                        let app_short = if entry.app_name.contains("TPV") {
+                                            "TPV C#"
+                                        } else if entry.app_name.contains("Barra") {
+                                            "Barra BDS"
+                                        } else if entry.app_name.contains("Sukalde") {
+                                            "Sukaldea KDS"
+                                        } else if entry.app_name.contains("Biltegi") {
+                                            "Biltegia"
+                                        } else if entry.app_name.contains("Admin IT") {
+                                            "Admin IT"
+                                        } else if entry.app_name.contains("Kudeaketa") {
+                                            "Kudeaketa-Java"
+                                        } else {
+                                            entry.app_name.as_str()
+                                        };
+                                        ui.label(RichText::new(app_short).monospace().size(11.5).color(p.text_primary));
+
+                                        ui.label(
+                                            RichText::new(&entry.machine)
+                                                .monospace()
+                                                .size(11.5)
+                                                .color(if entry.machine == "-" { p.text_muted } else { AMBER }),
+                                        );
+
+                                        ui.label(
+                                            RichText::new(&entry.win_user)
+                                                .monospace()
+                                                .size(11.5)
+                                                .color(if entry.win_user == "-" { p.text_muted } else { col_blue }),
+                                        );
+
+                                        ui.label(
+                                            RichText::new(&entry.user)
+                                                .monospace()
+                                                .size(11.5)
+                                                .color(if entry.user == "-" { p.text_muted } else { col_magenta }),
+                                        );
+
+                                        let role_label = if entry.user == "-" {
+                                            if entry.app_name.contains("Admin IT") {
+                                                "IT"
+                                            } else if entry.app_name.contains("Sukalde") {
+                                                "Sukaldea"
+                                            } else if entry.app_name.contains("Barra") {
+                                                "Zerb. (Barra)"
+                                            } else if entry.app_name.contains("Biltegi") {
+                                                "Biltegia"
+                                            } else {
+                                                "-"
+                                            }
+                                        } else {
+                                            match entry.user.to_lowercase().as_str() {
+                                                "anderu" | "admin" => "IT",
+                                                "ander_m_zuz" | "kudeatzailea" => "Kudeatzailea",
+                                                _ => match entry.role.as_str() {
+                                                    "Admin" => "IT",
+                                                    "Jangela" => "Zerb. (Jantokia)",
+                                                    "Barra" => "Zerb. (Barra)",
+                                                    "Sukaldea" => "Sukaldea",
+                                                    "Biltokia" => "Biltegia",
+                                                    other if !other.is_empty() => other,
+                                                    _ => "-",
+                                                },
+                                            }
+                                        };
+                                        ui.label(
+                                            RichText::new(role_label)
+                                                .monospace()
+                                                .size(11.5)
+                                                .color(if role_label == "-" { p.text_muted } else { col_cyan }),
+                                        );
+
+                                        let m_col = match entry.method.as_str() {
+                                            "GET" => col_cyan,
+                                            "POST" => EMERALD,
+                                            "PUT" | "PATCH" => AMBER,
+                                            "DELETE" => ROSE,
+                                            _ => p.text_primary,
+                                        };
+                                        ui.label(RichText::new(&entry.method).monospace().strong().size(11.5).color(m_col));
+
+                                        ui.label(RichText::new(format!("{}ms", entry.duration_ms)).monospace().size(11.5).color(p.text_muted));
+                                        ui.label(RichText::new(&entry.ip).monospace().size(11.5).color(AMBER));
                                         ui.label(RichText::new(&entry.path).monospace().size(11.5).color(p.text_primary));
-                                        ui.label(RichText::new(&entry.ip).monospace().size(11.5).color(p.text_muted));
                                         ui.end_row();
                                     }
                                 });
