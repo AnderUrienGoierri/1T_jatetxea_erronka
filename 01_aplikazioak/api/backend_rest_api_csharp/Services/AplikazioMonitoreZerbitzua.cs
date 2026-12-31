@@ -89,6 +89,8 @@ public class ApiEskaeraLogEntry
     public string Ip { get; set; } = string.Empty;
     public string Erabiltzailea { get; set; } = "-";
     public string Lekua { get; set; } = "-";
+    public string Makina { get; set; } = "-";
+    public string WinErabiltzailea { get; set; } = "-";
 }
 
 /// <summary>
@@ -369,6 +371,9 @@ public static class AplikazioMonitoreZerbitzua
 
         string safeErab = string.IsNullOrWhiteSpace(detektatutakoErab) ? "-" : GarbituLogTestua(detektatutakoErab);
         string lekua = GarbituLogTestua(DetektatuLekua());
+        string normHost = NormalizatuMakinaIzena(clientHost);
+        string safeMakina = string.IsNullOrWhiteSpace(normHost) ? "-" : normHost;
+        string safeWinUser = string.IsNullOrWhiteSpace(clientUser) ? "-" : GarbituLogTestua(clientUser).Trim();
 
         EskaeraLogak.Enqueue(new ApiEskaeraLogEntry
         {
@@ -384,16 +389,16 @@ public static class AplikazioMonitoreZerbitzua
             Rola = appRola,
             Ip = cleanIp,
             Erabiltzailea = safeErab,
-            Lekua = lekua
+            Lekua = lekua,
+            Makina = safeMakina,
+            WinErabiltzailea = safeWinUser
         });
 
         while (EskaeraLogak.Count > MaxLogKopurua && EskaeraLogak.TryDequeue(out _)) { }
 
         string erabLog = !string.IsNullOrWhiteSpace(detektatutakoErab) ? $" [Erabiltzailea: {safeErab}]" : "";
-        string normHost = NormalizatuMakinaIzena(clientHost);
-        string safeWinUser = string.IsNullOrWhiteSpace(clientUser) ? "-" : GarbituLogTestua(clientUser).Trim();
-        string hostLog = (!string.IsNullOrWhiteSpace(normHost) || safeWinUser != "-")
-            ? $" [Host: {(string.IsNullOrWhiteSpace(normHost) ? "-" : normHost)} | Win: {safeWinUser}]"
+        string hostLog = (safeMakina != "-" || safeWinUser != "-")
+            ? $" [Host: {safeMakina} | Win: {safeWinUser}]"
             : "";
         Console.WriteLine($"[{dataStr} {ordua}] [{egoeraKodea}] [APP: {appIzena}]{erabLog}{hostLog} -> {cleanEskaera} ({iraupenaMs}ms, {lekua}, IP: {cleanIp})");
 
@@ -646,7 +651,9 @@ public static class AplikazioMonitoreZerbitzua
                 rola = l.Rola,
                 ip = l.Ip,
                 erabiltzailea = l.Erabiltzailea,
-                lekua = l.Lekua
+                lekua = l.Lekua,
+                makina = l.Makina,
+                winErabiltzailea = l.WinErabiltzailea
             })
             .ToList();
 
