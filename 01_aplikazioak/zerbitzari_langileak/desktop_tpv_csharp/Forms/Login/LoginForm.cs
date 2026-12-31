@@ -141,10 +141,8 @@ public partial class LoginForm : BaseTpvForm
         _lblApiStatusText = new Label
         {
             AutoSize = true,
-            MaximumSize = new Size(340, 0),
             Anchor = AnchorStyles.Left | AnchorStyles.Bottom,
             TextAlign = ContentAlignment.MiddleLeft,
-            AutoEllipsis = true,
             Font = new Font("Segoe UI", 9F, FontStyle.Bold),
             ForeColor = Color.FromArgb(100, 116, 139),
             Text = "API: Egiaztatzen..."
@@ -153,10 +151,8 @@ public partial class LoginForm : BaseTpvForm
         _lblApiAddress = new Label
         {
             AutoSize = true,
-            MaximumSize = new Size(340, 0),
             Anchor = AnchorStyles.Left | AnchorStyles.Top,
             TextAlign = ContentAlignment.MiddleLeft,
-            AutoEllipsis = true,
             Font = new Font("Segoe UI", 8F),
             ForeColor = Color.FromArgb(100, 116, 139),
             Text = _api.BaseUrl

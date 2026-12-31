@@ -73,9 +73,9 @@ partial class LoginForm
         // tblTopBar
         // 
         tblTopBar.ColumnCount = 3;
+        tblTopBar.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50F));
         tblTopBar.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
-        tblTopBar.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
-        tblTopBar.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+        tblTopBar.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50F));
         tblTopBar.Controls.Add(pnlBrandGroup, 0, 0);
         tblTopBar.Controls.Add(lblZerbitzariak, 1, 0);
         tblTopBar.Dock = DockStyle.Fill;
@@ -122,9 +122,11 @@ partial class LoginForm
         // 
         // lblZerbitzariak
         // 
-        lblZerbitzariak.Dock = DockStyle.Fill;
+        lblZerbitzariak.Anchor = AnchorStyles.None;
+        lblZerbitzariak.AutoSize = true;
         lblZerbitzariak.Font = new Font("Segoe UI", 12F, FontStyle.Bold);
         lblZerbitzariak.ForeColor = Color.FromArgb(51, 65, 85);
+        lblZerbitzariak.Margin = new Padding(12, 0, 12, 0);
         lblZerbitzariak.Name = "lblZerbitzariak";
         lblZerbitzariak.TabIndex = 2;
         lblZerbitzariak.Text = "Zerbitzariak";
