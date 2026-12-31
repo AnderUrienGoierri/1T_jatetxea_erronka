@@ -97,7 +97,7 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   // 5. Goiburuko izenean edo logoan klikatzean orria freskatu eta goran kokatu
-  const hasieraEstekak = document.querySelectorAll(".brand-title-link, .header-logo-link");
+  const hasieraEstekak = document.querySelectorAll(".header-brand-wrap");
   hasieraEstekak.forEach((esteka) => {
     esteka.addEventListener("click", (e) => {
       e.preventDefault();

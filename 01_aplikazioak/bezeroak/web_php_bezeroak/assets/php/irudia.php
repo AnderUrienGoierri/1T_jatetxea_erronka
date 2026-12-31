@@ -16,6 +16,12 @@ $context = stream_context_create(['http' => [
 ]]);
 $content = @file_get_contents($url, false, $context);
 $statusLine = $http_response_header[0] ?? '';
+if (($content === false || !preg_match('~^HTTP/\S+ 200\b~', $statusLine)) && strpos($url, 'jatetxea-api:5000') !== false) {
+    $fallbackUrl = str_replace('jatetxea-api:5000', 'host.docker.internal:5050', $url);
+    $http_response_header = [];
+    $content = @file_get_contents($fallbackUrl, false, $context);
+    $statusLine = $http_response_header[0] ?? '';
+}
 if ($content === false || !preg_match('~^HTTP/\S+ 200\b~', $statusLine)) {
     error_log('Ezin izan da irudia APItik berreskuratu: ' . $key);
     http_response_code(502);
@@ -31,5 +37,8 @@ $contentType = match ($ext) {
 };
 header('Content-Type: ' . $contentType);
 header('X-Content-Type-Options: nosniff');
+if ($ext === 'html') {
+    header('Content-Security-Policy: sandbox');
+}
 header('Cache-Control: public, max-age=300');
 echo $content;

@@ -122,6 +122,7 @@ $flash_iritzi_error = $flash_iritzi_error ?? null;
 
                         <form id="iritzi-form" method="POST" action="index.php#iritziak">
                             <input type="hidden" name="action" value="iritzia">
+                            <input type="hidden" name="csrf_token" value="<?php echo htmlspecialchars($_SESSION['csrf_token'] ?? '', ENT_QUOTES, 'UTF-8'); ?>">
 
                             <div class="form-group">
                                 <label for="iritzi-tiketa">Tiket-kodea (*):</label>

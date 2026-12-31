@@ -181,14 +181,37 @@ async function egiaztatuEdoKargatuKarta() {
         Konbinatuak: "konbinatuak.jpg",
         Koktailak: "koktailak.jpg",
       };
+      const esc = (balioa) => {
+        const testua = balioa == null ? "" : String(balioa);
+        const base =
+          typeof eskapatuHtml === "function"
+            ? eskapatuHtml(testua)
+            : testua
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;");
+        return base.replace(/"/g, "&quot;").replace(/'/g, "&#039;");
+      };
       edukiontzia.innerHTML = json.dataList.map((p) => {
         const prezio = Number(p.prezioa ?? p.salmentaPrezioa ?? 0).toFixed(2).replace(".", ",");
-        const fb = `assets/img/kategoriak/${katFallback[p.kategoria] || "bigarrena.jpg"}`;
+        const kategoriaRaw = String(p.kategoria ?? "");
+        const kategoriaSafe = esc(kategoriaRaw);
+        const idNum = Number(p.id);
+        const idSafe = esc(Number.isFinite(idNum) ? Math.trunc(idNum) : 0);
+        const izenaSafe = esc(p.izena ?? "");
+        const deskribapenaSafe = esc(p.deskribapena ?? "");
+        const alergenoakSafe = esc(p.alergenoak ?? "");
+        const denboraNum = Number(p.prestatzeDenboraMin ?? 15);
+        const denboraSafe = esc(Number.isFinite(denboraNum) ? Math.trunc(denboraNum) : 15);
+        const fbFile = Object.prototype.hasOwnProperty.call(katFallback, kategoriaRaw)
+          ? katFallback[kategoriaRaw]
+          : "bigarrena.jpg";
+        const fb = esc(`assets/img/kategoriak/${fbFile}`);
         return `
-        <div class="plater-card" data-kategoria="${p.kategoria}">
+        <div class="plater-card" data-kategoria="${kategoriaSafe}">
           <div class="plater-img-wrap">
-            <img src="assets/img/platerak/platera_${p.id}.jpg"
-                 alt="${p.izena}"
+            <img src="assets/img/platerak/platera_${idSafe}.jpg"
+                 alt="${izenaSafe}"
                  class="plater-img"
                  loading="lazy"
                  decoding="async"
@@ -196,14 +219,14 @@ async function egiaztatuEdoKargatuKarta() {
           </div>
           <div class="plater-body">
             <div class="plater-header">
-              <h3 class="plater-izena">${p.izena}</h3>
+              <h3 class="plater-izena">${izenaSafe}</h3>
               <span class="plater-prezioa">${prezio} &euro;</span>
             </div>
-            <p class="plater-deskribapena">${p.deskribapena || ''}</p>
-            ${p.alergenoak ? `<p class="plater-alergenoak" data-alergenoak="${p.alergenoak}"><strong>Alergenoak:</strong> ${p.alergenoak}</p>` : ''}
+            <p class="plater-deskribapena">${deskribapenaSafe}</p>
+            ${p.alergenoak ? `<p class="plater-alergenoak" data-alergenoak="${alergenoakSafe}"><strong>Alergenoak:</strong> ${alergenoakSafe}</p>` : ''}
             <div class="plater-meta">
-              <span class="kategoria-tag">${p.kategoria}</span>
-              <span class="prestatze-denbora">${p.prestatzeDenboraMin ?? 15} min</span>
+              <span class="kategoria-tag">${kategoriaSafe}</span>
+              <span class="prestatze-denbora">${denboraSafe} min</span>
             </div>
           </div>
         </div>

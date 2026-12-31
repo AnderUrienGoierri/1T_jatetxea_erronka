@@ -99,7 +99,7 @@ function execute_http_request(string $method, string $url, ?array $payload = nul
 
         $context = stream_context_create($opts);
         $result = @file_get_contents($url, false, $context);
-        $http_code = 500;
+        $http_code = 0;
         if (isset($http_response_header) && count($http_response_header) > 0) {
             if (preg_match('/HTTP\/\d\.\d\s+(\d+)/', $http_response_header[0], $matches)) {
                 $http_code = (int)$matches[1];

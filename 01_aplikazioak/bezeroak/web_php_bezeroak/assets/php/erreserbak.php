@@ -47,6 +47,7 @@ $flash_error = $flash_error ?? null;
 
                     <form id="erreserba-form" method="POST" action="index.php#erreserba">
                         <input type="hidden" name="action" value="erreserbatu">
+                        <input type="hidden" name="csrf_token" value="<?php echo htmlspecialchars($_SESSION['csrf_token'] ?? '', ENT_QUOTES, 'UTF-8'); ?>">
 
                         <div class="form-row">
                             <div class="form-group">

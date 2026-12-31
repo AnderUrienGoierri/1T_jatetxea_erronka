@@ -6,7 +6,21 @@
  */
 
 if (session_status() === PHP_SESSION_NONE) {
+    $is_https = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
+        || ((int)($_SERVER['SERVER_PORT'] ?? 0) === 443);
+    session_set_cookie_params([
+        'lifetime' => 0,
+        'path' => '/',
+        'domain' => '',
+        'secure' => $is_https,
+        'httponly' => true,
+        'samesite' => 'Lax',
+    ]);
     session_start();
+}
+
+if (empty($_SESSION['csrf_token'])) {
+    $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
 }
 
 // 1. API BEZEROA ETA POST HANDLERRAK KARGATU
@@ -19,6 +33,7 @@ $resHealth = call_api('GET', $health_url);
 
 $api_online = false;
 $db_online = false;
+$resPlaterak = null;
 
 if ($resHealth['status'] > 0) {
     $api_online = true;
@@ -30,18 +45,20 @@ if ($resHealth['status'] > 0) {
                 ? $healthData['datuBaseaKonektatuta'] === true
                 : ($healthData['status'] ?? null) === 'Healthy'));
 } else {
-    // Proba egin platerak deialdiarekin
-    $resPlaterakTest = call_api('GET', "$api_base_url/platerak");
-    if ($resPlaterakTest['status'] === 200) {
+    // Proba egin platerak deialdiarekin (erantzuna berrerabiliko da)
+    $resPlaterak = call_api('GET', "$api_base_url/platerak");
+    if ($resPlaterak['status'] === 200) {
         $api_online = true;
         $db_online = true;
-    } elseif ($resPlaterakTest['status'] === 503) {
+    } elseif ($resPlaterak['status'] === 503) {
         $api_online = true;
         $db_online = false;
     }
 }
 
-$resPlaterak = ($db_online) ? call_api('GET', "$api_base_url/platerak") : ['status' => 503, 'data' => null];
+if ($resPlaterak === null) {
+    $resPlaterak = ($db_online) ? call_api('GET', "$api_base_url/platerak") : ['status' => 503, 'data' => null];
+}
 $platerak = ($resPlaterak['status'] === 200 && isset($resPlaterak['data']['dataList']))
     ? $resPlaterak['data']['dataList']
     : [];
@@ -56,7 +73,7 @@ $estatistikak = [
     'biIzarrak' => 0, 'izarBat' => 0, 'zeroIzar' => 0
 ];
 
-if ($api_online) {
+if ($db_online) {
     $resAhalmena = call_api('GET', "$api_base_url/platerak/erabilgarritasuna");
     if ($resAhalmena['status'] === 200 && isset($resAhalmena['data']['dataList'])) {
         foreach ($resAhalmena['data']['dataList'] as $item) {
