@@ -207,3 +207,74 @@ jobs:
           docker compose -f docker-compose.yml config -q
           docker compose -f 03_laborategi_fisikoa/docker-compose.dmz.yml --project-directory . config -q
           echo "Docker Compose fitxategi guztiak baliozkoak dira."
+
+  db-schema-check:
+    name: MySQL 8.4 Eskema, Datuak eta Bistak (SQL)
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: ci_root_password
+          MYSQL_DATABASE: jatetxea_db
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -u root -pci_root_password"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=6
+    steps:
+      - name: Kodea Eskuratu
+        uses: actions/checkout@v4
+
+      - name: Eskema eta Hasierako Datuak Egiaztatu
+        run: |
+          mysql -h 127.0.0.1 -u root -pci_root_password jatetxea_db < db/01_egitura_schema.sql
+          mysql -h 127.0.0.1 -u root -pci_root_password jatetxea_db < db/02_hasierako_datuak.sql
+          mysql -h 127.0.0.1 -u root -pci_root_password jatetxea_db -e "SELECT COUNT(*) AS platerak FROM platerak; SELECT COUNT(*) AS alertak FROM v_erosi_beharreko_lehengaiak; SELECT COUNT(*) AS stock_ahalmena FROM v_plateren_stock_ahalmena;"
+
+  flutter-mobile-check:
+    name: Bezeroa Mugikorra (Flutter / Dart)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Kodea Eskuratu
+        uses: actions/checkout@v4
+
+      - name: Ezarri Flutter SDK
+        uses: subosito/flutter-action@v2
+        with:
+          channel: 'stable'
+          cache: true
+
+      - name: Flutter Analyze
+        working-directory: 01_aplikazioak/bezeroak/mobile_bezeroa_flutter
+        run: |
+          flutter pub get
+          flutter analyze --no-fatal-infos --no-fatal-warnings
+
+  android-kotlin-check:
+    name: Android Komandera eta Android TV KDS (Kotlin)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Kodea Eskuratu
+        uses: actions/checkout@v4
+
+      - name: Ezarri JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      - name: Zerbitzaria Komandera (compileDebugKotlin)
+        working-directory: 01_aplikazioak/zerbitzari_langileak/zerbitzaria_komandera_android
+        run: |
+          chmod +x gradlew
+          ./gradlew compileDebugKotlin --no-daemon
+
+      - name: Sukaldea KDS Android TV (compileDebugKotlin)
+        working-directory: 01_aplikazioak/sukalde_langileak/sukaldea_kds_android_tv
+        run: |
+          chmod +x gradlew
+          ./gradlew compileDebugKotlin --no-daemon
