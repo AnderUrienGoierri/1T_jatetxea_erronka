@@ -5,7 +5,8 @@
 
 ### Portuen arau finkoa
 
-- **Admin IT Zentrala:** `http://localhost:5000/`
+- **Admin IT Zentrala (Rust, ofiziala):** `http://127.0.0.1:5001/`
+- **Admin IT Zentrala (.NET 10 Web):** `http://127.0.0.1:5000/`
 - **Backend REST APIa:** `http://localhost:5050/`
 - Docker sarearen barruan APIak 5000 erabiltzen du; ostalariko 5050 portura `5050:5000` mapatzen da.
 
@@ -36,13 +37,14 @@ Aplikazioak ekintza bakoitza nork egin duen erregistratzen du (auditoretza log-a
    - Zerbitzuen egoeran, makina bakoitzaren sistema eragilearen ikonoa eta Ubuntu, Windows Server edo FreeBSD/OPNsense araberako iragazkia.
 3. **Sareko Portuen Osasuna (TCP Health Check):**
    - Ataka kritikoen egiaztapen automatikoa 5 segundoro:
-     * Port 5000: Admin IT Zentrala
+     * Port 5001: Admin IT Zentrala (Rust, ofiziala)
+     * Port 5000: Admin IT Zentrala (.NET 10 Web)
      * Port 5050: Backend REST API
-     * Port 3308: MySQL Datu-basea
-     * Port 8085: Web PHP ataria
-     * Port 3001: Barne Txat zerbitzaria
-     * Port 8086: Sukaldeko KDS TV
-     * Port 8069: Odoo 17 ERP
+     * Port 3308: MySQL 8.4 Datu-basea
+     * Port 8085: Web PHP 8.4 ataria
+     * Port 5555: Barne Txat zerbitzaria (Java NDJSON)
+     * Port 8086: Sukaldeko KDS Web TV
+     * Port 8070: Odoo 17 ERP
      * Port 8443: OPNsense WebGUI
      * Port 3391: Windows Server RDP
      * Port 2230/2231/2232: Linux eta Windows SSH

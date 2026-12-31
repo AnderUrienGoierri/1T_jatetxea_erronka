@@ -158,7 +158,10 @@ pub fn append_setup_log(state: &SharedState, line: impl AsRef<str>) {
     if let Ok(mut g) = state.write() {
         g.setup.log_output.push_str(&formatted);
         if g.setup.log_output.len() > 40_000 {
-            let cut = g.setup.log_output.len() - 32_000;
+            let mut cut = g.setup.log_output.len() - 32_000;
+            while cut < g.setup.log_output.len() && !g.setup.log_output.is_char_boundary(cut) {
+                cut += 1;
+            }
             g.setup.log_output.drain(..cut);
         }
     }
@@ -219,7 +222,7 @@ pub async fn run_setup_scan(state: SharedState) {
         check_tool(
             "dotnet",
             ".NET 10 SDK",
-            "REST API nagusia eta Admin IT Zentrala (.NET) eraikitzeko",
+            "REST API nagusia (net10.0) eta Admin IT Zentrala .NET (net10.0) eraikitzeko",
             true,
             "Microsoft.DotNet.SDK.10",
             "https://dotnet.microsoft.com/download/dotnet/10.0",

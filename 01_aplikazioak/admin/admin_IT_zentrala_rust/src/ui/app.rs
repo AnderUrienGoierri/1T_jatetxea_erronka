@@ -225,7 +225,7 @@ impl AdminZentralaApp {
                 self.nav_button(ui, p, NavTab::Ports, "Atakak eta Osasuna");
                 self.nav_button(ui, p, NavTab::ApiLogs, "API Log-ak");
                 self.nav_button(ui, p, NavTab::Audit, "Auditoretza Log-a");
-                self.nav_button(ui, p, NavTab::WebServer, "Web Zerbitzaria (:5000)");
+                self.nav_button(ui, p, NavTab::WebServer, "Web Zerbitzaria (:5001)");
 
                 // Bottom admin selector + theme toggle
                 ui.with_layout(Layout::bottom_up(Align::LEFT), |ui| {
@@ -360,7 +360,7 @@ impl AdminZentralaApp {
                         NavTab::Ports => "TCP Ataken Osasun Matrizea",
                         NavTab::ApiLogs => "REST API Egoera eta Denbora Errealeko Log-ak",
                         NavTab::Audit => "Auditoretza Erregistroa",
-                        NavTab::WebServer => "Barneko HTTP Zerbitzaria (:5000)",
+                        NavTab::WebServer => "Barneko HTTP Zerbitzaria (:5001)",
                     };
 
                     ui.vertical(|ui| {
@@ -902,7 +902,7 @@ impl AdminZentralaApp {
                                         .rounding(Rounding::same(6.0)),
                                 )
                                 .on_hover_text(if port.host == "127.0.0.1" {
-                                    "Ireki SSH terminala (Administrador@127.0.0.1:2232)"
+                                    "Ireki SSH terminala (ander@127.0.0.1:2232)"
                                 } else {
                                     "Ireki SSH terminala (Administrador@192.168.10.5)"
                                 })
@@ -921,7 +921,7 @@ impl AdminZentralaApp {
                                                 "StrictHostKeyChecking=no",
                                                 "-p",
                                                 "2232",
-                                                "Administrador@127.0.0.1",
+                                                "ander@127.0.0.1",
                                             ])
                                             .spawn();
                                     }
@@ -1590,7 +1590,7 @@ impl AdminZentralaApp {
                                 continue;
                             }
 
-                            let is_online = if display_ep.is_some() { false } else { port.online };
+                            let is_online = port.online;
                             let color = if is_online { EMERALD } else { ROSE };
                             let status = if is_online {
                                 format!("ONLINE ({} ms)", port.latency_ms.unwrap_or(0))
@@ -2969,20 +2969,23 @@ async fn launch_dotnet_server_and_open(state: &SharedState, ctx: &Context) {
         }
         let server_dir = find_project_root()
             .join(r"01_aplikazioak\admin\admin_IT_zentrala\server\Jatetxea.AdminZentrala");
-        let dll = server_dir.join(r"bin\Debug\net11.0\Jatetxea.AdminZentrala.dll");
+        let release_dll = server_dir.join(r"bin\Release\net10.0\Jatetxea.AdminZentrala.dll");
+        let debug_dll = server_dir.join(r"bin\Debug\net10.0\Jatetxea.AdminZentrala.dll");
         let mut cmd = tokio::process::Command::new("dotnet");
         #[cfg(windows)]
         {
             cmd.creation_flags(0x08000000);
         }
-        if dll.exists() {
-            cmd.arg(dll).current_dir(&server_dir);
+        if release_dll.exists() {
+            cmd.arg(release_dll).current_dir(&server_dir);
+        } else if debug_dll.exists() {
+            cmd.arg(debug_dll).current_dir(&server_dir);
         } else {
-            cmd.args(["run", "--no-build"]).current_dir(&server_dir);
+            cmd.arg("run").current_dir(&server_dir);
         }
         let _ = cmd.spawn();
 
-        for _ in 0..16 {
+        for _ in 0..60 {
             tokio::time::sleep(Duration::from_millis(250)).await;
             if tokio::time::timeout(
                 Duration::from_millis(200),

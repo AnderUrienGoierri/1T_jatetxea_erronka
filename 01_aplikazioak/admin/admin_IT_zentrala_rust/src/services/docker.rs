@@ -9,9 +9,16 @@ const CREATE_NO_WINDOW: u32 = 0x08000000;
 
 pub fn is_allowed_container(name: &str) -> bool {
     !name.is_empty()
+        && !name.starts_with('-')
         && name
             .chars()
             .all(|c| c.is_ascii_alphanumeric() || matches!(c, '_' | '-' | '.'))
+}
+
+fn dmz_ssh_password() -> Option<String> {
+    std::env::var("JATETXEA_DMZ_SSH_PASSWORD")
+        .ok()
+        .filter(|s| !s.is_empty())
 }
 
 fn locate_compose_dir() -> Option<PathBuf> {
@@ -119,33 +126,34 @@ async fn fetch_remote_docker_ssh(
 async fn fetch_remote_docker_plink(
     host_label: &str,
 ) -> (bool, Vec<DockerContainerInfo>) {
-    let mut cmd = hidden_command("plink");
-    cmd.args([
-        "-batch",
-        "-hostkey",
-        "SHA256:3nM9tMb550sBmCN7RkHUoP4Gl661zvhM9yE3XvJ2j8c",
-        "-pw",
-        "1Taldea1",
-        "taldea1@192.168.20.5",
-        "docker ps -a --format '{{.Names}}|{{.Image}}|{{.State}}|{{.Status}}|{{.Ports}}'",
-    ]);
-    match timeout(Duration::from_secs(5), cmd.output()).await {
-        Ok(Ok(out)) if out.status.success() => {
-            let stdout = String::from_utf8_lossy(&out.stdout);
-            (
-                true,
-                parse_docker_ps_output(&stdout, host_label, Some("plink:taldea1@192.168.20.5")),
-            )
-        }
-        _ => {
-            fetch_remote_docker_ssh(
-                &["taldea1@192.168.20.5"],
-                "taldea1@192.168.20.5",
-                host_label,
-            )
-            .await
+    if let Some(pw) = dmz_ssh_password() {
+        let mut cmd = hidden_command("plink");
+        cmd.args([
+            "-batch",
+            "-hostkey",
+            "SHA256:3nM9tMb550sBmCN7RkHUoP4Gl661zvhM9yE3XvJ2j8c",
+            "-pw",
+            &pw,
+            "taldea1@192.168.20.5",
+            "docker ps -a --format '{{.Names}}|{{.Image}}|{{.State}}|{{.Status}}|{{.Ports}}'",
+        ]);
+        if let Ok(Ok(out)) = timeout(Duration::from_secs(5), cmd.output()).await {
+            if out.status.success() {
+                let stdout = String::from_utf8_lossy(&out.stdout);
+                return (
+                    true,
+                    parse_docker_ps_output(&stdout, host_label, Some("plink:taldea1@192.168.20.5")),
+                );
+            }
         }
     }
+
+    fetch_remote_docker_ssh(
+        &["taldea1@192.168.20.5"],
+        "taldea1@192.168.20.5",
+        host_label,
+    )
+    .await
 }
 
 async fn fetch_ubuntu_vm_docker() -> (bool, Vec<DockerContainerInfo>) {
@@ -259,13 +267,27 @@ fn lookup_ssh_target(state: &SharedState, container: &str) -> Option<String> {
 fn build_docker_cmd(ssh_target: Option<&str>, docker_args: &[&str]) -> Command {
     if let Some(target) = ssh_target {
         if let Some(plink_target) = target.strip_prefix("plink:") {
-            let mut cmd = hidden_command("plink");
+            if let Some(pw) = dmz_ssh_password() {
+                let mut cmd = hidden_command("plink");
+                cmd.args([
+                    "-batch",
+                    "-hostkey",
+                    "SHA256:3nM9tMb550sBmCN7RkHUoP4Gl661zvhM9yE3XvJ2j8c",
+                    "-pw",
+                    &pw,
+                    plink_target,
+                ]);
+                cmd.arg(format!("docker {}", docker_args.join(" ")));
+                return cmd;
+            }
+            let mut cmd = hidden_command("ssh");
             cmd.args([
-                "-batch",
-                "-hostkey",
-                "SHA256:3nM9tMb550sBmCN7RkHUoP4Gl661zvhM9yE3XvJ2j8c",
-                "-pw",
-                "1Taldea1",
+                "-o",
+                "BatchMode=yes",
+                "-o",
+                "ConnectTimeout=4",
+                "-o",
+                "StrictHostKeyChecking=no",
                 plink_target,
             ]);
             cmd.arg(format!("docker {}", docker_args.join(" ")));
@@ -289,6 +311,15 @@ fn build_docker_cmd(ssh_target: Option<&str>, docker_args: &[&str]) -> Command {
         let mut cmd = hidden_command("docker");
         cmd.args(docker_args);
         cmd
+    }
+}
+
+fn format_ssh_auth_hint(ssh_target: Option<&str>) -> &'static str {
+    let is_dmz = ssh_target.is_some_and(|t| t.contains("192.168.20.5"));
+    if is_dmz && dmz_ssh_password().is_none() {
+        " (Ezarri JATETXEA_DMZ_SSH_PASSWORD ingurune-aldagaia edo konfiguratu SSH gako bidezko sarbidea)"
+    } else {
+        ""
     }
 }
 
@@ -330,10 +361,17 @@ pub async fn docker_container_action(
             Ok(msg)
         }
         Ok(Ok(out)) => {
-            let err = String::from_utf8_lossy(&out.stderr).trim().to_string();
+            let err = format!(
+                "{}{}",
+                String::from_utf8_lossy(&out.stderr).trim(),
+                format_ssh_auth_hint(ssh_target.as_deref())
+            );
             Err(err)
         }
-        Ok(Err(e)) => Err(format!("Docker errorea: {e}")),
+        Ok(Err(e)) => Err(format!(
+            "Docker errorea: {e}{}",
+            format_ssh_auth_hint(ssh_target.as_deref())
+        )),
         Err(_) => Err("Denbora-muga gaindituta (25s)".into()),
     };
 
@@ -372,7 +410,10 @@ pub async fn fetch_docker_logs(
             }
             Ok(combined)
         }
-        Ok(Err(e)) => Err(format!("Ezin izan dira log-ak irakurri: {e}")),
+        Ok(Err(e)) => Err(format!(
+            "Ezin izan dira log-ak irakurri: {e}{}",
+            format_ssh_auth_hint(ssh_target.as_deref())
+        )),
         Err(_) => Err("Log-ak eskuratzean denbora-muga gainditu da".into()),
     }
 }

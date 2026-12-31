@@ -37,6 +37,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private var currentUrl: String = DEFAULT_WIFI_URL
+    private var hasPageError: Boolean = false
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -45,10 +46,6 @@ class MainActivity : AppCompatActivity() {
 
         prefs = getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         currentUrl = prefs.getString(KEY_SERVER_URL, DEFAULT_WIFI_URL) ?: DEFAULT_WIFI_URL
-        if (currentUrl.contains("192.168.1.168") || currentUrl.contains("localhost:5000")) {
-            currentUrl = DEFAULT_WIFI_URL
-            prefs.edit().putString(KEY_SERVER_URL, currentUrl).apply()
-        }
 
         initViews()
         setupWebView()
@@ -92,6 +89,7 @@ class MainActivity : AppCompatActivity() {
         webView.webViewClient = object : WebViewClient() {
             override fun onPageStarted(view: WebView?, url: String?, favicon: Bitmap?) {
                 super.onPageStarted(view, url, favicon)
+                hasPageError = false
                 progressBar.visibility = View.VISIBLE
                 setOnlineStatus(true, "Kargatzen...")
             }
@@ -100,14 +98,17 @@ class MainActivity : AppCompatActivity() {
                 super.onPageFinished(view, url)
                 progressBar.visibility = View.GONE
                 swipeRefresh.isRefreshing = false
-                layoutError.visibility = View.GONE
-                webView.visibility = View.VISIBLE
-                setOnlineStatus(true, "LINEAN")
+                if (!hasPageError) {
+                    layoutError.visibility = View.GONE
+                    webView.visibility = View.VISIBLE
+                    setOnlineStatus(true, "LINEAN")
+                }
             }
 
             override fun onReceivedError(view: WebView?, request: WebResourceRequest?, error: WebResourceError?) {
                 super.onReceivedError(view, request, error)
                 if (request?.isForMainFrame == true) {
+                    hasPageError = true
                     progressBar.visibility = View.GONE
                     swipeRefresh.isRefreshing = false
                     webView.visibility = View.GONE
@@ -127,6 +128,10 @@ class MainActivity : AppCompatActivity() {
             }
 
             override fun onJsAlert(view: WebView?, url: String?, message: String?, result: JsResult?): Boolean {
+                if (isFinishing || isDestroyed) {
+                    result?.cancel()
+                    return true
+                }
                 AlertDialog.Builder(this@MainActivity)
                     .setTitle("IT Kontrol Zentrala")
                     .setMessage(message ?: "")
@@ -138,6 +143,10 @@ class MainActivity : AppCompatActivity() {
             }
 
             override fun onJsConfirm(view: WebView?, url: String?, message: String?, result: JsResult?): Boolean {
+                if (isFinishing || isDestroyed) {
+                    result?.cancel()
+                    return true
+                }
                 AlertDialog.Builder(this@MainActivity)
                     .setTitle("Berrespena")
                     .setMessage(message ?: "")
@@ -187,6 +196,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun loadUrl(url: String) {
         currentUrl = url
+        hasPageError = false
         tvCurrentHost.text = url
         prefs.edit().putString(KEY_SERVER_URL, url).apply()
         layoutError.visibility = View.GONE
@@ -201,6 +211,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun showServerDialog() {
+        if (isFinishing || isDestroyed) return
         val options = arrayOf(
             "WiFi Sarea (http://192.168.1.129:5000)",
             "USB Kablea / ADB (http://localhost:5000)",
@@ -221,6 +232,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun showCustomIpDialog() {
+        if (isFinishing || isDestroyed) return
         val input = EditText(this)
         input.hint = "http://192.168.1.XXX:5000"
         input.setText(currentUrl)
