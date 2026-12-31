@@ -139,7 +139,11 @@ public final class SaioHasieraKontrolagailua {
      * Balidazio- edo autentifikazio-errorearen mezua gorriz bistaratzen du formularioan.
      */
     private void erakutsiErrorea(String mezua) {
-        errorLabel.setText(mezua == null ? "Errore ezezaguna gertatu da." : mezua);
+        String testua = (mezua == null || mezua.isBlank()) ? "Erabiltzailea edo pasahitza okerra da." : mezua;
+        if (testua.contains("401") || testua.toLowerCase().contains("oker") || testua.toLowerCase().contains("unauthorized") || testua.toLowerCase().contains("invalid")) {
+            testua = "Erabiltzailea edo pasahitza okerra da.";
+        }
+        errorLabel.setText(testua);
         errorLabel.getStyleClass().setAll("error-message");
     }
 }
