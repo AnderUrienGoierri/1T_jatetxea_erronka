@@ -101,10 +101,20 @@ public final class KudeatzaileSaioa {
      * eta saioa hasi duen langilearen kredentzialekin autentifikatzen du (authenticate1T).
      */
     public void hasiTxatPresentzia(String host) {
-        if (tcpClient != null || user == null || user.erabiltzailea == null || user.erabiltzailea.isBlank()) {
+        if (user == null || user.erabiltzailea == null || user.erabiltzailea.isBlank()) {
             return;
         }
-        String pin = (pinOrPassword == null || pinOrPassword.isBlank()) ? "admin" : pinOrPassword;
+        if (pinOrPassword == null || pinOrPassword.isBlank()) {
+            return;
+        }
+        if (tcpConnected || (tcpClient != null && tcpClient.isConnected())) {
+            return;
+        }
+        if (tcpClient != null) {
+            tcpClient.disconnect();
+            tcpClient = null;
+        }
+        String pin = pinOrPassword;
         TxatBezeroa client = new TxatBezeroa();
         client.setListener(new MessageListener() {
             @Override

@@ -164,16 +164,24 @@ public class SukaldeaController extends BaseEskaeraController {
 
         new Thread(() -> {
             try {
+                boolean guztiakOndo = true;
                 for (EskaeraLerroa l : hautatua.getLerroak()) {
                     if (!l.isEdaria()) {
-                        api.aldatuLerroEgoera(l.getId(), "Prestatua");
+                        if (!api.aldatuLerroEgoera(l.getId(), "Prestatua")) {
+                            guztiakOndo = false;
+                        }
                     }
                 }
-                api.aldatuEskaeraEgoera(hautatua.getId(), "Prestatuta");
+                boolean eskaeraOndo = api.aldatuEskaeraEgoera(hautatua.getId(), "Prestatuta");
+                boolean ondo = guztiakOndo && eskaeraOndo;
 
                 Platform.runLater(() -> {
                     if (lblEgoeraMezua != null) {
-                        lblEgoeraMezua.setText("✓ Eskaera #" + hautatua.getId() + " sukaldean prestatuta markatu da.");
+                        if (ondo) {
+                            lblEgoeraMezua.setText("✓ Eskaera #" + hautatua.getId() + " sukaldean prestatuta markatu da.");
+                        } else {
+                            lblEgoeraMezua.setText("Errorea: ezin izan dira eskaera #" + hautatua.getId() + " lerro guztiak eguneratu.");
+                        }
                     }
                     kargatuDatuak();
                 });

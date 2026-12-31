@@ -7,8 +7,10 @@ import eus.goierri.jatetxea.core.session.Sesioa;
 import eus.goierri.jatetxea.core.util.PantailaAldatzailea;
 import javafx.application.Platform;
 import javafx.event.ActionEvent;
+import javafx.event.EventHandler;
 import javafx.fxml.FXML;
 import javafx.geometry.Pos;
+import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
@@ -45,6 +47,7 @@ public abstract class BaseLoginController {
     protected final List<VBox> avatarCardNodes = new ArrayList<>();
     protected Langilea aukeratutakoLangilea = null;
     protected final StringBuilder pinBuffer = new StringBuilder();
+    private final EventHandler<KeyEvent> keyFilter = this::onKeyPressed;
 
     protected abstract boolean baimenduRola(String rola);
     protected abstract String getMainFxml();
@@ -57,7 +60,7 @@ public abstract class BaseLoginController {
 
         Platform.runLater(() -> {
             if (btnLogin != null && btnLogin.getScene() != null) {
-                btnLogin.getScene().addEventFilter(KeyEvent.KEY_PRESSED, this::onKeyPressed);
+                btnLogin.getScene().addEventFilter(KeyEvent.KEY_PRESSED, keyFilter);
             }
         });
     }
@@ -82,7 +85,7 @@ public abstract class BaseLoginController {
         if (lblApiEgoera != null) lblApiEgoera.setText("API: Egiaztatzen...");
         if (dotApiStatus != null) dotApiStatus.setStyle("-fx-fill: #d97706;");
 
-        new Thread(() -> {
+        Thread loaderThread = new Thread(() -> {
             var health = api.egiaztatuOsasuna();
             if (!health.apiMartxan) {
                 Platform.runLater(() -> {
@@ -96,7 +99,7 @@ public abstract class BaseLoginController {
             try {
                 List<Langilea> guztiak = api.lortuLangileak();
                 List<Langilea> iragaziak = guztiak.stream()
-                        .filter(l -> baimenduRola(l.getRola()))
+                        .filter(l -> l.isAktibo() && baimenduRola(l.getRola()))
                         .sorted(Comparator.comparing(Langilea::getIzena))
                         .collect(Collectors.toList());
 
@@ -121,7 +124,9 @@ public abstract class BaseLoginController {
                     if (lblErrorea != null) lblErrorea.setText("Errorea langileak kargatzean: " + ex.getMessage());
                 });
             }
-        }).start();
+        }, "login-load-employees");
+        loaderThread.setDaemon(true);
+        loaderThread.start();
     }
 
     private void eraikiAvatarrak() {
@@ -257,7 +262,7 @@ public abstract class BaseLoginController {
         }
         if (lblErrorea != null) lblErrorea.setText("");
 
-        new Thread(() -> {
+        Thread loginThread = new Thread(() -> {
             try {
                 LoginErantzuna res = api.saioaHasi(aukeratutakoLangilea.getErabiltzailea(), pin);
 
@@ -270,10 +275,18 @@ public abstract class BaseLoginController {
                     if (res != null && res.isArrakasta() && res.getLangilea() != null) {
                         Langilea l = res.getLangilea();
                         Sesioa.setUnekoSaioa(l, pin);
+                        Sesioa.setJwtToken(res.getToken());
 
+                        Scene scene = btnLogin != null ? btnLogin.getScene() : null;
+                        if (scene != null) {
+                            scene.removeEventFilter(KeyEvent.KEY_PRESSED, keyFilter);
+                        }
                         try {
                             PantailaAldatzailea.aldatu(btnLogin, getMainFxml(), getAppResourceClass());
                         } catch (Throwable e) {
+                            if (scene != null) {
+                                scene.addEventFilter(KeyEvent.KEY_PRESSED, keyFilter);
+                            }
                             System.err.println("[BaseLoginController] Errorea pantaila aldatzean: " + e.getMessage());
                             e.printStackTrace();
                             if (lblErrorea != null) lblErrorea.setText("Errorea pantaila kargatzean: " + e.getMessage());
@@ -298,6 +311,8 @@ public abstract class BaseLoginController {
                     freskatuPinDots();
                 });
             }
-        }).start();
+        }, "login-authenticate");
+        loginThread.setDaemon(true);
+        loginThread.start();
     }
 }

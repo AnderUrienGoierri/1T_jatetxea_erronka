@@ -53,7 +53,7 @@ public abstract class BaseController {
             }
         } catch (Exception ignored) {
         }
-        return "192.168.20.10";
+        return "192.168.20.5";
     }
 
     @FXML

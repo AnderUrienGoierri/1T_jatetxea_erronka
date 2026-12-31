@@ -132,16 +132,23 @@ public final class DiseinuNagusiaKontrolagailua {
      * Uneko saioa ixten du: azpi-pantaila garbitu, barne txateko TCP konexioa gelditu
      * eta login pantailara (erakutsiSaioHasiera) itzultzen da.
      */
+    public void garbitu() {
+        if (activeController != null) {
+            activeController.garbitu();
+            activeController = null;
+        }
+        if (session != null) {
+            session.geldituTxatPresentzia();
+        }
+        if (apiClient != null) {
+            apiClient.garbituTokena();
+        }
+    }
+
     @FXML
     private void itxiSaioa() {
         try {
-            if (activeController != null) {
-                activeController.garbitu();
-                activeController = null;
-            }
-            if (session != null) {
-                session.geldituTxatPresentzia();
-            }
+            garbitu();
             application.erakutsiSaioHasiera();
         } catch (IOException ex) {
             serviceStatusLabel.setText("Ezin izan da saioa itxi: " + ex.getMessage());

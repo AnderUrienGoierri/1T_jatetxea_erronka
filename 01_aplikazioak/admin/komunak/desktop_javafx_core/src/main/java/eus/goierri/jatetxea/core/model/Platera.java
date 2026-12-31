@@ -1,5 +1,7 @@
 package eus.goierri.jatetxea.core.model;
 
+import com.google.gson.annotations.SerializedName;
+
 /**
  * Karta plater edo edariaren eredu orokorra.
  */
@@ -9,6 +11,7 @@ public class Platera {
     private String deskribapena;
     private double prezioa;
     private String kategoria;
+    @SerializedName(value = "aktibo", alternate = {"eskuragarri"})
     private boolean eskuragarri;
 
     public Platera() {}
