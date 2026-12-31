@@ -54,7 +54,6 @@ target/
 *.bak
 
 # 5. Android / Mobile
-/01_aplikazioak/bezeroak/mobile_bezeroa_flutter/
 .gradle/
 build/
 *.apk
