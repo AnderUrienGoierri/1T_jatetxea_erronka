@@ -318,7 +318,9 @@ public final class ApiBezeroa implements ApiKontratua {
                 .header("Accept", "application/json")
                 .header("Content-Type", "multipart/form-data; boundary=" + boundary)
                 .header("X-App-Id", "kudeaketa_desktop_java")
-                .header("X-App-Name", "T1 Jatetxea Kudeaketa Desktop");
+                .header("X-App-Name", "T1 Jatetxea Kudeaketa Desktop")
+                .header("X-Client-Host", lortuMakinaIzena())
+                .header("X-Client-User", System.getProperty("user.name", "-"));
         String token = this.jwtToken;
         if (token != null && !token.isBlank()) {
             requestBuilder.header("Authorization", "Bearer " + token);
@@ -425,7 +427,9 @@ public final class ApiBezeroa implements ApiKontratua {
                 .timeout(Duration.ofSeconds(10))
                 .header("Accept", "application/json")
                 .header("X-App-Id", "kudeaketa_desktop_java")
-                .header("X-App-Name", "T1 Jatetxea Kudeaketa Desktop");
+                .header("X-App-Name", "T1 Jatetxea Kudeaketa Desktop")
+                .header("X-Client-Host", lortuMakinaIzena())
+                .header("X-Client-User", System.getProperty("user.name", "-"));
 
         String token = this.jwtToken;
         if (token != null && !token.isBlank()) {
@@ -445,6 +449,12 @@ public final class ApiBezeroa implements ApiKontratua {
 
         HttpResponse<String> response = httpClient.send(request.build(), HttpResponse.BodyHandlers.ofString());
         return balidatuErantzuna(response);
+    }
+
+    private static String lortuMakinaIzena() {
+        String host = System.getenv("COMPUTERNAME");
+        if (host == null || host.isBlank()) host = System.getenv("HOSTNAME");
+        return (host == null || host.isBlank()) ? "unknown" : host.trim();
     }
 
     private JsonObject balidatuErantzuna(HttpResponse<String> response) throws IOException {
