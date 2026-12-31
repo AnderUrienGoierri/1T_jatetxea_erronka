@@ -28,8 +28,10 @@ async fn http_get(host: &str, port: u16, path: &str, timeout_ms: u64) -> Result<
         .map_err(|_| format!("Denbora-muga ({addr})"))?
         .map_err(|e| format!("Konexio errorea ({addr}): {e}"))?;
 
+    let client_host = std::env::var("COMPUTERNAME").unwrap_or_else(|_| "Win11Pro".to_string());
+    let client_user = std::env::var("USERNAME").unwrap_or_else(|_| "-".to_string());
     let req = format!(
-        "GET {path} HTTP/1.1\r\nHost: {host}:{port}\r\nUser-Agent: AdminIT-Zentrala-Rust/1.0\r\nX-App-Id: admin_it\r\nX-App-Name: Admin IT Zentrala (Rust)\r\nAccept: application/json\r\nConnection: close\r\n\r\n"
+        "GET {path} HTTP/1.1\r\nHost: {host}:{port}\r\nUser-Agent: AdminIT-Zentrala-Rust/1.0\r\nX-App-Id: admin_it\r\nX-App-Name: Admin IT Zentrala (Rust)\r\nX-Client-Host: {client_host}\r\nX-Client-User: {client_user}\r\nAccept: application/json\r\nConnection: close\r\n\r\n"
     );
 
     tokio::time::timeout(Duration::from_millis(timeout_ms), stream.write_all(req.as_bytes()))
@@ -412,6 +414,18 @@ fn parse_api_logs(body: &str, default_date: &str, default_location: &str) -> (Ve
                     .unwrap_or("-")
                     .to_string(),
                 location,
+                machine: item
+                    .get("makina")
+                    .and_then(|v| v.as_str())
+                    .filter(|s| !s.is_empty())
+                    .unwrap_or("-")
+                    .to_string(),
+                win_user: item
+                    .get("winErabiltzailea")
+                    .and_then(|v| v.as_str())
+                    .filter(|s| !s.is_empty())
+                    .unwrap_or("-")
+                    .to_string(),
             }
         })
         .collect();
@@ -478,6 +492,8 @@ fn synthesize_logs_from_apps(
                     ip: app.ip.clone(),
                     user,
                     location: default_location.to_string(),
+                    machine: "-".to_string(),
+                    win_user: "-".to_string(),
                 },
             );
             next_id += 1;

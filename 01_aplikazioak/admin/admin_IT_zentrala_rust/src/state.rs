@@ -167,6 +167,8 @@ pub struct ApiLogEntry {
     pub ip: String,
     pub user: String,
     pub location: String,
+    pub machine: String,
+    pub win_user: String,
 }
 
 #[derive(Debug, Clone, Default)]
@@ -174,6 +176,7 @@ pub struct ApiMonitorState {
     pub health: ApiHealthSnapshot,
     pub apps: Vec<ApiAppSummary>,
     pub logs: Vec<ApiLogEntry>,
+    pub cleared_before_id: u64,
     pub total_requests: u64,
     pub error_requests: u64,
     pub selected_target: String,
