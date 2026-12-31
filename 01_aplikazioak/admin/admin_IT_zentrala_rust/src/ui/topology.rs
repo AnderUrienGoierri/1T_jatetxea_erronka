@@ -194,7 +194,7 @@ pub fn draw_lab_topology_tab(
     let links: &[(&str, &str, &str, &str, Color32, f32)] = &[
         ("internet", "goierri_gw", "ISP Core", "VLAN 30", EMERALD, 0.0),
         ("goierri_gw", "rack_switch", "Uplink · VLAN 30", "VLAN 30", EMERALD, 0.0),
-        ("opnsense", "rack_switch", "WAN re2 · .115.149", "VLAN 30", EMERALD, -26.0),
+        ("opnsense", "rack_switch", "WAN re2 · 192.168.115.159", "VLAN 30", EMERALD, -26.0),
         ("opnsense", "rack_switch", "LAN re0 · .10.1", "VLAN 10", CYAN, 0.0),
         ("opnsense", "rack_switch", "OPT1 re1 · .20.1", "VLAN 20", AMBER, 26.0),
         ("rack_switch", "win_server", "LAN · .10.5", "VLAN 10", CYAN, 0.0),
@@ -1302,99 +1302,6 @@ fn draw_node_inspector(
             }
 
             if !ping_out.is_empty() {
-                if node.id == "ubuntu_dmz" || node.id == "v_ubuntu_dmz" {
-                    let api_url = if node.id == "v_ubuntu_dmz" {
-                        "http://127.0.0.1:5051/swagger"
-                    } else {
-                        "http://192.168.20.5:5050/swagger"
-                    };
-                    let btn_txt = if node.id == "v_ubuntu_dmz" {
-                        "API Swagger (:5051)"
-                    } else {
-                        "API /health (:5050)"
-                    };
-                    if ui
-                        .add(
-                            egui::Button::new(
-                                RichText::new(btn_txt).color(Color32::WHITE),
-                            )
-                            .fill(Color32::from_rgb(14, 116, 144))
-                            .rounding(Rounding::same(8.0)),
-                        )
-                        .clicked()
-                    {
-                        ctx.open_url(egui::OpenUrl::new_tab(api_url));
-                    }
-                }
-
-                // VirtualBox VM kontrol zuzenak (Piztu Headless / Itzali ACPI)
-                if let Some(vm_name) = vm_name_for_node(&node.id) {
-                    let (vbox_avail, vbox_busy, vm_running) = state
-                        .read()
-                        .map(|g| {
-                            let run = g
-                                .vbox_vms
-                                .iter()
-                                .any(|v| v.name == vm_name && v.running);
-                            (g.vbox_available, g.vbox_busy, run)
-                        })
-                        .unwrap_or((false, false, false));
-
-                    if vbox_avail {
-                        ui.add_enabled_ui(!vbox_busy, |ui| {
-                            if vm_running {
-                                if ui
-                                    .add(
-                                        egui::Button::new(
-                                            RichText::new("Itzali VM (ACPI)").color(Color32::WHITE),
-                                        )
-                                        .fill(ROSE)
-                                        .rounding(Rounding::same(8.0)),
-                                    )
-                                    .clicked()
-                                {
-                                    let st = state.clone();
-                                    let vm = vm_name.to_string();
-                                    view.action_feedback =
-                                        Some((format!("{vm} itzaltzen (ACPI)..."), true));
-                                    rt.spawn(async move {
-                                        let _ = vbox_vm_action(st.clone(), &vm, "stop").await;
-                                        refresh_lab_topology(st).await;
-                                    });
-                                }
-                            } else if ui
-                                .add(
-                                    egui::Button::new(
-                                        RichText::new("Piztu VM (Headless)")
-                                            .color(Color32::WHITE),
-                                    )
-                                    .fill(EMERALD)
-                                    .rounding(Rounding::same(8.0)),
-                                )
-                                .clicked()
-                            {
-                                let st = state.clone();
-                                let vm = vm_name.to_string();
-                                view.action_feedback =
-                                    Some((format!("{vm} pizten (Headless)..."), true));
-                                rt.spawn(async move {
-                                    let _ = vbox_vm_action(st.clone(), &vm, "start-headless").await;
-                                    refresh_lab_topology(st).await;
-                                });
-                            }
-                        });
-                    }
-                }
-
-                if node.ssh_target.is_none() && node.rdp_target.is_none() && node.web_url.is_none()
-                {
-                    ui.label(
-                        RichText::new("Ekipo honek ez du SSH/RDP/WebGUI sarbiderik (Ping erabili)")
-                            .size(11.5)
-                            .color(p.text_muted),
-                    );
-                }
-
                 ui.add_space(8.0);
                 Frame::none()
                     .fill(Color32::from_rgb(12, 15, 20))
@@ -1572,7 +1479,7 @@ fn node_services_catalog(node_id: &str) -> Vec<(&'static str, &'static str, Opti
         ],
         "rack_switch" => vec![
             ("Cisco SG200-50 WebGUI", ":80", Some("http://192.168.1.254")),
-            ("VLAN 10 LAN (1–6)", "20UP", None),
+            ("VLAN 10 LAN (1–6)", "10UP", None),
             ("VLAN 20 DMZ (7–12)", "20UP", None),
             ("VLAN 30 WAN (13–18)", "Uplink", None),
             ("802.1Q Trunk (19–24)", "TRUNK", None),
@@ -1583,7 +1490,7 @@ fn node_services_catalog(node_id: &str) -> Vec<(&'static str, &'static str, Opti
             ("WiFi AP Uplink", "VLAN 10/20", None),
         ],
         "cisco_ap" => vec![
-            ("Cisco AP WebGUI", ":80", Some("http://192.168.10.2")),
+            ("Cisco AP WebGUI", ":80", Some("http://192.168.20.2")),
             ("WiFi 802.11 L2 Bridge", "SSID", None),
         ],
         _ => Vec::new(),

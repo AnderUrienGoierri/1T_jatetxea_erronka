@@ -46,5 +46,6 @@ public class ErreserbaSortuDto
     public string? BezeroTelefonoa { get; set; }
 
     // Probetarako edo konkurrentzia simulatzeko itxaron denbora (milisegundoak)
+    [Range(0, 5000)]
     public int Itxaron { get; set; } = 0;
 }

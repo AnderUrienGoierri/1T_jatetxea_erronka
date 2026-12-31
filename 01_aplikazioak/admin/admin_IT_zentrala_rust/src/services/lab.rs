@@ -44,7 +44,7 @@ pub fn default_lab_nodes() -> Vec<LabNode> {
             id: "opnsense".into(),
             name: "OPNsense 26.7 Firewall".into(),
             ip: "192.168.10.1".into(),
-            subtitle: "WAN .115.149 · LAN .10.1 · DMZ .20.1".into(),
+            subtitle: "WAN 192.168.115.159 · LAN .10.1 · DMZ .20.1".into(),
             zone: 1,
             vlan_tags: vec!["VLAN 10".into(), "VLAN 20".into(), "VLAN 30".into()],
             probe_ports: vec![443, 8443, 22],
@@ -100,13 +100,13 @@ pub fn default_lab_nodes() -> Vec<LabNode> {
             id: "admin_laptop".into(),
             name: "Admin Portatila (Lokala)".into(),
             ip: "127.0.0.1".into(),
-            subtitle: "Ostalaria · IT Kontrol Zentrala :5000".into(),
+            subtitle: "Ostalaria · IT Kontrol Zentrala :5001".into(),
             zone: 2,
             vlan_tags: vec!["VLAN 10".into()],
-            probe_ports: vec![5000],
+            probe_ports: vec![5001],
             ssh_target: None,
             rdp_target: None,
-            web_url: Some("http://localhost:5000".into()),
+            web_url: Some("http://localhost:5001".into()),
             online: true,
             latency_ms: Some(0),
         },
@@ -127,14 +127,14 @@ pub fn default_lab_nodes() -> Vec<LabNode> {
         LabNode {
             id: "cisco_ap".into(),
             name: "Cisco AP WiFi Bezala".into(),
-            ip: "192.168.10.2".into(),
+            ip: "192.168.20.2".into(),
             subtitle: "L2 Bridge · WiFi 802.11 · Mahaiko Switch Uplink".into(),
             zone: 2,
             vlan_tags: vec!["WIFI".into(), "VLAN 10".into()],
             probe_ports: vec![80, 443],
             ssh_target: None,
             rdp_target: None,
-            web_url: Some("http://192.168.10.2".into()),
+            web_url: Some("http://192.168.20.2".into()),
             online: false,
             latency_ms: None,
         },
@@ -667,7 +667,7 @@ pub async fn refresh_lab_topology(state: SharedState) {
         } else {
             adm.name = "Admin Portatila (Lokala)".into();
             adm.ip = "127.0.0.1".into();
-            adm.subtitle = "Ostalaria · IT Kontrol Zentrala :5000".into();
+            adm.subtitle = "Ostalaria · IT Kontrol Zentrala :5001".into();
             adm.vlan_tags = vec!["VLAN 10".into()];
         }
         adm.online = true;
@@ -815,6 +815,7 @@ pub async fn refresh_lab_topology(state: SharedState) {
 
 pub fn is_valid_host(host: &str) -> bool {
     !host.is_empty()
+        && !host.starts_with('-')
         && host.len() <= 64
         && host
             .chars()

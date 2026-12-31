@@ -4,6 +4,7 @@ using System.Text;
 using System.Text.RegularExpressions;
 using Jatetxea.Api.DTO;
 using Jatetxea.Api.Models;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using NHibernate;
 using NHibernate.Linq;
@@ -16,6 +17,7 @@ public partial class FakturakController
     /// Eskaera baten ordainketa segurua prozesatzen du transakzio pesimistan (LockMode.Upgrade)
     /// eta 80mm-ko inprimagailu termikorako tiket fiskal ofiziala (salmenta-faktura) sortzen du.
     /// </summary>
+    [Authorize]
     [HttpPost("kobratu")]
     public async Task<IActionResult> ProzesatuOrdainketa([FromBody] OrdainketaEskaeraDto dto)
     {
@@ -23,12 +25,25 @@ public partial class FakturakController
             return BadRequestError("Ordainketa zenbatekoak 0 baino handiagoa izan behar du.");
 
         string motaNormalizatua = NormalizatuMota(dto.Mota);
+        DateTime orain = DateTime.Now;
 
         using var session = IrekiSaioa();
         using var tx = session.BeginTransaction(IsolationLevel.ReadCommitted);
 
         try
         {
+            // 0. Blokeo ordena koherentea: mahaiak -> eskaerak
+            int? mahaiaId = await session.Query<Eskaera>()
+                .Where(e => e.Id == dto.EskaeraId)
+                .Select(e => (int?)e.Mahaia.Id)
+                .FirstOrDefaultAsync();
+            if (!mahaiaId.HasValue)
+            {
+                await RollbackSeguruaAsync(tx);
+                return NotFoundError($"Ez da aurkitu #{dto.EskaeraId} ID-a duen eskaerarik.");
+            }
+            var mahaia = await session.GetAsync<Mahaia>(mahaiaId.Value, LockMode.Upgrade);
+
             // 1. Blokeatu eskaera (SELECT ... FROM eskaerak WHERE id = ? FOR UPDATE) kobrantza bikoitzak saihesteko
             var eskaera = await session.GetAsync<Eskaera>(dto.EskaeraId, LockMode.Upgrade);
             if (eskaera == null)
@@ -51,13 +66,19 @@ public partial class FakturakController
                 await RollbackSeguruaAsync(tx);
                 return ConflictError($"#{dto.EskaeraId} eskaera ezeztatuta dago, ezin da kobratu.");
             }
+            if (eskaera.Guztira <= 0)
+            {
+                await RollbackSeguruaAsync(tx);
+                return BadRequestError("Ezin da 0 EUR edo hutsik dagoen eskaera bat kobratu.");
+            }
 
-            var mahaia = await session.GetAsync<Mahaia>(eskaera.Mahaia.Id, LockMode.Upgrade);
             var langilea = await session.GetAsync<Langilea>(eskaera.Langilea.Id);
+            var langileaKobratu = dto.LangileaId.HasValue
+                ? await session.GetAsync<Langilea>(dto.LangileaId.Value) ?? langilea
+                : langilea;
             int mahaiZenbakia = mahaia?.Zenbakia ?? 0;
             int edukiera = mahaia?.Edukiera ?? 4;
-            int langileaId = dto.LangileaId ?? eskaera.Langilea.Id;
-            string langileIzena = langilea?.Izena ?? "Zerbitzaria";
+            string kobratuLangileIzena = langileaKobratu?.Izena ?? "Zerbitzaria";
 
             // 2. Lortu eskaerako plater guztiak tiketa eraikitzeko (Fetch bidez)
             var lerroEntitateak = await session.Query<EskaeraLerroa>()
@@ -71,7 +92,7 @@ public partial class FakturakController
                 .ToList();
 
             // 3. Ordainketa motaren balidazio zorrotzak
-            decimal ordainduBeharrekoa = eskaera.Guztira > 0 ? eskaera.Guztira : dto.Zenbatekoa;
+            decimal ordainduBeharrekoa = eskaera.Guztira;
             decimal? jasotakoa = null;
             decimal? itzulitakoa = null;
             string? txartelMaskaratua = null;
@@ -85,22 +106,21 @@ public partial class FakturakController
                 if (jasotakoa.Value < ordainduBeharrekoa)
                 {
                     await RollbackSeguruaAsync(tx);
-                    return BadRequestError($"Jasotako dirua ({jasotakoa.Value:F2} €) ez da nahikoa kontua ordaintzeko ({ordainduBeharrekoa:F2} €).");
+                    return BadRequestError($"Jasotako dirua ({jasotakoa.Value:F2} EUR) ez da nahikoa kontua ordaintzeko ({ordainduBeharrekoa:F2} EUR).");
                 }
                 itzulitakoa = Math.Round(jasotakoa.Value - ordainduBeharrekoa, 2);
-                operazioKodea = $"CASH-{DateTime.Now:yyyyMMddHHmmss}-{Random.Shared.Next(100, 999)}";
+                operazioKodea = $"CASH-{orain:yyyyMMddHHmmss}-{Random.Shared.Next(100, 999)}";
             }
             else if (motaNormalizatua == "Txartela")
             {
-                string rawTxartela = (dto.TxartelZenbakia ?? "").Replace(" ", "").Trim();
-                if (string.IsNullOrWhiteSpace(rawTxartela) || rawTxartela.Length < 13)
+                var (ok, maskaratua, marka, errorea) = NormalizatuTxartela(dto.TxartelZenbakia);
+                if (!ok)
                 {
-                    rawTxartela = "453200000000" + Random.Shared.Next(1000, 9999);
+                    await RollbackSeguruaAsync(tx);
+                    return BadRequestError(errorea!);
                 }
-
-                txartelMarka = DetektatuTxartelMarka(rawTxartela);
-                string last4 = rawTxartela.Length >= 4 ? rawTxartela[^4..] : "0000";
-                txartelMaskaratua = $"**** **** **** {last4}";
+                txartelMaskaratua = maskaratua;
+                txartelMarka = marka;
                 operazioKodea = $"AUTH-{Random.Shared.Next(100000, 999999)}";
             }
             else if (motaNormalizatua == "Bizum")
@@ -119,12 +139,11 @@ public partial class FakturakController
             }
 
             // 4. Tiket zenbaki bakar eta ofiziala sortu (TK-URTEA-ZENBAKIA)
-            string tiketZenbakia = $"TK-{DateTime.Now:yyyyMMdd}-{dto.EskaeraId:D4}";
+            string tiketZenbakia = $"TK-{orain:yyyyMMdd}-{dto.EskaeraId:D4}";
 
             // 5. Zergak kalkulatu (%10eko ostalaritza BEZ-a barne)
             decimal subtotal = Math.Round(ordainduBeharrekoa / 1.10m, 2);
             decimal bez = ordainduBeharrekoa - subtotal;
-            DateTime orain = DateTime.Now;
 
             // 6. 80mm-ko Tiket Testu Profesionala Sortu
             string tiketTestua = EraikiTiketTestua(
@@ -133,7 +152,7 @@ public partial class FakturakController
                 mahaiZenbakia: mahaiZenbakia,
                 edukiera: edukiera,
                 eskaeraId: dto.EskaeraId,
-                langileIzena: langileIzena,
+                langileIzena: kobratuLangileIzena,
                 lerroak: lerroak,
                 subtotal: subtotal,
                 bez: bez,
@@ -149,10 +168,6 @@ public partial class FakturakController
             );
 
             // 7. Gorde salmenta-faktura / TPV tiketa fakturak taulan (taula bakarra)
-            var langileaKobratu = dto.LangileaId.HasValue
-                ? await session.GetAsync<Langilea>(dto.LangileaId.Value) ?? langilea
-                : langilea;
-
             var salmentaFaktura = new Faktura
             {
                 Eskaera = eskaera,
@@ -251,6 +266,7 @@ public partial class FakturakController
     /// (adib. Eskudirua + Txartela + Bizum) eta nahi izanez gero salmenta-faktura ofiziala automatikoki
     /// sortzen du transakzio pesimista bakarrean (ordainketak + fakturak + eskaerak + mahaiak).
     /// </summary>
+    [Authorize]
     [HttpPost("kobratu-zatikatu")]
     public async Task<IActionResult> ProzesatuOrdainketaZatitua([FromBody] OrdainketaZatikatuDto dto)
     {
@@ -260,12 +276,26 @@ public partial class FakturakController
         if (dto.Zatiak.Any(z => z.Zenbatekoa <= 0))
             return BadRequestError("Ordainketa-zati guztien zenbatekoak 0 baino handiagoa izan behar du.");
 
+        DateTime orain = DateTime.Now;
+
         using var session = IrekiSaioa();
         using var tx = session.BeginTransaction(IsolationLevel.ReadCommitted);
 
         try
         {
-            // 1. Blokeatu eskaera eta mahaia
+            // 0. Blokeo ordena koherentea: mahaiak -> eskaerak
+            int? mahaiaId = await session.Query<Eskaera>()
+                .Where(e => e.Id == dto.EskaeraId)
+                .Select(e => (int?)e.Mahaia.Id)
+                .FirstOrDefaultAsync();
+            if (!mahaiaId.HasValue)
+            {
+                await RollbackSeguruaAsync(tx);
+                return NotFoundError($"Ez da aurkitu #{dto.EskaeraId} ID-a duen eskaerarik.");
+            }
+            var mahaia = await session.GetAsync<Mahaia>(mahaiaId.Value, LockMode.Upgrade);
+
+            // 1. Blokeatu eskaera
             var eskaera = await session.GetAsync<Eskaera>(dto.EskaeraId, LockMode.Upgrade);
             if (eskaera == null)
             {
@@ -277,21 +307,33 @@ public partial class FakturakController
                 await RollbackSeguruaAsync(tx);
                 return ConflictError($"#{dto.EskaeraId} eskaera ezin da kobratu (egoera: {eskaera.Egoera}).");
             }
+            if (eskaera.Guztira <= 0)
+            {
+                await RollbackSeguruaAsync(tx);
+                return BadRequestError("Ezin da 0 EUR edo hutsik dagoen eskaera bat kobratu.");
+            }
 
             decimal ordaindutakoaGuztira = Math.Round(dto.Zatiak.Sum(z => z.Zenbatekoa), 2);
-            if (eskaera.Guztira > 0 && ordaindutakoaGuztira < eskaera.Guztira)
+            if (ordaindutakoaGuztira < eskaera.Guztira)
             {
                 await RollbackSeguruaAsync(tx);
                 return BadRequestError(
-                    $"Zatien batura ({ordaindutakoaGuztira:F2} €) eskaeraren totala ({eskaera.Guztira:F2} €) baino txikiagoa da.");
+                    $"Zatien batura ({ordaindutakoaGuztira:F2} EUR) eskaeraren totala ({eskaera.Guztira:F2} EUR) baino txikiagoa da.");
+            }
+            if (ordaindutakoaGuztira > eskaera.Guztira + 0.01m)
+            {
+                await RollbackSeguruaAsync(tx);
+                return BadRequestError(
+                    $"Zatien batura ({ordaindutakoaGuztira:F2} EUR) eskaeraren totala ({eskaera.Guztira:F2} EUR) baino handiagoa da.");
             }
 
-            var mahaia = await session.GetAsync<Mahaia>(eskaera.Mahaia.Id, LockMode.Upgrade);
             var langilea = await session.GetAsync<Langilea>(eskaera.Langilea.Id);
+            var langileaKobratu = dto.LangileaId.HasValue
+                ? await session.GetAsync<Langilea>(dto.LangileaId.Value) ?? langilea
+                : langilea;
             int mahaiZenbakia = mahaia?.Zenbakia ?? 0;
             int edukiera = mahaia?.Edukiera ?? 4;
-            int langileaId = dto.LangileaId ?? eskaera.Langilea.Id;
-            string langileIzena = langilea?.Izena ?? "Zerbitzaria";
+            string kobratuLangileIzena = langileaKobratu?.Izena ?? "Zerbitzaria";
 
             var lerroEntitateak = await session.Query<EskaeraLerroa>()
                 .Fetch(el => el.Platera)
@@ -303,11 +345,7 @@ public partial class FakturakController
                 .Select(el => (el.Platera.Izena, el.Kantitatea, el.UnitatePrezioa, el.Kantitatea * el.UnitatePrezioa))
                 .ToList();
 
-            DateTime orain = DateTime.Now;
             var sortutakoOrdainketak = new List<OrdainketaErantzunaDto>();
-            var langileaKobratu = dto.LangileaId.HasValue
-                ? await session.GetAsync<Langilea>(dto.LangileaId.Value) ?? langilea
-                : langilea;
 
             Bezeroa? fakturaBezeroa = null;
             if (!string.IsNullOrWhiteSpace(dto.BezeroNif) ||
@@ -364,11 +402,14 @@ public partial class FakturakController
                 }
                 else if (motaNorm == "Txartela")
                 {
-                    string raw = (zatia.TxartelZenbakia ?? "").Replace(" ", "").Trim();
-                    if (string.IsNullOrWhiteSpace(raw) || raw.Length < 13)
-                        raw = "453200000000" + Random.Shared.Next(1000, 9999);
-                    txartelMarka = DetektatuTxartelMarka(raw);
-                    txartelMask = $"**** **** **** {raw[^4..]}";
+                    var (ok, mask, marka, errorea) = NormalizatuTxartela(zatia.TxartelZenbakia);
+                    if (!ok)
+                    {
+                        await RollbackSeguruaAsync(tx);
+                        return BadRequestError($"{i + 1}. zatia: {errorea}");
+                    }
+                    txartelMask = mask;
+                    txartelMarka = marka;
                     operazioKodea = $"AUTH-S{i + 1}-{Random.Shared.Next(100000, 999999)}";
                 }
                 else if (motaNorm == "Bizum")
@@ -392,7 +433,7 @@ public partial class FakturakController
                 decimal zatiBez = zatia.Zenbatekoa - zatiSubtotal;
 
                 string tiketTestua = EraikiTiketTestua(
-                    tiketZenbakia, orain, mahaiZenbakia, edukiera, dto.EskaeraId, langileIzena,
+                    tiketZenbakia, orain, mahaiZenbakia, edukiera, dto.EskaeraId, kobratuLangileIzena,
                     lerroak, zatiSubtotal, zatiBez, zatia.Zenbatekoa, motaNorm, jasotakoa, itzulitakoa,
                     txartelMask, txartelMarka, zatia.BizumTelefonoa, operazioKodea, tokenZifratua);
 
@@ -540,6 +581,7 @@ public partial class FakturakController
     /// <summary>
     /// Eskaera baten ordainketa eta tiketa lortzen ditu.
     /// </summary>
+    [Authorize]
     [HttpGet("eskaera/{eskaeraId:int}")]
     public async Task<IActionResult> LortuEskaerarenOrdainketa(int eskaeraId)
     {
@@ -578,13 +620,14 @@ public partial class FakturakController
     /// <summary>
     /// Tiketaren testu hutsa itzultzen du inprimagailu termikora zuzenean bidaltzeko (text/plain).
     /// </summary>
+    [Authorize]
     [HttpGet("{id:int}/inprimatu")]
     [Produces("text/plain")]
     public async Task<IActionResult> InprimatuTiketa(int id)
     {
         using var session = IrekiSaioa();
         var faktura = await session.GetAsync<Faktura>(id);
-        if (faktura == null || faktura.TiketTestua == null)
+        if (faktura == null || faktura.Ezabatua || faktura.TiketTestua == null)
             return NotFoundError($"Ez da aurkitu {id} ID-a duen tiketarik.");
 
         return Content(faktura.TiketTestua, "text/plain", Encoding.UTF8);
@@ -602,6 +645,22 @@ public partial class FakturakController
         if (m.Contains("google")) return "GooglePay";
         if (m.Contains("apple")) return "ApplePay";
         return "Txartela";
+    }
+
+    private static (bool Ok, string? Maskaratua, string? Marka, string? Errorea) NormalizatuTxartela(string? rawInput)
+    {
+        string garbia = (rawInput ?? "").Replace(" ", "").Replace("-", "").Trim();
+        if (string.IsNullOrEmpty(garbia))
+            return (true, "**** **** **** 0000", "Simulatua", null);
+
+        if (garbia.Length < 13)
+            return (false, null, null, "Txartel zenbakiak gutxienez 13 karaktere izan behar ditu (edo utzi hutsik ordainketa simulaturako).");
+
+        string azken4 = garbia[^4..];
+        if (!Regex.IsMatch(azken4, @"^\d{4}$"))
+            return (false, null, null, "Txartel zenbakiaren azken 4 karaktereek digituak izan behar dute.");
+
+        return (true, $"**** **** **** {azken4}", DetektatuTxartelMarka(garbia), null);
     }
 
     private static string DetektatuTxartelMarka(string zenbakia)

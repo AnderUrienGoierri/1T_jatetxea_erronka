@@ -31,11 +31,29 @@ public class LangileakController : BaseApiKontroladorea
     [HttpGet]
     public async Task<IActionResult> LortuGuztiak([FromQuery] bool barneEzabatuak = false)
     {
-        var langileak = await _repo.LortuGuztiakAsync(barneEzabatuak);
-        var zerrenda = langileak.Select(DtoraBihurtu).ToList();
+        bool daKudeatzailea = User.Identity?.IsAuthenticated == true &&
+            (User.IsInRole("Admin") || User.IsInRole("AdminIT") || User.IsInRole("Kudeatzailea"));
+
+        bool benetakoBarneEzabatuak = daKudeatzailea && barneEzabatuak;
+        var langileak = await _repo.LortuGuztiakAsync(benetakoBarneEzabatuak);
+
+        var zerrenda = daKudeatzailea
+            ? langileak.Select(DtoraBihurtu).ToList()
+            : langileak
+                .Where(l => l.Aktibo)
+                .Select(l =>
+                {
+                    var dto = DtoraBihurtu(l);
+                    dto.NanDni = "";
+                    dto.Emaila = "";
+                    return dto;
+                })
+                .ToList();
+
         return SuccessList(zerrenda, 200, "Langileak ondo berreskuratu dira.");
     }
 
+    [Authorize(Roles = "Admin,AdminIT,Kudeatzailea")]
     [HttpGet("{id:int}")]
     public async Task<IActionResult> LortuIdBidez(int id)
     {
@@ -74,7 +92,7 @@ public class LangileakController : BaseApiKontroladorea
 
         bool pasahitzZuzena = SegurtasunHelper.EgiaztatuPin(dto.Pasahitza, langilea.PasahitzaHash, out bool berrituBeharDa);
         if (!pasahitzZuzena)
-            return Unauthorized(new { status = "error", message = "PIN edo pasahitz okerra. Mesedez, idatzi zure 4 digituko PIN propioa." });
+            return Unauthorized(new { status = "error", message = "Erabiltzailea edo PINa ez da zuzena." });
 
         if (berrituBeharDa && !string.IsNullOrWhiteSpace(dto.Pasahitza))
         {
@@ -123,6 +141,7 @@ public class LangileakController : BaseApiKontroladorea
         return Success(profila, 200, "JWT tokena baliozkoa da eta profila berreskuratu da.");
     }
 
+    [Authorize(Roles = "Admin,AdminIT,Kudeatzailea")]
     [HttpPost]
     public async Task<IActionResult> Sortu([FromBody] LangileaSortuDto dto)
     {
@@ -133,6 +152,7 @@ public class LangileakController : BaseApiKontroladorea
 
         try
         {
+            var (saila, kargua) = SailaEtaKarguaRoletik(dto.Rola);
             var langilea = new Langilea
             {
                 Erabiltzailea = dto.Erabiltzailea.Trim(),
@@ -142,9 +162,10 @@ public class LangileakController : BaseApiKontroladorea
                 NanDni = dto.NanDni.Trim(),
                 Emaila = dto.Emaila.Trim(),
                 Rola = dto.Rola,
-                Saila = "Jantokia",
-                Kargua = "Langilea",
+                Saila = saila,
+                Kargua = kargua,
                 Aktibo = true,
+                TxataAktibo = dto.TxataAktibo,
                 Ezabatua = false,
                 SortzeData = DateTime.Now
             };
@@ -158,6 +179,7 @@ public class LangileakController : BaseApiKontroladorea
         }
     }
 
+    [Authorize(Roles = "Admin,AdminIT,Kudeatzailea")]
     [HttpPut("{id:int}")]
     public async Task<IActionResult> Eguneratu(int id, [FromBody] LangileaEguneratuDto dto)
     {
@@ -185,6 +207,8 @@ public class LangileakController : BaseApiKontroladorea
                 nanDni = dto.NanDni.Trim(),
                 emaila = dto.Emaila.Trim(),
                 rola = dto.Rola,
+                txataAktibo = dto.TxataAktibo,
+                aktibo = dto.Aktibo,
                 pinEguneratua = hashedPin != null
             }, 200, "Langilearen datuak eguneratu dira.");
         }
@@ -194,6 +218,31 @@ public class LangileakController : BaseApiKontroladorea
         }
     }
 
+    [Authorize(Roles = "Admin,AdminIT,Kudeatzailea")]
+    [HttpPut("{id:int}/txata")]
+    public async Task<IActionResult> EguneratuTxata(int id, [FromBody] LangileTxataDto dto)
+    {
+        bool eguneratua = await _repo.EguneratuTxataAsync(id, dto.TxataAktibo);
+        if (!eguneratua)
+            return NotFoundError($"Ez da aurkitu {id} ID-a duen langile aktiborik.");
+
+        return Success(new { id, txataAktibo = dto.TxataAktibo }, 200,
+            dto.TxataAktibo ? "Langilearen barne-txata aktibatu da." : "Langilearen barne-txata desaktibatu da.");
+    }
+
+    [Authorize(Roles = "Admin,AdminIT,Kudeatzailea")]
+    [HttpPut("{id:int}/aktibo")]
+    public async Task<IActionResult> EguneratuAktibo(int id, [FromBody] LangileAktiboDto dto)
+    {
+        bool eguneratua = await _repo.EguneratuAktiboAsync(id, dto.Aktibo);
+        if (!eguneratua)
+            return NotFoundError($"Ez da aurkitu {id} ID-a duen langile aktiborik.");
+
+        return Success(new { id, aktibo = dto.Aktibo }, 200,
+            dto.Aktibo ? "Langilea aktibatu da." : "Langilea desgaitu da.");
+    }
+
+    [Authorize(Roles = "Admin,AdminIT,Kudeatzailea")]
     [HttpDelete("{id:int}")]
     public async Task<IActionResult> Desaktibatu(int id)
     {
@@ -204,6 +253,7 @@ public class LangileakController : BaseApiKontroladorea
         return Success(new { id, aktibo = false, ezabatua = true }, 200, "Langilea desgaitu da.");
     }
 
+    [Authorize(Roles = "Admin,AdminIT,Kudeatzailea")]
     [HttpPost("migratu-hashak")]
     public async Task<IActionResult> MigratuHashak()
     {
@@ -221,7 +271,19 @@ public class LangileakController : BaseApiKontroladorea
         Emaila = l.Emaila,
         Rola = l.Rola,
         Aktibo = l.Aktibo,
+        TxataAktibo = l.TxataAktibo,
         Ezabatua = l.Ezabatua
+    };
+
+    private static (string Saila, string Kargua) SailaEtaKarguaRoletik(string rola) => rola switch
+    {
+        "Sukaldaria" => ("Sukaldea", "Sukaldaria"),
+        "Barrakoa" => ("Barra", "Barrakoa"),
+        "Biltegikoa" => ("Biltegia", "Biltegikoa"),
+        "Kudeatzailea" => ("Zuzendaritza", "Kudeatzailea"),
+        "AdminIT" => ("Sistemak_IT", "AdminIT"),
+        "Admin" => ("Sistemak_IT", "Admin"),
+        _ => ("Jantokia", "Zerbitzaria")
     };
 
     private static bool RolaBaliozkoa(string rola)

@@ -19,6 +19,7 @@ public class Eskaera {
 
     // Informazio osagarria (zerbitzariaren izena, mahai zenbakia...)
     private String langileIzena;
+    @SerializedName(value = "mahaiZenbakia", alternate = {"mahaiaZenbakia", "mahai_zenbakia", "mahaia_zenbakia"})
     private String mahaiaZenbakia;
 
     public Eskaera() {}

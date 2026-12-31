@@ -31,12 +31,13 @@ import java.util.UUID;
 public final class ApiBezeroa implements ApiKontratua {
     private static final String DEFAULT_PRIMARY_URL = "http://192.168.20.5:5050/api/v1";
     private static final List<String> DEFAULT_FALLBACK_URLS = List.of(
-            "http://100.123.223.123:5050/api/v1",
             "http://127.0.0.1:5051/api/v1",
             "http://127.0.0.1:5050/api/v1"
     );
+    private static final long MAX_IMAGE_UPLOAD_BYTES = 5L * 1024L * 1024L;
 
     private volatile String baseUrl;
+    private volatile String jwtToken;
     private final List<String> candidateUrls;
     private final HttpClient httpClient;
     private final HttpClient probeClient;
@@ -112,6 +113,10 @@ public final class ApiBezeroa implements ApiKontratua {
     @Override
     public String lortuOinarriUrla() {
         return baseUrl;
+    }
+
+    public void garbituTokena() {
+        this.jwtToken = null;
     }
 
     @Override
@@ -227,6 +232,9 @@ public final class ApiBezeroa implements ApiKontratua {
         if (!user.daKudeatzailea()) {
             throw new IOException("Kudeatzaile edo administratzaile baimena behar da.");
         }
+        String token = data.has("token") && !data.get("token").isJsonNull() && data.get("token").isJsonPrimitive()
+                ? data.get("token").getAsString() : null;
+        this.jwtToken = (token != null && !token.isBlank()) ? token : null;
         return user;
     }
 
@@ -281,8 +289,15 @@ public final class ApiBezeroa implements ApiKontratua {
         if (fitxategia == null || !Files.isRegularFile(fitxategia)) {
             throw new IOException("Irudi-fitxategia ez da aurkitu.");
         }
+        long fileSize = Files.size(fitxategia);
+        if (fileSize > MAX_IMAGE_UPLOAD_BYTES) {
+            throw new IOException("Irudi-fitxategia handiegia da (gehienez 5 MB).");
+        }
         byte[] fileBytes = Files.readAllBytes(fitxategia);
-        String fileName = fitxategia.getFileName().toString().replace("\"", "");
+        String fileName = fitxategia.getFileName().toString()
+                .replace("\"", "")
+                .replace("\r", "")
+                .replace("\n", "");
         String lowerName = fileName.toLowerCase(Locale.ROOT);
         String contentType = lowerName.endsWith(".png") ? "image/png"
                 : lowerName.endsWith(".webp") ? "image/webp"
@@ -297,13 +312,18 @@ public final class ApiBezeroa implements ApiKontratua {
         payload.write(fileBytes);
         payload.write(("\r\n--" + boundary + "--\r\n").getBytes(StandardCharsets.UTF_8));
 
-        HttpRequest request = HttpRequest.newBuilder()
+        HttpRequest.Builder requestBuilder = HttpRequest.newBuilder()
                 .uri(URI.create(baseUrl + "/platerak/" + plateraId + "/irudia"))
                 .timeout(Duration.ofSeconds(20))
                 .header("Accept", "application/json")
                 .header("Content-Type", "multipart/form-data; boundary=" + boundary)
                 .header("X-App-Id", "kudeaketa_desktop_java")
-                .header("X-App-Name", "T1 Jatetxea Kudeaketa Desktop")
+                .header("X-App-Name", "T1 Jatetxea Kudeaketa Desktop");
+        String token = this.jwtToken;
+        if (token != null && !token.isBlank()) {
+            requestBuilder.header("Authorization", "Bearer " + token);
+        }
+        HttpRequest request = requestBuilder
                 .POST(HttpRequest.BodyPublishers.ofByteArray(payload.toByteArray()))
                 .build();
 
@@ -330,7 +350,7 @@ public final class ApiBezeroa implements ApiKontratua {
     public List<Faktura> lortuFakturak(String mota) throws IOException, InterruptedException {
         String path = "/fakturak";
         if (mota != null && !mota.isBlank() && !"Guztiak".equalsIgnoreCase(mota)) {
-            path += "?mota=" + mota;
+            path += "?mota=" + java.net.URLEncoder.encode(mota, StandardCharsets.UTF_8);
         }
         return lortuZerrenda(path, Faktura.class);
     }
@@ -406,6 +426,11 @@ public final class ApiBezeroa implements ApiKontratua {
                 .header("Accept", "application/json")
                 .header("X-App-Id", "kudeaketa_desktop_java")
                 .header("X-App-Name", "T1 Jatetxea Kudeaketa Desktop");
+
+        String token = this.jwtToken;
+        if (token != null && !token.isBlank()) {
+            request.header("Authorization", "Bearer " + token);
+        }
 
         if (body != null) {
             request.header("Content-Type", "application/json");

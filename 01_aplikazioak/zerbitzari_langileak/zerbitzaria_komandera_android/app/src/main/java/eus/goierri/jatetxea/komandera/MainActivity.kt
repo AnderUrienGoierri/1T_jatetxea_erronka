@@ -107,6 +107,8 @@ fun KomanderaApp(onMezuaBistaratu: (String) -> Unit) {
                     navController.navigate(Screen.MahaiaXehetasunak.sortuRuta(mahaia.id))
                 },
                 onSaioaItxi = {
+                    ApiClient.authToken = null
+                    AppPreferences.unekoPina = ""
                     unekoZerbitzaria = null
                     onMezuaBistaratu(
                         AppPreferences.tr(

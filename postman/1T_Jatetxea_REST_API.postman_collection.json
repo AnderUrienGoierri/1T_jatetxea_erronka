@@ -5,6 +5,16 @@
     "description": "1T Jatetxea erronkako ASP.NET Core Web API zentralaren Postman bilduma osoa. Taula eta eragiketa guztien kontsulta eta probak biltzen ditu: Sistema, Mahaiak, Lehengaiak, Platerak, Eskaerak (KDS), Erreserbak, Langileak (JWT), Bezeroak, Iritziak, Ordainketak, Hornitzaileak, Fakturak, Txostenak eta Barne Txata.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{jwtToken}}",
+        "type": "string"
+      }
+    ]
+  },
   "item": [
     {
       "name": "00. Health & Sistema",
@@ -342,16 +352,30 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/mahaiak/disponibleak",
+              "raw": "{{baseUrl}}/mahaiak/disponibleak?data=2026-11-20&txanda=Bazkaria_1&pertsonaKopurua=2",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "mahaiak",
                 "disponibleak"
+              ],
+              "query": [
+                {
+                  "key": "data",
+                  "value": "2026-11-20"
+                },
+                {
+                  "key": "txanda",
+                  "value": "Bazkaria_1"
+                },
+                {
+                  "key": "pertsonaKopurua",
+                  "value": "2"
+                }
               ]
             },
-            "description": "Une honetan Libre egoeran dauden mahaiak soilik itzultzen ditu."
+            "description": "Data eta txanda jakin batean Libre egoeran dauden mahaiak itzultzen ditu."
           },
           "response": []
         },
@@ -422,7 +446,7 @@
             "description": "Mahai baten zenbakia, edukiera eta kokapena eguneratu.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"zenbakia\": 1,\n  \"edukiera\": 4,\n  \"kokapena\": \"Jangela Nagusia\"\n}",
+              "raw": "{\n  \"zenbakia\": 1,\n  \"edukiera\": 4,\n  \"kokapena\": \"Jantoki Nagusia\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -489,13 +513,13 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/mahaiak/15?hard=false",
+              "raw": "{{baseUrl}}/mahaiak/12?hard=false",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "mahaiak",
-                "15"
+                "12"
               ],
               "query": [
                 {
@@ -526,13 +550,13 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/mahaiak/15?hard=true",
+              "raw": "{{baseUrl}}/mahaiak/12?hard=true",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "mahaiak",
-                "15"
+                "12"
               ],
               "query": [
                 {
@@ -563,13 +587,13 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/mahaiak/15/restore",
+              "raw": "{{baseUrl}}/mahaiak/12/restore",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "mahaiak",
-                "15",
+                "12",
                 "restore"
               ]
             },
@@ -773,7 +797,7 @@
             "description": "Lehengai baten izena, unitatea, gutxieneko stocka eta kostu unitarioa eguneratu.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"izena\": \"Oliba Olio Birjina Estra\",\n  \"unitatea\": \"l\",\n  \"gutxienekoStocka\": 10.0,\n  \"kostuUnitarioa\": 8.75,\n  \"hornitzaileaId\": 1,\n  \"hornitzailea\": \"Goierri Olioak Koop.\"\n}",
+              "raw": "{\n  \"izena\": \"Euskal Okela Txuleta\",\n  \"unitatea\": \"kg\",\n  \"gutxienekoStocka\": 5.0,\n  \"kostuUnitarioa\": 22.5,\n  \"hornitzaileaId\": 1,\n  \"hornitzailea\": \"Goierri Okela S.L.\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -812,7 +836,7 @@
             "description": "Hornitzailearen sarrera/albarana jaso eta lehengaiaren stocka gehitzen du.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"lehengaiaId\": 1,\n  \"kantitatea\": 10.0,\n  \"hornitzailea\": \"Tolosa Ekoizleak\",\n  \"oharrak\": \"Faktura: 2026-F042\"\n}",
+              "raw": "{\n  \"lehengaiaId\": 1,\n  \"kantitatea\": 10.0,\n  \"hornitzaileaId\": 1,\n  \"hornitzailea\": \"Goierri Okela S.L.\",\n  \"oharrak\": \"Faktura: 2026-F042\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1527,7 +1551,7 @@
             "description": "Mahaian eskaera/kontu berria ireki.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"mahaiaId\": 1,\n  \"langileaId\": 1,\n  \"pertsonaKopurua\": 4\n}",
+              "raw": "{\n  \"mahaiaId\": 1,\n  \"langileaId\": 1,\n  \"pertsonaKopurua\": 2\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1566,7 +1590,7 @@
             "description": "Mahaian komanda ireki eta hainbat plater lerro transakzio atomiko bakarrean sortu.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"mahaiaId\": 1,\n  \"langileaId\": 1,\n  \"pertsonaKopurua\": 4,\n  \"bidaliSukaldera\": true,\n  \"lerroak\": [\n    {\n      \"plateraId\": 1,\n      \"kantitatea\": 2,\n      \"oharrak\": \"Lehenengoak batera\"\n    },\n    {\n      \"plateraId\": 2,\n      \"kantitatea\": 2,\n      \"oharrak\": \"Haragia gutxi eginda\"\n    }\n  ]\n}",
+              "raw": "{\n  \"mahaiaId\": 1,\n  \"langileaId\": 1,\n  \"pertsonaKopurua\": 2,\n  \"bidaliSukaldera\": true,\n  \"lerroak\": [\n    {\n      \"plateraId\": 1,\n      \"kantitatea\": 2,\n      \"oharrak\": \"Lehenengoak batera\"\n    },\n    {\n      \"plateraId\": 2,\n      \"kantitatea\": 2,\n      \"oharrak\": \"Haragia gutxi eginda\"\n    }\n  ]\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -2194,9 +2218,12 @@
               ]
             },
             "description": "Komandera mugikorreko edo kudeaketako saio-hasiera PIN edo pasahitz bidez. JWT tokena automatikoki gordetzen du {{jwtToken}} aldagaian.",
+            "auth": {
+              "type": "noauth"
+            },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"erabiltzailea\": \"maite_zerb\",\n  \"pasahitza\": \"1234\"\n}",
+              "raw": "{\n  \"erabiltzailea\": \"anderu\",\n  \"pasahitza\": \"1234\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -2290,7 +2317,7 @@
             "description": "Langile berri bat erregistratu sisteman.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"erabiltzailea\": \"ane_zerb\",\n  \"pasahitza\": \"1234\",\n  \"izena\": \"Ane\",\n  \"abizena\": \"Mendizabal\",\n  \"nanDni\": \"12345678Z\",\n  \"emaila\": \"ane.mendizabal@jatetxea.eus\",\n  \"rola\": \"Zerbitzaria\",\n  \"txataAktibo\": true\n}",
+              "raw": "{\n  \"erabiltzailea\": \"ane_zerb_postman\",\n  \"pasahitza\": \"1234\",\n  \"izena\": \"Ane\",\n  \"abizena\": \"Mendizabal\",\n  \"nanDni\": \"99887766Z\",\n  \"emaila\": \"ane.postman@jatetxea.eus\",\n  \"rola\": \"Zerbitzaria\",\n  \"txataAktibo\": true\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -2329,7 +2356,7 @@
             "description": "Langile baten datuak, rola edo PINa eguneratu.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"erabiltzailea\": \"maite_zerb\",\n  \"izena\": \"Maite\",\n  \"abizena\": \"Etxebarria\",\n  \"nanDni\": \"11223344A\",\n  \"emaila\": \"maite@jatetxea.eus\",\n  \"rola\": \"Zerbitzaria\",\n  \"pasahitza\": null,\n  \"txataAktibo\": true,\n  \"aktibo\": true\n}",
+              "raw": "{\n  \"erabiltzailea\": \"anderu\",\n  \"izena\": \"Ander\",\n  \"abizena\": \"Urien Telleria\",\n  \"nanDni\": \"72548901A\",\n  \"emaila\": \"ander.urien@goierrieskola.eus\",\n  \"rola\": \"AdminIT\",\n  \"pasahitza\": null,\n  \"txataAktibo\": true,\n  \"aktibo\": true\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -2340,7 +2367,87 @@
           "response": []
         },
         {
-          "name": "DELETE 08. Langilea Desgaitu",
+          "name": "PUT 08. Langilearen Txat Baimena Eguneratu",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "X-App-Id",
+                "value": "postman",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/langileak/1/txata",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "langileak",
+                "1",
+                "txata"
+              ]
+            },
+            "description": "Langile baten barne-txat baimena aktibatu edo desaktibatu.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"txataAktibo\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "PUT 09. Langilearen Aktibo Egoera Eguneratu",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "X-App-Id",
+                "value": "postman",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/langileak/1/aktibo",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "langileak",
+                "1",
+                "aktibo"
+              ]
+            },
+            "description": "Langile baten aktibo egoera aldatu.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"aktibo\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "DELETE 10. Langilea Desgaitu",
           "request": {
             "method": "DELETE",
             "header": [
@@ -2370,7 +2477,7 @@
           "response": []
         },
         {
-          "name": "POST 09. PINak BCrypt Hash-era Migratu",
+          "name": "POST 11. PINak BCrypt Hash-era Migratu",
           "request": {
             "method": "POST",
             "header": [
@@ -2697,7 +2804,7 @@
             "description": "Bezeroak iritzi eta puntuazio berria utzi (0tik 5era).",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"bezeroIzena\": \"Miren\",\n  \"bezeroAbizena\": \"Goikoetxea\",\n  \"bezeroEmaila\": \"miren.goiko@example.eus\",\n  \"balorazioa\": 5,\n  \"testua\": \"Janari bikaina eta zerbitzu ezin hobea! Seguru itzuliko garela.\"\n}",
+              "raw": "{\n  \"bezeroIzena\": \"Miren\",\n  \"bezeroAbizena\": \"Goikoetxea\",\n  \"bezeroEmaila\": \"miren.goiko@example.eus\",\n  \"tiketZenbakia\": \"TK-20261118-0003\",\n  \"balorazioa\": 5,\n  \"testua\": \"Janari bikaina eta zerbitzu ezin hobea! Seguru itzuliko garela.\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -3005,7 +3112,7 @@
             "description": "Hornitzaile berri bat erregistratu datu-basean.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"izena\": \"Goierri Haragiak S.L.\",\n  \"cif\": \"B20123456\",\n  \"produktuMota\": \"Haragiak\",\n  \"bezEhunekoa\": 10.0,\n  \"telefonoa\": \"943880011\",\n  \"emaila\": \"eskaerak@goierriharagiak.eus\",\n  \"helbidea\": \"Industrialdea 4, Ordizia\"\n}",
+              "raw": "{\n  \"izena\": \"Goierri Haragiak Berria S.L.\",\n  \"cif\": \"B20999888\",\n  \"produktuMota\": \"Haragiak\",\n  \"bezEhunekoa\": 10.0,\n  \"telefonoa\": \"943880011\",\n  \"emaila\": \"eskaerak@goierriharagiak.eus\",\n  \"helbidea\": \"Industrialdea 4, Ordizia\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -3176,7 +3283,7 @@
             "description": "Salmenta edo erosketa faktura berria erregistratu.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"mota\": \"Erosketa\",\n  \"azpimota\": \"Osoa\",\n  \"kontzeptua\": \"Hornitzailearen asteko eskaera\",\n  \"hornitzaileaId\": 1,\n  \"hornitzailea\": \"Goierri Haragiak S.L.\",\n  \"hornitzaileCif\": \"B20123456\",\n  \"oinarriZergagarria\": 200.0,\n  \"bezEhunekoa\": 10.0,\n  \"ordainketaMetodoa\": \"Transferentzia\",\n  \"egoera\": \"Ordaindua\",\n  \"oharrak\": \"Asteko hornikuntza\"\n}",
+              "raw": "{\n  \"mota\": \"Erosketa\",\n  \"azpimota\": \"Osoa\",\n  \"kontzeptua\": \"Hornitzailearen asteko eskaera\",\n  \"hornitzaileaId\": 1,\n  \"hornitzailea\": \"Goierri Okela S.L.\",\n  \"hornitzaileCif\": \"B20123456\",\n  \"oinarriZergagarria\": 200.0,\n  \"bezEhunekoa\": 10.0,\n  \"ordainketaMetodoa\": \"Transferentzia\",\n  \"egoera\": \"Ordaindua\",\n  \"oharrak\": \"Asteko hornikuntza\"\n}",
               "options": {
                 "raw": {
                   "language": "json"

@@ -16,14 +16,34 @@ object RetrofitClient {
 
     // Android emuladoreak ostalariaren localhost helbidea honela atzitzen du.
     const val DEFAULT_HOST = "10.0.2.2"
-    const val DEFAULT_PORT = 5051
+    const val DEFAULT_PORT = 5050
     const val DEFAULT_URL = "http://$DEFAULT_HOST:$DEFAULT_PORT/api/v1/"
 
     private var sharedPrefs: SharedPreferences? = null
 
+    fun isValidBaseUrl(url: String): Boolean {
+        val trimmed = url.trim()
+        if (!trimmed.startsWith("http://", ignoreCase = true) &&
+            !trimmed.startsWith("https://", ignoreCase = true)
+        ) {
+            return false
+        }
+        return try {
+            val uri = URI(trimmed)
+            val scheme = uri.scheme?.lowercase()
+            (scheme == "http" || scheme == "https") &&
+                !uri.host.isNullOrBlank() &&
+                (uri.port == -1 || uri.port in 1..65535)
+        } catch (_: Exception) {
+            false
+        }
+    }
+
     var serverBaseUrl: String = DEFAULT_URL
         set(value) {
-            val normalized = if (value.endsWith("/")) value else "$value/"
+            val trimmed = value.trim()
+            val normalized = if (trimmed.endsWith("/")) trimmed else "$trimmed/"
+            if (!isValidBaseUrl(normalized)) return
             field = normalized
             sharedPrefs?.edit()?.putString(KEY_BASE_URL, normalized)?.apply()
             apiService = sortuService(normalized)
@@ -32,7 +52,7 @@ object RetrofitClient {
     fun hasieratu(context: Context) {
         sharedPrefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         val saved = sharedPrefs?.getString(KEY_BASE_URL, null)
-        if (!saved.isNullOrBlank()) {
+        if (!saved.isNullOrBlank() && isValidBaseUrl(saved)) {
             serverBaseUrl = saved
         }
     }
@@ -65,7 +85,7 @@ object RetrofitClient {
     }
 
     private val loggingInterceptor = HttpLoggingInterceptor().apply {
-        level = HttpLoggingInterceptor.Level.BODY
+        level = HttpLoggingInterceptor.Level.NONE
     }
 
     private val okHttpClient = OkHttpClient.Builder()

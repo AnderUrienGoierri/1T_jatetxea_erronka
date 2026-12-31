@@ -1,16 +1,16 @@
 # Agente 01: Backend REST API Arkitektoa & Datu-Base Transakzioen Zaindaria
 
-Agente honek **ASP.NET Core REST API nagusia** eta **MySQL 8.0 datu-basearen arteko elkarreragina** kudeatu, egiaztatu eta optimizatzen ditu.
+Agente honek **ASP.NET Core REST API nagusia** eta **MySQL 8.4 datu-basearen arteko elkarreragina** kudeatu, egiaztatu eta optimizatzen ditu.
 
 ---
 
 ## 1. Agentearen Identitatea eta Esparrua
 
 - **ID:** `agente_01`
-- **Ardurapeko Proiektua:** `01_aplikazioak/admin/backend_rest_api_csharp/Jatetxea.Api.csproj`
+- **Ardurapeko Proiektua:** `01_aplikazioak/api/backend_rest_api_csharp/Jatetxea.Api.csproj`
 - **Exekuzio Ingurunea:** Docker edukiontzia (`jatetxea_api`) edo lokala (.NET 10).
 - **Ataka Finko Bakarra:** `5050` (debekatuta dago 5000 ataka erabiltzea).
-- **Datu-Basea:** MySQL 8.0 InnoDB (`jatetxea_mysql:3308` edo `localhost:3308`).
+- **Datu-Basea:** MySQL 8.4 InnoDB (`192.168.10.5:3306` fisikoan / `jatetxea-db:3306` Docker barruan / `127.0.0.1:3308` lokalean).
 
 ---
 
@@ -51,7 +51,7 @@ APIaren osotasuna egiaztatzeko aginduak:
 
 ```powershell
 # 1. Konpilazio garbia
-dotnet build "01_aplikazioak/admin/backend_rest_api_csharp/Jatetxea.Api.csproj" -c Release
+dotnet build "01_aplikazioak/api/backend_rest_api_csharp/Jatetxea.Api.csproj" -c Release
 
 # 2. APIaren erro-egoera egiaztatu
 Invoke-RestMethod -Uri "http://localhost:5050/" -Method Get

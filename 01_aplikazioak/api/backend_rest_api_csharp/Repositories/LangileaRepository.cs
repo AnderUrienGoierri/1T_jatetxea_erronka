@@ -74,7 +74,47 @@ public class LangileaRepository : OinarrizkoRepository<Langilea>
         langilea.Rola = dto.Rola;
         if (hashedPin != null)
             langilea.PasahitzaHash = hashedPin;
+        if (dto.TxataAktibo.HasValue)
+            langilea.TxataAktibo = dto.TxataAktibo.Value;
+        if (dto.Aktibo.HasValue)
+            langilea.Aktibo = dto.Aktibo.Value;
 
+        await session.UpdateAsync(langilea);
+        await tx.CommitAsync();
+        return true;
+    }
+
+    public async Task<bool> EguneratuTxataAsync(int id, bool txataAktibo)
+    {
+        using var session = IrekiSaioa();
+        using var tx = session.BeginTransaction(IsolationLevel.ReadCommitted);
+
+        var langilea = await session.GetAsync<Langilea>(id, LockMode.Upgrade);
+        if (langilea == null || langilea.Ezabatua)
+        {
+            await RollbackSeguruaAsync(tx);
+            return false;
+        }
+
+        langilea.TxataAktibo = txataAktibo;
+        await session.UpdateAsync(langilea);
+        await tx.CommitAsync();
+        return true;
+    }
+
+    public async Task<bool> EguneratuAktiboAsync(int id, bool aktibo)
+    {
+        using var session = IrekiSaioa();
+        using var tx = session.BeginTransaction(IsolationLevel.ReadCommitted);
+
+        var langilea = await session.GetAsync<Langilea>(id, LockMode.Upgrade);
+        if (langilea == null || langilea.Ezabatua)
+        {
+            await RollbackSeguruaAsync(tx);
+            return false;
+        }
+
+        langilea.Aktibo = aktibo;
         await session.UpdateAsync(langilea);
         await tx.CommitAsync();
         return true;
@@ -110,7 +150,7 @@ public class LangileaRepository : OinarrizkoRepository<Langilea>
 
         foreach (var l in langileak)
         {
-            if (!SegurtasunHelper.IsBcryptHash(l.PasahitzaHash))
+            if (!string.IsNullOrWhiteSpace(l.PasahitzaHash) && !SegurtasunHelper.IsBcryptHash(l.PasahitzaHash))
             {
                 l.PasahitzaHash = SegurtasunHelper.HashPin(l.PasahitzaHash);
                 await session.UpdateAsync(l);

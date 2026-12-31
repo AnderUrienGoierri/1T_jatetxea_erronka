@@ -129,6 +129,12 @@ public final class SaioHasieraKontrolagailua {
                 });
     }
 
+    public void garbitu() {
+        if (healthCheckTimeline != null) {
+            healthCheckTimeline.stop();
+        }
+    }
+
     /**
      * Balidazio- edo autentifikazio-errorearen mezua gorriz bistaratzen du formularioan.
      */

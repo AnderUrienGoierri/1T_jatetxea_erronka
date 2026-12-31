@@ -15,29 +15,37 @@ Komit berriak jarraian igortzen badira, konkurrentzia-taldeek (`concurrency`) au
 
 ```text
 Commit / Pull Request
-   │
-   ├── 1. Lana: DevSecOps & Isilpeko Datuen Auditoretza (Linux)
-   │     ├── Zero Secret Leakage (giltzak, pasahitzak, tokenak)
-   │     └── Komit-mezuen formatu-egiaztapena (Conventional Commits, zero emoji)
-   │
-   ├── 2. Lana: ASP.NET Core REST API (.NET 10, Linux)
-   │     ├── NuGet mendekotasunak berreskuratu eta konpilatu
-   │     └── Kontratuen eta kontroladoreen osotasun-proba
-   │
-   ├── 3. Lana: Admin IT Zentrala (.NET, Linux)
-   │     ├── Kudeaketa-zerbitzaria konpilatu (Jatetxea.AdminZentrala)
-   │     └── wwwroot estatikoen osotasun-egiaztapena
-   │
-   ├── 4. Lana: Desktop C# Windows Forms (.NET 10, Windows)
-   │     ├── Jatetxea.TPV konpilazioa
-   │     └── UI baliabideen eta inprimatze-moduluen egiaztapena
-   │
-   ├── 5. Lana: Desktop JavaFX Sukaldea KDS (Temurin JDK 21, Linux)
-   │     ├── FXML fitxategien XML baliozkotzea
-   │     └── Maven konpilazioa (mvn test-compile)
-   │
-   └── 6. Lana: Web PHP Frontend (PHP 8.4, Linux)
-         └── PHP sintaxiaren linting automatikoa (php -l)
+   |
+   +-- 1. validate-secrets-and-commits (Linux)
+   |     +-- Regex sekretu-eskaneatzea (git grep bidez)
+   |     +-- Azken 10 komit-mezuetan zero emoji egiaztapena
+   |
+   +-- 2. backend-api-check (.NET 10, Linux)
+   |     +-- REST API (01_aplikazioak/api/backend_rest_api_csharp) konpilazioa
+   |
+   +-- 3. admin-it-zentrala-check (.NET 10, Linux)
+   |     +-- Jatetxea.AdminZentrala konpilazioa eta wwwroot/index.html egiaztapena
+   |
+   +-- 4. admin-it-zentrala-rust-check (Rust, Windows)
+   |     +-- cargo check admin_IT_zentrala_rust proiektuan
+   |
+   +-- 5. txatzerb-check (.NET 8, Linux)
+   |     +-- TxatZerb (etorkizuneko WIP) konpilazioa
+   |
+   +-- 6. admin-javafx-check (Temurin JDK 21, Linux)
+   |     +-- TxatAplikazioa install + admin_desktop_java Maven probak (xvfb)
+   |
+   +-- 7. desktop-csharp-check (.NET 10, Windows)
+   |     +-- C# WinForms TPV konpilazioa
+   |
+   +-- 8. javafx-kds-check (Temurin JDK 21, Linux)
+   |     +-- FXML XML sintaxi balidazioa + multi-modulu Maven compile/test-compile
+   |
+   +-- 9. web-php-check (PHP 8.4, Linux)
+   |     +-- php -l fitxategi guztietan
+   |
+   +-- 10. docker-compose-check (Linux)
+         +-- docker compose config -q (docker-compose.yml eta docker-compose.dmz.yml)
 ```
 
 ---
@@ -47,33 +55,22 @@ Commit / Pull Request
 ### 2.1 Zero Secret Leakage (Isilpeko Datuen Isurketarik Ez)
 
 1. **Datu-baseko pasahitzak eta kredentzialak:**
-   - Erabat debekatuta dago MySQL ekoizpeneko pasahitzak, OPNsense gakoak edo API tokenak git-era igotzea.
-   - Ezarpen guztiak ingurune-aldagaien bidez (`ASPNETCORE_ENVIRONMENT`, `DB_PASSWORD`, `.env.example`) kudeatu behar dira.
-2. **GitLeaks eta Scan Automatikoa:**
-   - CI-ak fitxategiak miatzen ditu RSA gako pribatuak, pasahitz gogorrak edo konexio-kate arriskutsuak detektatzeko.
+   - Erabat debekatuta dago MySQL pasahitzak, JWT gakoak, OPNsense/SSH kredentzialak edo API tokenak Git-era igotzea.
+   - Ezarpen guztiak ingurune-aldagaien bidez (`.env.example` txantiloia jarraituz) kudeatu behar dira.
+2. **Sekretu-eskaneatze automatikoa:**
+   - CI-ak `git grep -EIi` erabiltzen du gako pribatuak, pasahitz gogorrak eta konexio-kate arriskutsuak blokeatzeko.
 
-### 2.2 Eraikuntza Deterministak (Deterministic Builds)
+### 2.2 Sare eta Isolamendu Arkitektura (Least Privilege)
 
-- Proiektuko kudeatzaile guztiek mendekotasun-bertsio finkoak erabili behar dituzte:
-  - .NET: `Directory.Build.props` edo `.csproj` bertsio esplizituekin.
-  - Maven: `pom.xml` bertsio finkoekin, bertsio aldakorrak (`LATEST`, `RELEASE`) ekidinez.
-  - PHP: `composer.lock` fitxategiaren bidez.
-
-### 2.3 Sare eta Isolamendu Arkitektura (Least Privilege)
-
-- Aplikazio bakoitzak dagokion VLAN gunean jardun behar du:
-  - **VLAN 10 (LAN Pribatua):** Backend REST API (5050), MySQL (3308), Desktop TPV, KDS JavaFX.
-  - **VLAN 20 (DMZ Publikoa):** Web PHP Frontend (8085).
-  - **VLAN 99 (Kudeaketa):** OPNsense WebGUI (8443), SSH/RDP atakak.
+- **VLAN 10 (LAN Pribatua):** Windows Server 2025 (`192.168.10.5`: AD / DNS / DHCP / MySQL 8.4 `:3306`), Windows 11 Pro (`192.168.10.10`), TPV eta JavaFX bezeroak.
+- **VLAN 20 (DMZ):** Ubuntu Server (`192.168.20.5`: REST API `:5050`, Web PHP 8.4 `:80`, Java NDJSON Txat `:5555`, Odoo 17 `:8070`), Linksys Wi-Fi AP (`192.168.20.2`).
+- **OPNsense (`192.168.10.1` `re0` LAN / `192.168.20.1` `re1` DMZ / `192.168.115.159` WAN):** DMZ -> LAN `TCP 3306` salbuespen bakarrarekin.
 - Web PHP aplikazioak ez dauka inoiz sarbide zuzenik MySQL datu-basera; REST API bidez soilik komunikatzen da.
 
 ---
 
 ## 3. Komit eta Garapen Estandarrak
 
-1. **Conventional Commits Derrigorrezkoa:**
-   - Komit-mezu guztiek `mota(esparrua): deskribapena` formatua errespetatu behar dute (`feat`, `fix`, `refactor`, `docs`, `style`, `test`, `ci`, `chore`).
-2. **Zero Emoji Arau Zorrotza:**
-   - Kodean, iruzkinetan, dokumentazioan, komit-mezuetan eta PR tituluetan ez da onartzen inolako emojirik.
-3. **Commit Atomikoak:**
-   - Pantaila edo funtzionalitate bakoitzeko komit atomiko bakar bat egiten da, probatu eta egiaztatu ondoren.
+1. **Conventional Commits:** `mota(esparrua): deskribapena` formatua (`feat`, `fix`, `refactor`, `docs`, `style`, `test`, `ci`, `chore`).
+2. **Zero Emoji:** Kodean, iruzkinetan, dokumentazioan, komit-mezuetan eta PR tituluetan ez da onartzen inolako emojirik.
+3. **Commit Atomikoak:** Pantaila edo funtzionalitate bakoitzeko komit atomiko bakar bat egiten da, probatu eta egiaztatu ondoren.

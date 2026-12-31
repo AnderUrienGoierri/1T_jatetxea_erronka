@@ -21,6 +21,7 @@ public class TxostenakController : BaseApiKontroladorea
     /// Analitika agregatu osoa: Top N plater salduenak, ordainketak motaka, langileen fakturazioa,
     /// eguneko bilakaera, batez besteko tiketa eta biltegiko balio ekonomikoa (NHibernate LINQ).
     /// </summary>
+    [Authorize(Roles = "Admin,AdminIT,Kudeatzailea")]
     [HttpGet("laburpena")]
     public async Task<IActionResult> LortuLaburpena(
         [FromQuery] string? hasiera = null,

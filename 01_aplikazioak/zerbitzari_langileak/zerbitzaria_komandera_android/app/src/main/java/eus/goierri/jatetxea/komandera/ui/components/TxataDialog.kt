@@ -24,6 +24,7 @@ import androidx.compose.ui.window.DialogProperties
 import eus.goierri.jatetxea.komandera.data.api.ApiClient
 import eus.goierri.jatetxea.komandera.data.model.LangileaDto
 import eus.goierri.jatetxea.komandera.ui.state.AppPreferences
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -67,9 +68,9 @@ fun TxataDialog(
     val chatHost = remember {
         try {
             val host = URI(ApiClient.baseUrl).host
-            if (!host.isNullOrBlank()) host else "192.168.20.10"
+            if (!host.isNullOrBlank()) host else "192.168.20.5"
         } catch (_: Exception) {
-            "192.168.20.10"
+            "192.168.20.5"
         }
     }
 
@@ -108,7 +109,15 @@ fun TxataDialog(
                 socketRef = sock
                 writerRef = writer
 
-                val pin = AppPreferences.unekoPina.ifBlank { "1001" }
+                val pin = AppPreferences.unekoPina
+                if (pin.isBlank()) {
+                    withContext(Dispatchers.Main) {
+                        connected = false
+                        statusText = "Saioa ez dago autentifikatuta (PIN falta da)."
+                    }
+                    try { sock.close() } catch (_: Exception) { }
+                    return@launch
+                }
                 val auth = JSONObject().apply {
                     put("type", "AUTH_1T")
                     put("mode", "JATETXEA_1T")
@@ -178,12 +187,20 @@ fun TxataDialog(
         }
         onDispose {
             job.cancel()
-            try {
-                writerRef?.println("{\"type\":\"DISCONNECT\"}")
-            } catch (_: Exception) { }
-            try {
-                socketRef?.close()
-            } catch (_: Exception) { }
+            val w = writerRef
+            val s = socketRef
+            writerRef = null
+            socketRef = null
+            CoroutineScope(Dispatchers.IO).launch {
+                try {
+                    if (w != null) {
+                        synchronized(w) { w.println("{\"type\":\"DISCONNECT\"}") }
+                    }
+                } catch (_: Exception) { }
+                try {
+                    s?.close()
+                } catch (_: Exception) { }
+            }
         }
     }
 

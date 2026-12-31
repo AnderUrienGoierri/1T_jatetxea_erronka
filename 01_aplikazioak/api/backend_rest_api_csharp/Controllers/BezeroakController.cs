@@ -1,11 +1,13 @@
 using Jatetxea.Api.DTO;
 using Jatetxea.Api.Models;
 using Jatetxea.Api.Repositories;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using NHibernate;
 
 namespace Jatetxea.Api.Controllers;
 
+[Authorize(Roles = "Admin,AdminIT,Kudeatzailea")]
 [ApiController]
 [Route("api/v1/bezeroak")]
 public class BezeroakController : BaseApiKontroladorea
@@ -60,7 +62,7 @@ public class BezeroakController : BaseApiKontroladorea
         }
         catch (Exception ex) when (LortuMySqlSalbuespena(ex)?.Number == 1062)
         {
-            return ConflictError($"Dagoeneko existitzen da '{dto.Emaila}' emaila duen bezerorik.");
+            return ConflictError($"Dagoeneko existitzen da '{dto.Emaila}' emaila edo '{dto.Nif}' NIFa duen bezero bat.");
         }
     }
 
@@ -77,7 +79,7 @@ public class BezeroakController : BaseApiKontroladorea
         }
         catch (Exception ex) when (LortuMySqlSalbuespena(ex)?.Number == 1062)
         {
-            return ConflictError($"Dagoeneko existitzen da beste bezero bat '{dto.Emaila}' emailarekin.");
+            return ConflictError($"Dagoeneko existitzen da beste bezero bat '{dto.Emaila}' emailarekin edo '{dto.Nif}' NIFarekin.");
         }
     }
 

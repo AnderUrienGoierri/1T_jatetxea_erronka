@@ -1,6 +1,8 @@
 using System.Data;
+using System.Globalization;
 using Jatetxea.Api.DTO;
 using Jatetxea.Api.Models;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using NHibernate;
 using NHibernate.Linq;
@@ -11,11 +13,17 @@ namespace Jatetxea.Api.Controllers;
 [Route("api/v1/erreserbak")]
 public class ErreserbakController : BaseApiKontroladorea
 {
+    private static readonly string[] TxandaBaliozkoak =
+    {
+        "Bazkaria_1", "Bazkaria_2", "Afaria_1", "Afaria_2"
+    };
+
     public ErreserbakController(ISessionFactory sessionFactory) : base(sessionFactory) { }
 
     /// <summary>
     /// Erreserben zerrenda lortzen du (Fetch bidez Bezeroa eta Mahaia kargatuz N+1 saihesteko).
     /// </summary>
+    [Authorize]
     [HttpGet]
     public async Task<IActionResult> LortuGuztiak(
         [FromQuery] string? data = null,
@@ -27,7 +35,7 @@ public class ErreserbakController : BaseApiKontroladorea
 
         if (!barneEzabatuak)
             query = query.Where(e => !e.Ezabatua);
-        if (!string.IsNullOrWhiteSpace(data) && DateTime.TryParse(data, out DateTime egunData))
+        if (!string.IsNullOrWhiteSpace(data) && DateTime.TryParse(data, CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTime egunData))
             query = query.Where(e => e.Data == egunData.Date);
         if (!string.IsNullOrWhiteSpace(txanda))
             query = query.Where(e => e.Txanda == txanda);
@@ -47,6 +55,7 @@ public class ErreserbakController : BaseApiKontroladorea
     /// <summary>
     /// Erreserba bakarra lortzen du ID bidez.
     /// </summary>
+    [Authorize]
     [HttpGet("{id:int}")]
     public async Task<IActionResult> LortuIdBidez(int id)
     {
@@ -71,8 +80,11 @@ public class ErreserbakController : BaseApiKontroladorea
         if (!ModelState.IsValid)
             return BadRequestError("Datu baliogabeak bidali dira.");
 
-        if (!DateTime.TryParse(dto.Data, out DateTime dataParsed))
+        if (!DateTime.TryParse(dto.Data, CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTime dataParsed))
             return BadRequestError("Data formatua ez da baliozkoa (erabili yyyy-MM-dd).");
+
+        if (!TxandaBaliozkoak.Contains(dto.Txanda, StringComparer.Ordinal))
+            return BadRequestError($"Txanda ez da baliozkoa. Balio onargarriak: {string.Join(", ", TxandaBaliozkoak)}");
 
         if (dataParsed.DayOfWeek == DayOfWeek.Monday)
             return BadRequestError("Astelehenetan jatetxea itxita dago (atseden eguna). Mesedez, aukeratu beste egun bat.");
@@ -81,57 +93,77 @@ public class ErreserbakController : BaseApiKontroladorea
 
         using var session = IrekiSaioa();
 
-        // 1. Mahaia zehaztu (ID bidez, zenbaki bidez edo automatikoki esleituta)
-        int mahaiaId = dto.MahaiaId ?? 0;
-        if (mahaiaId <= 0 && dto.MahaiZenbakia.HasValue && dto.MahaiZenbakia.Value > 0)
-        {
-            var mahaiBilatua = await session.Query<Mahaia>()
-                .FirstOrDefaultAsync(m => m.Zenbakia == dto.MahaiZenbakia.Value && !m.Ezabatua);
-            if (mahaiBilatua != null) mahaiaId = mahaiBilatua.Id;
-        }
-
-        if (mahaiaId <= 0)
-        {
-            var okupatutakoak = await session.Query<Erreserba>()
-                .Where(r => r.Data == erreserbaData && r.Txanda == dto.Txanda && !r.Ezabatua)
-                .Select(r => r.Mahaia.Id)
-                .ToListAsync();
-
-            var libreQuery = session.Query<Mahaia>()
-                .Where(m => !m.Ezabatua && m.Edukiera >= dto.PertsonaKopurua);
-            if (okupatutakoak.Count > 0)
-                libreQuery = libreQuery.Where(m => !okupatutakoak.Contains(m.Id));
-
-            var autoMahaia = await libreQuery
-                .OrderBy(m => m.Edukiera)
-                .ThenBy(m => m.Zenbakia)
-                .FirstOrDefaultAsync();
-
-            if (autoMahaia != null)
-                mahaiaId = autoMahaia.Id;
-            else
-                return ConflictError("Ez dago mahai librerik aukeratutako data eta txandarako.");
-        }
-
-        if (mahaiaId <= 0)
-            return BadRequestError("Mahaia hautatzea beharrezkoa da.");
-
-        // 2. Transakzio pesimista hasi (IsolationLevel.ReadCommitted + LockMode.Upgrade)
+        // Transakzio pesimista hasi (IsolationLevel.ReadCommitted + LockMode.Upgrade)
         using var tx = session.BeginTransaction(IsolationLevel.ReadCommitted);
 
         try
         {
+            // 1. Mahaia zehaztu (ID bidez, zenbaki bidez edo automatikoki esleituta transakzio barruan)
+            int mahaiaId = dto.MahaiaId ?? 0;
+            if (mahaiaId <= 0 && dto.MahaiZenbakia.HasValue && dto.MahaiZenbakia.Value > 0)
+            {
+                var mahaiBilatua = await session.Query<Mahaia>()
+                    .FirstOrDefaultAsync(m => m.Zenbakia == dto.MahaiZenbakia.Value && !m.Ezabatua);
+                if (mahaiBilatua != null) mahaiaId = mahaiBilatua.Id;
+            }
+
+            if (mahaiaId <= 0)
+            {
+                var okupatutakoak = await session.Query<Erreserba>()
+                    .Where(r => r.Data == erreserbaData && r.Txanda == dto.Txanda && !r.Ezabatua)
+                    .Select(r => r.Mahaia.Id)
+                    .ToListAsync();
+
+                var libreQuery = session.Query<Mahaia>()
+                    .Where(m => !m.Ezabatua && m.Edukiera >= dto.PertsonaKopurua);
+                if (okupatutakoak.Count > 0)
+                    libreQuery = libreQuery.Where(m => !okupatutakoak.Contains(m.Id));
+
+                var autoMahaia = await libreQuery
+                    .OrderBy(m => m.Edukiera)
+                    .ThenBy(m => m.Zenbakia)
+                    .WithLock(LockMode.Upgrade)
+                    .FirstOrDefaultAsync();
+
+                if (autoMahaia != null)
+                {
+                    mahaiaId = autoMahaia.Id;
+                }
+                else
+                {
+                    await RollbackSeguruaAsync(tx);
+                    return ConflictError("Ez dago mahai librerik aukeratutako data eta txandarako.");
+                }
+            }
+
+            if (mahaiaId <= 0)
+            {
+                await RollbackSeguruaAsync(tx);
+                return BadRequestError("Mahaia hautatzea beharrezkoa da.");
+            }
+
             // Bezeroa zehaztu edo automatikoki erregistratu
             Bezeroa? bezeroa = null;
             if (dto.BezeroaId.HasValue && dto.BezeroaId.Value > 0)
             {
                 bezeroa = await session.GetAsync<Bezeroa>(dto.BezeroaId.Value);
+                if (bezeroa == null || bezeroa.Ezabatua)
+                {
+                    await RollbackSeguruaAsync(tx);
+                    return NotFoundError($"Ez da aurkitu {dto.BezeroaId.Value} ID-a duen bezero aktiborik.");
+                }
             }
             else if (!string.IsNullOrWhiteSpace(dto.BezeroEmaila))
             {
-                string emailNorm = dto.BezeroEmaila.Trim().ToLower();
+                string emailNorm = dto.BezeroEmaila.Trim().ToLowerInvariant();
                 bezeroa = await session.Query<Bezeroa>()
                     .FirstOrDefaultAsync(b => b.Emaila == emailNorm);
+
+                if (bezeroa != null && bezeroa.Ezabatua)
+                {
+                    await RollbackSeguruaAsync(tx);
+                    return ConflictError("Bezero hau desgaituta dago eta ezin du erreserbarik egin.");
+                }
 
                 if (bezeroa == null)
                 {
@@ -148,10 +180,10 @@ public class ErreserbakController : BaseApiKontroladorea
                 }
             }
 
-            if (bezeroa == null)
+            if (bezeroa == null || bezeroa.Ezabatua)
             {
                 await RollbackSeguruaAsync(tx);
-                return BadRequestError("Bezeroa zehaztu behar da (BezeroaId edo BezeroEmaila bidaliz).");
+                return BadRequestError("Bezero aktibo bat zehaztu behar da (BezeroaId edo BezeroEmaila bidaliz).");
             }
 
             // Mahaia blokeatu (SELECT ... FROM mahaiak WHERE id = ? FOR UPDATE)
@@ -187,9 +219,10 @@ public class ErreserbakController : BaseApiKontroladorea
             }
 
             // Simulazio-itxaronaldia (konkurrentzia probetarako)
-            if (dto.Itxaron > 0)
+            int itxaronMs = Math.Clamp(dto.Itxaron, 0, 5000);
+            if (itxaronMs > 0)
             {
-                await Task.Delay(dto.Itxaron);
+                await Task.Delay(itxaronMs);
             }
 
             // Erreserba txertatu
@@ -231,6 +264,7 @@ public class ErreserbakController : BaseApiKontroladorea
     /// <summary>
     /// Erreserba ezeztatzen edo ezabatzen du (Soft Delete lehenetsia).
     /// </summary>
+    [Authorize(Roles = "Admin,AdminIT,Kudeatzailea,Zerbitzaria")]
     [HttpDelete("{id:int}")]
     public async Task<IActionResult> Ezabatu(int id, [FromQuery] bool hard = false)
     {
@@ -270,6 +304,7 @@ public class ErreserbakController : BaseApiKontroladorea
     /// <summary>
     /// Ezeztatutako erreserba berreskuratzen du transakzio pesimistan (mahai librearen egiaztapenarekin).
     /// </summary>
+    [Authorize(Roles = "Admin,AdminIT,Kudeatzailea,Zerbitzaria")]
     [HttpPut("{id:int}/restore")]
     public async Task<IActionResult> Berreskuratu(int id)
     {

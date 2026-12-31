@@ -36,6 +36,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import eus.goierri.jatetxea.komandera.data.api.ApiClient
+import eus.goierri.jatetxea.komandera.data.api.parseApiError
 import eus.goierri.jatetxea.komandera.data.model.ErreserbaDto
 import eus.goierri.jatetxea.komandera.data.model.ErreserbaSortuDto
 import eus.goierri.jatetxea.komandera.data.model.MahaiaDto
@@ -562,7 +563,10 @@ fun ErreserbakDialog(
                                                 fitxaAktiboa = "ZERRENDA"
                                                 kargatuErreserbak()
                                             } else {
-                                                errorea = res.body()?.message ?: "Errorea erreserba sortzean (${res.code()})"
+                                                errorea = parseApiError(
+                                                    res.errorBody()?.string(),
+                                                    "Errorea erreserba sortzean (${res.code()})"
+                                                )
                                             }
                                         } catch (e: Exception) {
                                             errorea = "Errorea: ${e.localizedMessage}"

@@ -1,6 +1,7 @@
 using System.Data;
 using Jatetxea.Api.DTO;
 using Jatetxea.Api.Models;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using NHibernate;
 using NHibernate.Linq;
@@ -16,6 +17,7 @@ public class LehengaiakController : BaseApiKontroladorea
     /// <summary>
     /// Lehengai guztien zerrenda lortzen du uneko stockarekin.
     /// </summary>
+    [Authorize]
     [HttpGet]
     public async Task<IActionResult> LortuGuztiak([FromQuery] bool barneEzabatuak = false)
     {
@@ -49,6 +51,7 @@ public class LehengaiakController : BaseApiKontroladorea
     /// <summary>
     /// Lehengai bakarra lortzen du ID bidez.
     /// </summary>
+    [Authorize]
     [HttpGet("{id:int}")]
     public async Task<IActionResult> LortuIdBidez(int id)
     {
@@ -79,6 +82,7 @@ public class LehengaiakController : BaseApiKontroladorea
     /// <summary>
     /// Erosketa-zerrenda: gutxieneko stocketik behera dauden lehengaiak (v_erosi_beharreko_lehengaiak ikuspegitik).
     /// </summary>
+    [Authorize]
     [HttpGet("alertak")]
     public async Task<IActionResult> LortuAlertak()
     {
@@ -104,6 +108,7 @@ public class LehengaiakController : BaseApiKontroladorea
     /// <summary>
     /// Lehengai berria sortzen du transakzio atomikoan (hasierako stocka > 0 bada, auditoria ere sortuz).
     /// </summary>
+    [Authorize(Roles = "Admin,AdminIT,Kudeatzailea")]
     [HttpPost]
     public async Task<IActionResult> Sortu([FromBody] LehengaiaSortuDto dto)
     {
@@ -117,11 +122,21 @@ public class LehengaiakController : BaseApiKontroladorea
 
         try
         {
-            Hornitzailea? hornitzaileaEnt = dto.HornitzaileaId.HasValue
-                ? await session.GetAsync<Hornitzailea>(dto.HornitzaileaId.Value)
-                : (!string.IsNullOrWhiteSpace(dto.Hornitzailea)
-                    ? await session.Query<Hornitzailea>().FirstOrDefaultAsync(h => h.Izena == dto.Hornitzailea.Trim() && !h.Ezabatua)
-                    : null);
+            Hornitzailea? hornitzaileaEnt = null;
+            if (dto.HornitzaileaId.HasValue)
+            {
+                hornitzaileaEnt = await session.GetAsync<Hornitzailea>(dto.HornitzaileaId.Value);
+                if (hornitzaileaEnt == null || hornitzaileaEnt.Ezabatua)
+                {
+                    await RollbackSeguruaAsync(tx);
+                    return NotFoundError($"Ez da aurkitu {dto.HornitzaileaId.Value} ID-a duen hornitzailea.");
+                }
+            }
+            else if (!string.IsNullOrWhiteSpace(dto.Hornitzailea))
+            {
+                hornitzaileaEnt = await session.Query<Hornitzailea>()
+                    .FirstOrDefaultAsync(h => h.Izena == dto.Hornitzailea.Trim() && !h.Ezabatua);
+            }
 
             var lehengaia = new Lehengaia
             {
@@ -178,6 +193,7 @@ public class LehengaiakController : BaseApiKontroladorea
     /// <summary>
     /// Lehengaiaren datu nagusiak eguneratzen ditu blokeo pesimistan (LockMode.Upgrade), stocka aldatu gabe.
     /// </summary>
+    [Authorize(Roles = "Admin,AdminIT,Kudeatzailea")]
     [HttpPut("{id:int}")]
     public async Task<IActionResult> Eguneratu(int id, [FromBody] LehengaiaEguneratuDto dto)
     {
@@ -214,11 +230,21 @@ public class LehengaiakController : BaseApiKontroladorea
                 }
             }
 
-            Hornitzailea? hornitzaileaEnt = dto.HornitzaileaId.HasValue
-                ? await session.GetAsync<Hornitzailea>(dto.HornitzaileaId.Value)
-                : (!string.IsNullOrWhiteSpace(dto.Hornitzailea)
-                    ? await session.Query<Hornitzailea>().FirstOrDefaultAsync(h => h.Izena == dto.Hornitzailea.Trim() && !h.Ezabatua)
-                    : null);
+            Hornitzailea? hornitzaileaEnt = null;
+            if (dto.HornitzaileaId.HasValue)
+            {
+                hornitzaileaEnt = await session.GetAsync<Hornitzailea>(dto.HornitzaileaId.Value);
+                if (hornitzaileaEnt == null || hornitzaileaEnt.Ezabatua)
+                {
+                    await RollbackSeguruaAsync(tx);
+                    return NotFoundError($"Ez da aurkitu {dto.HornitzaileaId.Value} ID-a duen hornitzailea.");
+                }
+            }
+            else if (!string.IsNullOrWhiteSpace(dto.Hornitzailea))
+            {
+                hornitzaileaEnt = await session.Query<Hornitzailea>()
+                    .FirstOrDefaultAsync(h => h.Izena == dto.Hornitzailea.Trim() && !h.Ezabatua);
+            }
 
             lehengaia.Izena = dto.Izena.Trim();
             lehengaia.Unitatea = dto.Unitatea;
@@ -254,6 +280,7 @@ public class LehengaiakController : BaseApiKontroladorea
     /// Hornitzailearen albarana erregistratu, lehengaiaren stocka gehitu eta erosketa-faktura
     /// (ordainketa simulatuta) transakzio pesimista bakarrean sortzen du (LockMode.Upgrade).
     /// </summary>
+    [Authorize(Roles = "Admin,AdminIT,Kudeatzailea,Biltegikoa")]
     [HttpPost("sarrera")]
     public async Task<IActionResult> ErregistratuSarrera([FromBody] AlbaranaSarreraDto dto)
     {
@@ -415,6 +442,7 @@ public class LehengaiakController : BaseApiKontroladorea
     /// <summary>
     /// Lehengaia ezabatzen du (Soft Delete lehenetsia, Hard Delete hard=true bidez).
     /// </summary>
+    [Authorize(Roles = "Admin,AdminIT,Kudeatzailea")]
     [HttpDelete("{id:int}")]
     public async Task<IActionResult> Ezabatu(int id, [FromQuery] bool hard = false)
     {
@@ -472,6 +500,7 @@ public class LehengaiakController : BaseApiKontroladorea
     /// <summary>
     /// Desgaitutako lehengaia berreskuratzen du (Restore).
     /// </summary>
+    [Authorize(Roles = "Admin,AdminIT,Kudeatzailea")]
     [HttpPut("{id:int}/restore")]
     public async Task<IActionResult> Berreskuratu(int id)
     {

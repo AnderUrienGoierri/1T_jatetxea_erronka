@@ -3350,6 +3350,15 @@
         };
       }
 
+      function escapeHtml(s) {
+        return String(s ?? "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#39;");
+      }
+
       function idatziLog(mezua) {
         const consoleBox = document.getElementById("txtConsoleLogs");
         const now = new Date().toLocaleTimeString();
@@ -3805,17 +3814,19 @@
             card.innerHTML = `
                         <div>
                             <div class="flex items-center justify-between mb-1">
-                                <span class="font-bold text-white text-sm uppercase tracking-wide font-mono">${env.id}</span>
+                                <span class="font-bold text-white text-sm uppercase tracking-wide font-mono">${escapeHtml(env.id)}</span>
                                 ${isAktiboa ? '<span class="px-2 py-0.5 rounded text-[10px] font-mono font-medium bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">AKTIBOA</span>' : ""}
                             </div>
-                            <div class="text-xs text-zinc-300 mb-2">${env.deskribapena}</div>
-                            ${env.wifiSsid ? `<div class="text-[11px] text-emerald-400 font-mono mb-1">WiFi: ${env.wifiSsid}</div>` : ""}
-                            <div class="text-[11px] font-mono text-zinc-400 mb-4 truncate">${env.apiUrl}</div>
+                            <div class="text-xs text-zinc-300 mb-2">${escapeHtml(env.deskribapena)}</div>
+                            ${env.wifiSsid ? `<div class="text-[11px] text-emerald-400 font-mono mb-1">WiFi: ${escapeHtml(env.wifiSsid)}</div>` : ""}
+                            <div class="text-[11px] font-mono text-zinc-400 mb-4 truncate">${escapeHtml(env.apiUrl)}</div>
                         </div>
-                        <button onclick="aldatuIngurunea('${env.id}')" class="w-full py-1.5 ${isAktiboa ? "bg-zinc-800 text-zinc-200 font-semibold border-zinc-600 cursor-default" : "bg-zinc-900 hover:bg-zinc-800 text-zinc-300 hover:text-zinc-100 border-zinc-800"} rounded text-xs border transition">
-                            ${isAktiboa ? "Profil Hau Aktibo Dago" : "Gaitu Profil Hau"}
-                        </button>
                     `;
+            const btn = document.createElement("button");
+            btn.className = `w-full py-1.5 ${isAktiboa ? "bg-zinc-800 text-zinc-200 font-semibold border-zinc-600 cursor-default" : "bg-zinc-900 hover:bg-zinc-800 text-zinc-300 hover:text-zinc-100 border-zinc-800"} rounded text-xs border transition`;
+            btn.textContent = isAktiboa ? "Profil Hau Aktibo Dago" : "Gaitu Profil Hau";
+            btn.addEventListener("click", () => aldatuIngurunea(env.id));
+            card.appendChild(btn);
             grid.appendChild(card);
           });
         } catch (err) {
@@ -4142,7 +4153,7 @@
               ? "border-rose-500/80 text-rose-300"
               : "border-zinc-700 text-zinc-200";
         toast.className = `pointer-events-auto bg-zinc-900/95 border ${borderCol} px-4 py-2.5 rounded-lg shadow-2xl text-xs font-mono backdrop-blur transition-all duration-300 transform translate-y-2 opacity-0 flex items-center justify-between gap-3`;
-        toast.innerHTML = `<span class="flex-1">${mezua}</span><button class="text-zinc-500 hover:text-white text-sm leading-none ml-2" onclick="this.parentElement.remove()">&times;</button>`;
+        toast.innerHTML = `<span class="flex-1">${escapeHtml(mezua)}</span><button class="text-zinc-500 hover:text-white text-sm leading-none ml-2" onclick="this.parentElement.remove()">&times;</button>`;
         container.appendChild(toast);
         requestAnimationFrame(() => {
           toast.classList.remove("translate-y-2", "opacity-0");
@@ -4824,7 +4835,7 @@
       let liveServicesLoading = false;
 
       function escapeHtmlLog(s) {
-        return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+        return escapeHtml(s);
       }
 
       async function kargatuLiveServices(manual = false) {
@@ -5952,10 +5963,10 @@
           });
           const data = await res.json();
           if (data.success) {
-            out.innerHTML = `<span class="font-mono font-semibold text-zinc-200">ERANTZUNA (OK):</span> ${data.host} - ${data.roundtripTime} ms`;
+            out.innerHTML = `<span class="font-mono font-semibold text-zinc-200">ERANTZUNA (OK):</span> ${escapeHtml(data.host)} - ${escapeHtml(data.roundtripTime)} ms`;
             idatziLog(`[PING OK]: ${data.host} (${data.roundtripTime} ms)`);
           } else {
-            out.innerHTML = `<span class="text-rose-400 font-bold">ERROREA:</span> ${data.status || data.error || "Timeout"}`;
+            out.innerHTML = `<span class="text-rose-400 font-bold">ERROREA:</span> ${escapeHtml(data.status || data.error || "Timeout")}`;
             idatziLog(`[PING ERROREA]: ${data.host}`);
           }
         } catch (err) {
@@ -5977,10 +5988,10 @@
             const tr = document.createElement("tr");
             tr.className = "hover:bg-zinc-900/50";
             tr.innerHTML = `
-                        <td class="py-1.5 px-3 text-zinc-400">${l.time}</td>
-                        <td class="py-1.5 px-3 font-mono font-medium text-zinc-200">${l.user}</td>
-                        <td class="py-1.5 px-3 font-mono text-xs text-zinc-300">${l.action}</td>
-                        <td class="py-1.5 px-3 text-zinc-300">${l.details}</td>
+                        <td class="py-1.5 px-3 text-zinc-400">${escapeHtml(l.time)}</td>
+                        <td class="py-1.5 px-3 font-mono font-medium text-zinc-200">${escapeHtml(l.user)}</td>
+                        <td class="py-1.5 px-3 font-mono text-xs text-zinc-300">${escapeHtml(l.action)}</td>
+                        <td class="py-1.5 px-3 text-zinc-300">${escapeHtml(l.details)}</td>
                     `;
             tbody.appendChild(tr);
           });

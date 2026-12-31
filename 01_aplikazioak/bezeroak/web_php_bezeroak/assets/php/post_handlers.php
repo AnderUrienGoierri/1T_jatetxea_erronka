@@ -9,6 +9,18 @@ require_once __DIR__ . '/api.php';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $action = $_POST['action'] ?? '';
+    $expectedCsrf = (string)($_SESSION['csrf_token'] ?? '');
+    $providedCsrf = (string)($_POST['csrf_token'] ?? '');
+    if ($expectedCsrf === '' || !hash_equals($expectedCsrf, $providedCsrf)) {
+        if ($action === 'iritzia') {
+            $_SESSION['flash_iritzi_error'] = "Segurtasun-egiaztapenak (CSRF) huts egin du. Freskatu orria eta saiatu berriro.";
+            header("Location: index.php#iritziak");
+        } else {
+            $_SESSION['flash_error'] = "Segurtasun-egiaztapenak (CSRF) huts egin du. Freskatu orria eta saiatu berriro.";
+            header("Location: index.php#erreserba");
+        }
+        exit;
+    }
 
     // 1. ERRESERBA BERRIA SORTU
     if ($action === 'erreserbatu') {
@@ -47,11 +59,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $_SESSION['flash_conflict'] = "Gatazka (409 Conflict): Aukeratutako mahaia hartuta dago jada data eta txanda horretan. Mesedez, hautatu beste mahai edo txanda bat.";
             } else {
                 $mezua = $res['data']['message'] ?? 'Ezin izan da erreserba burutu zerbitzariaren erroreagatik.';
-                $_SESSION['flash_error'] = "Errorea (" . $res['status'] . "): " . htmlspecialchars($mezua, ENT_QUOTES, 'UTF-8');
+                $_SESSION['flash_error'] = "Errorea (" . $res['status'] . "): " . $mezua;
             }
         }
 
-        header("Location: " . $_SERVER['PHP_SELF'] . "#erreserba");
+        header("Location: index.php#erreserba");
         exit;
     }
 
@@ -80,11 +92,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $_SESSION['flash_iritzi_success'] = "Mila esker zure balorazioagatik! Arrakastaz argitaratu da gure atarian.";
             } else {
                 $mezua = $res['data']['message'] ?? 'Ezin izan da iritzia gorde.';
-                $_SESSION['flash_iritzi_error'] = "Errorea (" . $res['status'] . "): " . htmlspecialchars($mezua, ENT_QUOTES, 'UTF-8');
+                $_SESSION['flash_iritzi_error'] = "Errorea (" . $res['status'] . "): " . $mezua;
             }
         }
 
-        header("Location: " . $_SERVER['PHP_SELF'] . "#iritziak");
+        header("Location: index.php#iritziak");
         exit;
     }
 }

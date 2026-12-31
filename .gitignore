@@ -1,5 +1,5 @@
 # =============================================================================
-# 1T JATETXEA ERRORKA - GITIGNORE MASTER OROKORRA
+# 1T JATETXEA ERRONKA - GITIGNORE MASTER OROKORRA
 # Goierri Eskola - Zibersegurtasuna eta Sare Sistemak
 # =============================================================================
 
@@ -17,13 +17,15 @@ iso/
 
 # 2. Datu-Baseen Datuak eta Bolumenak (Docker)
 jatetxea_db_data/
+jatetxea_chat_data/
+dmz_chat_data/
 mysql_data/
 postgres_data/
 odoo_web_data/
 *.sql.gz
 *.dump
 
-# 3. .NET / C# / Visual Studio (API eta Desktop TPV)
+# 3. .NET / C# / Visual Studio (API, Admin IT eta Desktop TPV)
 [Bb]in/
 [Oo]bj/
 *.user
@@ -32,10 +34,12 @@ odoo_web_data/
 *.sln.docstates
 .vs/
 publish/
-publish_linux/
-publish_win/
+publish_*/
+*.exe
+*.pdb
+*.zip
 
-# 4. Java / Maven (JavaFX Sukaldea / Barra / Stock)
+# 4. Java / Maven (JavaFX Sukaldea / Barra / Stock / Admin / Txat)
 target/
 *.class
 .idea/
@@ -44,24 +48,23 @@ target/
 .project
 .classpath
 
-# Drawio backups
+# Backups (Drawio, MySQL Workbench, etc.)
 *.bkp
 .*.bkp
+*.bak
 
-# 5. Flutter / Dart (Mobile Zerbitzaria eta Mobile Bezeroa)
-/01_aplikazioak/bezeroak/mobile_bezeroa_flutter/
-.dart_tool/
-.flutter-plugins
-.flutter-plugins-dependencies
-.packages
+# 5. Android / Mobile
+.gradle/
 build/
 *.apk
 *.aab
 *.ipa
-flutter_*.png
+local.properties
 
-# 6. Web / PHP / Node.js
+# 6. Web / PHP / Node.js / Rust
 vendor/
+!01_aplikazioak/admin/admin_IT_zentrala_rust/vendor/
+!01_aplikazioak/admin/admin_IT_zentrala_rust/vendor/**
 node_modules/
 npm-debug.log*
 yarn-debug.log*
@@ -73,11 +76,15 @@ yarn-error.log*
 *.pem
 *.key
 *.csr
-kredentzialak_sekretuak.txt
-kredentzialak_zentrala.md
+kredentzialak.md
 kredentzialak_*.md
+kredentzialak_sekretuak.txt
+.env
 *.env.local
 *.env.production
+!*.env.example
+!*.example
+!*.sample
 /06_makina_birtual_sistema/
 /05_erronka_egin_beharrak/
 /zibersegurtasuna/
@@ -98,5 +105,3 @@ __pycache__/
 # 9. Tokiko Instalazio Markatzaileak (Makina bakoitzak berea sortuko du morroiarekin)
 konfigurazioa_amaituta.json
 konfigurazioa*.json
-
-.fake

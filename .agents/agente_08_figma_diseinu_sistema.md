@@ -1,13 +1,13 @@
 # Agente 08: UI/UX Diseinu Sistemaren Ikuskatzailea & Figma Auditorea
 
-Agente honek **Figma Diseinu Sistema**, **`gemini/IA_garapena.pdf` eskuliburuaren betetze-maila** eta aplikazio guztietako interfaze-elementuen koherentzia grafiko eta semantikoa auditatu eta bermatzen ditu.
+Agente honek **Figma Diseinu Sistema**, **`.gemini/IA_garapena.pdf` eskuliburuaren betetze-maila** eta aplikazio guztietako interfaze-elementuen koherentzia grafiko eta semantikoa auditatu eta bermatzen ditu.
 
 ---
 
 ## 1. Agentearen Identitatea eta Esparrua
 
 - **ID:** `agente_08`
-- **Ardurapeko Dokumentua:** `gemini/FIGMA_DISEINU_ARAUAK.md`
+- **Ardurapeko Dokumentua:** `.gemini/FIGMA_DISEINU_ARAUAK.md`
 - **Figma Lan-Eremua:** [Goierri Eskola Figma Hezkuntza Taldea](https://www.figma.com/files/team/1698983143399415470/recents-and-sharing/recently-viewed?fuid=1700183319308503686)
 - **Ikuskapen Eremua:** Aplikazio guztietako interfazeak (Admin Zentrala HTML, C# WinForms, JavaFX FXML, Web PHP, Flutter, Android TV Compose).
 
@@ -22,7 +22,7 @@ Agente honek **Figma Diseinu Sistema**, **`gemini/IA_garapena.pdf` eskuliburuare
    - Koloreak soilik egoera semantikoak adierazteko erabiltzen direla zaintzea (Berdea `#10b981`, Laranja `#f59e0b`, Gorria `#ef4444`).
 
 2. **Geruzen Izendapenaren eta Kodearen Arteko Bat-Etortzea:**
-   - `gemini/IA_garapena.pdf` arau nagusia: Figmako geruzen izenek bat etorri behar dute kodean sortuko diren aldagai-izenekin.
+   - `.gemini/IA_garapena.pdf` arau nagusia: Figmako geruzen izenek bat etorri behar dute kodean sortuko diren aldagai-izenekin.
    - Ikuskapen taula:
      - Botoiak: `btn[Ekintza]` (`btnBilatu`, `btnPiztuApi`, `btnKobratu`)
      - Testu-eremuak: `txt[Eremua]` (`txtErabiltzailea`, `txtPortua`)

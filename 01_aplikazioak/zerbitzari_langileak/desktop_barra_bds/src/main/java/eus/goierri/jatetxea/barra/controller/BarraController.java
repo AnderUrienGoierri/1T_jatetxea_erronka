@@ -185,15 +185,23 @@ public class BarraController extends BaseEskaeraController {
 
         new Thread(() -> {
             try {
+                boolean guztiakOndo = true;
                 for (EskaeraLerroa l : hautatua.getLerroak()) {
                     if (l.isEdaria()) {
-                        api.aldatuLerroEgoera(l.getId(), "Zerbitzatua");
+                        if (!api.aldatuLerroEgoera(l.getId(), "Zerbitzatua")) {
+                            guztiakOndo = false;
+                        }
                     }
                 }
+                boolean ondo = guztiakOndo;
 
                 Platform.runLater(() -> {
                     if (lblEgoeraMezua != null) {
-                        lblEgoeraMezua.setText("✓ Eskaera #" + hautatua.getId() + " barrako edari guztiak zerbitzatu dira.");
+                        if (ondo) {
+                            lblEgoeraMezua.setText("✓ Eskaera #" + hautatua.getId() + " barrako edari guztiak zerbitzatu dira.");
+                        } else {
+                            lblEgoeraMezua.setText("Errorea: ezin izan dira eskaera #" + hautatua.getId() + " edari guztiak eguneratu.");
+                        }
                     }
                     kargatuDatuak();
                 });

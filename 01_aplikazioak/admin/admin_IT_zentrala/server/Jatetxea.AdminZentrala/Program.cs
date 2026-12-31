@@ -1,24 +1,54 @@
 using System.Collections.Concurrent;
 using System.ComponentModel;
 using System.Diagnostics;
+using System.Net;
 using System.Net.NetworkInformation;
 using System.Net.Sockets;
 using System.Runtime.InteropServices;
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using Microsoft.Extensions.FileProviders;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Portua konfiguratu (0.0.0.0:5000 - IT Kontrol Zentrala)
+// Portua konfiguratu (ADMIN_IT_BIND_HOST lehenetsia: 127.0.0.1:5000 - IT Kontrol Zentrala)
+string requestedBindHost = Environment.GetEnvironmentVariable("ADMIN_IT_BIND_HOST")?.Trim() ?? "127.0.0.1";
+if (string.IsNullOrEmpty(requestedBindHost)) requestedBindHost = "127.0.0.1";
+string? apiToken = Environment.GetEnvironmentVariable("ADMIN_IT_API_TOKEN")?.Trim();
+if (string.IsNullOrEmpty(apiToken)) apiToken = null;
+
+string? bindAuditWarning = null;
+if (!IPAddress.TryParse(requestedBindHost, out var bindIp))
+{
+    bindAuditWarning = $"ADMIN_IT_BIND_HOST baliogabea ('{requestedBindHost}'); 127.0.0.1 helbidera itzultzen da.";
+    Console.Error.WriteLine($"[SEGURTASUNA] {bindAuditWarning}");
+    bindIp = IPAddress.Loopback;
+}
+else if (!IPAddress.IsLoopback(bindIp) && apiToken == null)
+{
+    bindAuditWarning = $"ADMIN_IT_BIND_HOST={bindIp} ukatu da ADMIN_IT_API_TOKEN ezarri gabe dagoelako; 127.0.0.1 helbidean lotzen da.";
+    Console.Error.WriteLine($"[SEGURTASUNA] {bindAuditWarning}");
+    bindIp = IPAddress.Loopback;
+}
+
 builder.WebHost.ConfigureKestrel(options =>
 {
-    options.ListenAnyIP(5000);
+    options.Listen(bindIp, 5000);
 });
 
-// CORS baimendu
+// CORS localhost jatorrietara soilik mugatu
 builder.Services.AddCors(options =>
 {
-    options.AddPolicy("AllowAll", p => p.AllowAnyOrigin().AllowAnyMethod().AllowAnyHeader());
+    options.AddPolicy("LocalOnly", p => p
+        .WithOrigins(
+            "http://localhost:5000",
+            "http://127.0.0.1:5000",
+            "http://localhost:5001",
+            "http://127.0.0.1:5001")
+        .WithMethods("GET", "POST", "OPTIONS")
+        .WithHeaders("Authorization", "Content-Type", "X-Admin-User"));
 });
 builder.Services.AddHttpClient("AppHealth", client => client.Timeout = TimeSpan.FromSeconds(2));
 
@@ -55,12 +85,59 @@ if (Directory.Exists(webRootCandidate))
 
 var app = builder.Build();
 var azkenAppJarduera = new ConcurrentDictionary<string, DateTimeOffset>(StringComparer.OrdinalIgnoreCase);
-string GetVmSshPassword() => Environment.GetEnvironmentVariable("JATETXEA_VM_SSH_PASSWORD")
-    ?? Environment.GetEnvironmentVariable("JATETXEA_VM_SSH_PASSWORD", EnvironmentVariableTarget.User)
-    ?? throw new InvalidOperationException("JATETXEA_VM_SSH_PASSWORD ez dago konfiguratuta.");
+string? TryGetVmSshPassword()
+{
+    string? pw = Environment.GetEnvironmentVariable("JATETXEA_VM_SSH_PASSWORD")
+        ?? Environment.GetEnvironmentVariable("JATETXEA_VM_SSH_PASSWORD", EnvironmentVariableTarget.User);
+    return string.IsNullOrWhiteSpace(pw) ? null : pw;
+}
 const string ubuntuSshHostKey = "SHA256:l1krvo/cl5OMMOSPrWGu/Y0lDxgzfYxgGvT4Zmo43ss";
+string[] allowedVms = { "Erronka-OPNsense", "Erronka-WinServer2025", "Erronka-Ubuntu", "Erronka-Windows11-Pro" };
+var allowedDockerServices = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+{
+    "jatetxea-db", "jatetxea-api", "jatetxea-web", "jatetxea-chat", "jatetxea-kds-tv",
+    "jatetxea-odoo", "db-odoo", "phpmyadmin", "adminer",
+    "jatetxea_mysql", "jatetxea_api", "jatetxea_web_php", "jatetxea_chat", "jatetxea_kds_tv",
+    "jatetxea_odoo_erp", "jatetxea_odoo_postgres", "jatetxea_phpmyadmin", "jatetxea_postgreSQL_adminer"
+};
+bool IsAllowedDockerName(string name) =>
+    !string.IsNullOrWhiteSpace(name) &&
+    !name.StartsWith('-') &&
+    Regex.IsMatch(name, @"^[a-zA-Z0-9_.-]+$");
 
-app.UseCors("AllowAll");
+bool IsValidEnvId(string id) =>
+    !string.IsNullOrWhiteSpace(id) &&
+    Regex.IsMatch(id, @"^[a-zA-Z0-9_-]+$");
+
+app.UseCors("LocalOnly");
+if (apiToken != null)
+{
+    byte[] expectedTokenBytes = Encoding.UTF8.GetBytes(apiToken);
+    app.Use(async (context, next) =>
+    {
+        if (HttpMethods.IsPost(context.Request.Method))
+        {
+            string authHeader = context.Request.Headers.Authorization.FirstOrDefault() ?? "";
+            string provided = authHeader.StartsWith("Bearer ", StringComparison.Ordinal)
+                ? authHeader["Bearer ".Length..]
+                : "";
+            byte[] providedBytes = Encoding.UTF8.GetBytes(provided);
+            bool authorized = providedBytes.Length == expectedTokenBytes.Length &&
+                CryptographicOperations.FixedTimeEquals(providedBytes, expectedTokenBytes);
+            if (!authorized)
+            {
+                context.Response.StatusCode = StatusCodes.Status401Unauthorized;
+                await context.Response.WriteAsJsonAsync(new
+                {
+                    Success = false,
+                    Message = "Baimenik gabe (ADMIN_IT_API_TOKEN Bearer tokena beharrezkoa da)."
+                });
+                return;
+            }
+        }
+        await next();
+    });
+}
 app.UseDefaultFiles();
 app.UseStaticFiles();
 
@@ -83,20 +160,49 @@ app.MapGet("/", async (HttpContext context) =>
     await context.Response.SendFileAsync(indexPath);
 });
 
-// Oinarrizko bideak kalkulatu
-string dockerDir = Path.Combine(projectRoot, "02_azpiegitura_birtuala", "1T_Jatetxea_Entorno_Birtuala");
-if (!Directory.Exists(dockerDir))
+// Oinarrizko bideak kalkulatu (docker-compose.yml biltegiaren erroan dago)
+string dockerDir = projectRoot;
+string envDir = Path.Combine(projectRoot, "02_azpiegitura_birtuala", "1T_Jatetxea_Entorno_Birtuala");
+if (!Directory.Exists(envDir))
 {
-    dockerDir = Path.Combine(projectRoot, "1T_Jatetxea_Entorno_Birtuala");
+    envDir = Path.Combine(projectRoot, "1T_Jatetxea_Entorno_Birtuala");
 }
 
-string envJsonPath = Path.Combine(dockerDir, "config", "environments.json");
+string envJsonPath = Path.Combine(envDir, "config", "environments.json");
 bool IsVirtualBoxProfile()
 {
-    using var config = JsonDocument.Parse(File.ReadAllText(envJsonPath));
-    string profile = config.RootElement.GetProperty("active_profile").GetString()
-        ?? throw new InvalidDataException("Sare profil aktiboa falta da.");
-    return profile == "vbox_erronka";
+    try
+    {
+        if (!File.Exists(envJsonPath)) return false;
+        using var config = JsonDocument.Parse(File.ReadAllText(envJsonPath));
+        string? profile = config.RootElement.TryGetProperty("active_profile", out var ap) ? ap.GetString() : null;
+        return string.Equals(profile, "vbox_erronka", StringComparison.OrdinalIgnoreCase);
+    }
+    catch
+    {
+        return false;
+    }
+}
+
+HashSet<string> LoadAllowedEnvProfiles()
+{
+    var ids = new HashSet<string>(StringComparer.Ordinal);
+    try
+    {
+        if (File.Exists(envJsonPath))
+        {
+            using var doc = JsonDocument.Parse(File.ReadAllText(envJsonPath));
+            if (doc.RootElement.TryGetProperty("profiles", out var prfs) && prfs.ValueKind == JsonValueKind.Object)
+            {
+                foreach (var prop in prfs.EnumerateObject())
+                {
+                    if (IsValidEnvId(prop.Name)) ids.Add(prop.Name);
+                }
+            }
+        }
+    }
+    catch { }
+    return ids;
 }
 
 string vmDir = Path.Combine(projectRoot, "02_azpiegitura_birtuala", "erronka_egitura");
@@ -112,13 +218,22 @@ if (!Directory.Exists(labDir))
 }
 string vboxPath = @"C:\Program Files\Oracle\VirtualBox\VBoxManage.exe";
 
-// Auditoretza log-a
+// Auditoretza log-a (hari-segurua)
+var auditLock = new object();
 var auditLogs = new List<AuditLogItem>();
 
 void LogAction(string user, string action, string details)
 {
-    auditLogs.Insert(0, new AuditLogItem(DateTime.Now.ToString("HH:mm:ss"), user, action, details));
-    if (auditLogs.Count > 100) auditLogs.RemoveAt(auditLogs.Count - 1);
+    lock (auditLock)
+    {
+        auditLogs.Insert(0, new AuditLogItem(DateTime.Now.ToString("HH:mm:ss"), user, action, details));
+        if (auditLogs.Count > 100) auditLogs.RemoveAt(auditLogs.Count - 1);
+    }
+}
+
+if (bindAuditWarning != null)
+{
+    LogAction("Sistema", "SEGURTASUN_OHARRA", bindAuditWarning);
 }
 
 // ---------------------------------------------------------------------------
@@ -135,7 +250,15 @@ app.MapGet("/api/admins", () =>
     });
 });
 
-app.MapGet("/api/audit", () => Results.Ok(auditLogs));
+app.MapGet("/api/audit", () =>
+{
+    AuditLogItem[] snapshot;
+    lock (auditLock)
+    {
+        snapshot = auditLogs.ToArray();
+    }
+    return Results.Ok(snapshot);
+});
 
 // ---------------------------------------------------------------------------
 // 2. DOCKER KUDEAKETA APIA (BANAKA, GUZTIAK ETA FLUXU KOORDINATUA)
@@ -313,10 +436,15 @@ app.MapPost("/api/docker/action/{service}/{action}", async (string service, stri
         return Results.BadRequest(new { Success = false, Message = "Ekintza baliogabea. Baimenduak: start, stop, restart, pause, unpause" });
     }
 
+    if (!IsAllowedDockerName(service) || !allowedDockerServices.Contains(service))
+    {
+        return Results.BadRequest(new { Success = false, Message = $"Zerbitzu edo edukiontzi izena ez dago baimenduta: {service}" });
+    }
+
     LogAction(user, $"DOCKER_{action.ToUpper()}", $"Zerbitzua: {service}");
 
     // Edukiontzi izena zerbitzu izenera mapatu
-    string composeService = service switch
+    string composeService = service.ToLowerInvariant() switch
     {
         "jatetxea_mysql" => "jatetxea-db",
         "jatetxea_api" => "jatetxea-api",
@@ -325,17 +453,19 @@ app.MapPost("/api/docker/action/{service}/{action}", async (string service, stri
         "jatetxea_kds_tv" => "jatetxea-kds-tv",
         "jatetxea_odoo_erp" => "jatetxea-odoo",
         "jatetxea_odoo_postgres" => "db-odoo",
+        "jatetxea_phpmyadmin" => "phpmyadmin",
+        "jatetxea_postgresql_adminer" => "adminer",
         _ => service
     };
 
-    string cmdArgs = (action == "start" && composeService == "jatetxea-api")
-        ? "compose up -d --no-deps jatetxea-api"
-        : $"compose {action} {composeService}";
+    string[] cmdArgs = (action == "start" && composeService == "jatetxea-api")
+        ? new[] { "compose", "up", "-d", "--no-deps", "jatetxea-api" }
+        : new[] { "compose", action, composeService };
 
-    var outText = await RunCommandAsync("docker", cmdArgs, dockerDir);
+    var outText = await RunCommandArgsAsync("docker", cmdArgs, dockerDir);
     if (outText.Contains("no such service") || outText.Contains("No such container"))
     {
-        outText = await RunCommandAsync("docker", $"{action} {service}", dockerDir);
+        outText = await RunCommandArgsAsync("docker", new[] { action, service }, dockerDir);
     }
 
     // Datu-baseak abiaraztean kudeaketa web interfazeak ere ziurtatu
@@ -343,11 +473,11 @@ app.MapPost("/api/docker/action/{service}/{action}", async (string service, stri
     {
         if (composeService == "jatetxea-db")
         {
-            _ = RunCommandAsync("docker", "compose up -d phpmyadmin adminer", dockerDir);
+            _ = RunCommandArgsAsync("docker", new[] { "compose", "up", "-d", "phpmyadmin", "adminer" }, dockerDir);
         }
         else if (composeService == "db-odoo")
         {
-            _ = RunCommandAsync("docker", "compose up -d adminer", dockerDir);
+            _ = RunCommandArgsAsync("docker", new[] { "compose", "up", "-d", "adminer" }, dockerDir);
         }
     }
 
@@ -392,7 +522,7 @@ app.MapPost("/api/docker/flow/start", async (HttpContext ctx) =>
 
     // 2. URRATSA: Backend eta API Zentrala (.NET API + Chat)
     var step2 = await RunCommandAsync("docker", "compose up -d jatetxea-api jatetxea-chat", dockerDir);
-    steps.Add(new { Phase = 2, Name = "Backend eta Negozio Logika (API 5050 & Chat 3001)", Status = "Martxan jarrita", Output = step2 });
+    steps.Add(new { Phase = 2, Name = "Backend eta Negozio Logika (API 5050 & Chat TCP 5555)", Status = "Martxan jarrita", Output = step2 });
     await Task.Delay(2000);
 
     // 3. URRATSA: Bezeroak, Web Publikoa eta KDS Pantailak
@@ -427,7 +557,24 @@ app.MapPost("/api/docker/flow/stop", async (HttpContext ctx) =>
 
 app.MapGet("/api/docker/logs/{service}", async (string service) =>
 {
-    var outText = await RunCommandAsync("docker", $"compose logs --tail=60 {service}", dockerDir);
+    if (!IsAllowedDockerName(service) || !allowedDockerServices.Contains(service))
+    {
+        return Results.BadRequest(new { Success = false, Message = $"Zerbitzu edo edukiontzi izena ez dago baimenduta: {service}" });
+    }
+    string composeService = service.ToLowerInvariant() switch
+    {
+        "jatetxea_mysql" => "jatetxea-db",
+        "jatetxea_api" => "jatetxea-api",
+        "jatetxea_web_php" => "jatetxea-web",
+        "jatetxea_chat" => "jatetxea-chat",
+        "jatetxea_kds_tv" => "jatetxea-kds-tv",
+        "jatetxea_odoo_erp" => "jatetxea-odoo",
+        "jatetxea_odoo_postgres" => "db-odoo",
+        "jatetxea_phpmyadmin" => "phpmyadmin",
+        "jatetxea_postgresql_adminer" => "adminer",
+        _ => service
+    };
+    var outText = await RunCommandArgsAsync("docker", new[] { "compose", "logs", "--tail=60", composeService }, dockerDir);
     return Results.Ok(new { Service = service, Logs = outText });
 });
 
@@ -517,7 +664,6 @@ app.MapGet("/api/system/resources", () =>
 app.MapPost("/api/vbox/resources/{vm}", async (string vm, VmResourceUpdateRequest req, HttpContext ctx) =>
 {
     string user = ctx.Request.Headers["X-Admin-User"].FirstOrDefault() ?? "Admin";
-    string[] allowedVms = { "Erronka-OPNsense", "Erronka-WinServer2025", "Erronka-Ubuntu", "Erronka-Windows11-Pro" };
     string? matchedVm = allowedVms.FirstOrDefault(v => v.Equals(vm, StringComparison.OrdinalIgnoreCase));
     if (matchedVm == null)
     {
@@ -538,10 +684,10 @@ app.MapPost("/api/vbox/resources/{vm}", async (string vm, VmResourceUpdateReques
         if (req.CpuCap.HasValue)
         {
             int cap = Math.Clamp(req.CpuCap.Value, 20, 100);
-            string args = isRunning
-                ? $"controlvm \"{matchedVm}\" cpuexecutioncap {cap}"
-                : $"modifyvm \"{matchedVm}\" --cpuexecutioncap {cap}";
-            await RunCommandAsync(vboxPath, args, vmDir);
+            string[] capArgs = isRunning
+                ? new[] { "controlvm", matchedVm, "cpuexecutioncap", cap.ToString() }
+                : new[] { "modifyvm", matchedVm, "--cpuexecutioncap", cap.ToString() };
+            await RunCommandArgsAsync(vboxPath, capArgs, vmDir);
             changes.Add($"CPU muga %{cap}");
         }
 
@@ -556,20 +702,22 @@ app.MapPost("/api/vbox/resources/{vm}", async (string vm, VmResourceUpdateReques
                 });
             }
 
-            var modArgs = new List<string> { $"modifyvm \"{matchedVm}\"" };
+            var modArgs = new List<string> { "modifyvm", matchedVm };
             if (req.MemoryMb.HasValue)
             {
                 int mem = Math.Clamp(req.MemoryMb.Value, 512, 16384);
-                modArgs.Add($"--memory {mem}");
+                modArgs.Add("--memory");
+                modArgs.Add(mem.ToString());
                 changes.Add($"RAM {mem} MB");
             }
             if (req.Cpus.HasValue)
             {
                 int c = Math.Clamp(req.Cpus.Value, 1, Math.Max(1, Environment.ProcessorCount));
-                modArgs.Add($"--cpus {c}");
+                modArgs.Add("--cpus");
+                modArgs.Add(c.ToString());
                 changes.Add($"{c} vCPU");
             }
-            await RunCommandAsync(vboxPath, string.Join(" ", modArgs), vmDir);
+            await RunCommandArgsAsync(vboxPath, modArgs, vmDir);
         }
 
         string summary = changes.Count > 0 ? string.Join(", ", changes) : "Aldaketarik ez";
@@ -587,13 +735,17 @@ app.MapPost("/api/vbox/connect/{vm}/{protocol}", (string vm, string protocol, Ht
 {
     string user = ctx.Request.Headers["X-Admin-User"].FirstOrDefault() ?? "Admin";
     string proto = protocol.ToLowerInvariant();
-    string vmLower = vm.ToLowerInvariant();
-    LogAction(user, $"VBOX_CONNECT_{proto.ToUpperInvariant()}", $"Makina: {vm}");
+    string? matchedVm = allowedVms.FirstOrDefault(v => v.Equals(vm, StringComparison.OrdinalIgnoreCase));
 
     string docsDir = Path.Combine(projectRoot, "06_makina_birtual_sistema");
 
     if (proto == "folder")
     {
+        if (!string.Equals(vm, "docs", StringComparison.OrdinalIgnoreCase) && matchedVm == null)
+        {
+            return Results.BadRequest(new { Success = false, Message = $"Makina edo baliabide ezezaguna: {vm}" });
+        }
+        LogAction(user, "VBOX_CONNECT_FOLDER", $"Karpeta: {vm}");
         if (Directory.Exists(docsDir))
         {
             LaunchInteractiveProcess("explorer.exe", $"\"{docsDir}\"", docsDir);
@@ -601,6 +753,14 @@ app.MapPost("/api/vbox/connect/{vm}/{protocol}", (string vm, string protocol, Ht
         }
         return Results.BadRequest(new { Success = false, Message = "06_makina_birtual_sistema karpeta ez da aurkitu." });
     }
+
+    if (matchedVm == null)
+    {
+        return Results.BadRequest(new { Success = false, Message = $"Makina ezezaguna: {vm}" });
+    }
+
+    string vmLower = matchedVm.ToLowerInvariant();
+    LogAction(user, $"VBOX_CONNECT_{proto.ToUpperInvariant()}", $"Makina: {matchedVm}");
 
     if (proto == "rdp" && (vmLower.Contains("winserver") || vmLower.Contains("windows11")))
     {
@@ -632,7 +792,7 @@ app.MapPost("/api/vbox/connect/{vm}/{protocol}", (string vm, string protocol, Ht
             LaunchInteractiveProcess("mstsc.exe", $"\"{rdpFile}\"", projectRoot);
         }
 
-        return Results.Ok(new { Success = true, Message = $"{vm} Control Remoto (RDP 127.0.0.1:{rdpPort}) irekita." });
+        return Results.Ok(new { Success = true, Message = $"{matchedVm} Control Remoto (RDP 127.0.0.1:{rdpPort}) irekita." });
     }
 
     if (proto == "ssh")
@@ -650,13 +810,12 @@ app.MapPost("/api/vbox/connect/{vm}/{protocol}", (string vm, string protocol, Ht
             ? "-o StrictHostKeyChecking=ask -o IdentitiesOnly=yes -i \"$env:USERPROFILE\\.ssh\\id_ed25519\""
             : "-o StrictHostKeyChecking=no";
 
-        string safeName = new string(vm.Where(c => char.IsLetterOrDigit(c) || c == '-' || c == '_').ToArray());
-        string psScript = Path.Combine(Path.GetTempPath(), $"jatetxea_ssh_{safeName}.ps1");
+        string psScript = Path.Combine(Path.GetTempPath(), $"jatetxea_ssh_{matchedVm}.ps1");
         File.WriteAllText(psScript,
             "$env:SSH_ASKPASS_REQUIRE = 'never'\r\n" +
-            $"$host.UI.RawUI.WindowTitle = '1T Jatetxea - {vm} (PowerShell SSH)'\r\n" +
+            $"$host.UI.RawUI.WindowTitle = '1T Jatetxea - {matchedVm} (PowerShell SSH)'\r\n" +
             $"Write-Host '======================================================' -ForegroundColor Cyan\r\n" +
-            $"Write-Host '  1T JATETXEA - {vm} (SSH :{sshPort})' -ForegroundColor Cyan\r\n" +
+            $"Write-Host '  1T JATETXEA - {matchedVm} (SSH :{sshPort})' -ForegroundColor Cyan\r\n" +
             "Write-Host '  Pasahitza eskatzen bada, idatzi; ez da pantailan agertuko.' -ForegroundColor DarkGray\r\n" +
             $"Write-Host '======================================================' -ForegroundColor Cyan\r\n" +
             $"ssh {sshOptions} -p {sshPort} {sshHost}\r\n" +
@@ -746,7 +905,11 @@ app.MapGet("/api/vbox/health-check", async () =>
 
     async Task<object> ProbePostgres()
     {
-        string ubuntuSshPassword = GetVmSshPassword();
+        string? ubuntuSshPassword = TryGetVmSshPassword();
+        if (ubuntuSshPassword == null)
+        {
+            return new { Id = "dmz_postgres", Name = "DMZ PostgreSQL 15 (jatetxea_odoo)", Vm = "Erronka-Ubuntu", Url = "jatetxea_odoo_postgres:5432", Online = (bool?)null, LatencyMs = 0L, Detail = "JATETXEA_VM_SSH_PASSWORD ez dago konfiguratuta" };
+        }
         var sw = Stopwatch.StartNew();
         bool? online = null;
         string detail;
@@ -831,7 +994,11 @@ app.MapPost("/api/vbox/service/{id}/{action}", async (string id, string action, 
     string act = action.ToLowerInvariant();
     LogAction(user, $"VBOX_SVC_{act.ToUpperInvariant()}", $"Zerbitzua: {svcId}");
 
-    string pw = GetVmSshPassword();
+    string? pw = TryGetVmSshPassword();
+    if (pw == null)
+    {
+        return Results.Json(new { Success = false, Message = "JATETXEA_VM_SSH_PASSWORD ez dago konfiguratuta." }, statusCode: StatusCodes.Status503ServiceUnavailable);
+    }
     string args = "";
     if (svcId == "dmz_api" || svcId == "dmz_web" || svcId == "dmz_odoo")
     {
@@ -863,7 +1030,19 @@ app.MapPost("/api/vbox/service/{id}/{action}", async (string id, string action, 
 // 3 makina birtualetako zuzeneko zerbitzuak eta Ubuntuko Docker egoera
 app.MapGet("/api/vbox/live-services", async () =>
 {
-    string pw = GetVmSshPassword();
+    string? pw = TryGetVmSshPassword();
+    if (pw == null)
+    {
+        return Results.Ok(new
+        {
+            Success = false,
+            Message = "JATETXEA_VM_SSH_PASSWORD ez dago konfiguratuta.",
+            CheckedAt = DateTime.Now.ToString("HH:mm:ss"),
+            Ubuntu = new { Online = false, Containers = Array.Empty<object>(), SystemServices = Array.Empty<object>(), Error = "JATETXEA_VM_SSH_PASSWORD ez dago konfiguratuta." },
+            WinServer = new { Online = false, Services = Array.Empty<object>(), Error = "JATETXEA_VM_SSH_PASSWORD ez dago konfiguratuta." },
+            Opnsense = new { Online = false, Services = Array.Empty<object>(), Error = "JATETXEA_VM_SSH_PASSWORD ez dago konfiguratuta." }
+        });
+    }
     const string hkUbuntu = ubuntuSshHostKey;
     const string hkWin    = "SHA256:5So9tWeThNqWRGpW28u2N9xHh6KTArugyd+AMZVLQYU";
     const string hkOpn    = "SHA256:tGuOiRAvWDByTJmCP7Z1eb4uemlzOo4vju6ulbHSJnw";
@@ -986,17 +1165,18 @@ app.MapGet("/api/vbox/live-services", async () =>
 // Ubuntuko Docker edukiontziaren kontrol zuzena (start / stop / restart)
 app.MapPost("/api/vbox/docker/{container}/{action}", async (string container, string action, HttpContext ctx) =>
 {
-    if (!System.Text.RegularExpressions.Regex.IsMatch(container, @"^[a-zA-Z0-9_.-]+$"))
+    if (!IsAllowedDockerName(container))
         return Results.BadRequest(new { Success = false, Message = "Edukiontzi izen baliogabea." });
 
     string act = action.ToLowerInvariant() switch { "start" => "start", "stop" => "stop", _ => "restart" };
     string user = ctx.Request.Headers["X-Admin-User"].FirstOrDefault() ?? "Admin";
     LogAction(user, $"DOCKER_{act.ToUpperInvariant()}", $"Ubuntu Docker: {container}");
 
-    string pw = GetVmSshPassword();
+    string? pw = TryGetVmSshPassword();
+    if (pw == null)
+        return Results.Json(new { Success = false, Message = "JATETXEA_VM_SSH_PASSWORD ez dago konfiguratuta." }, statusCode: StatusCodes.Status503ServiceUnavailable);
     string remoteCmd = $"echo '{pw}' | sudo -S docker {act} {container} 2>&1";
-    string args = $"-batch -hostkey \"SHA256:l1krvo/cl5OMMOSPrWGu/Y0lDxgzfYxgGvT4Zmo43ss\" -P 2230 -pw \"{pw}\" ander@127.0.0.1 \"{remoteCmd}\"";
-    string output = await RunCommandAsync("plink.exe", args, projectRoot);
+    string output = await RunCommandArgsAsync("plink.exe", new[] { "-batch", "-hostkey", ubuntuSshHostKey, "-P", "2230", "-pw", pw, "ander@127.0.0.1", remoteCmd }, projectRoot);
     return Results.Ok(new { Success = true, Container = container, Action = act, Message = $"Docker {container} -> {act} burututa.", Output = output });
 });
 
@@ -1004,7 +1184,9 @@ app.MapPost("/api/vbox/docker/{container}/{action}", async (string container, st
 app.MapGet("/api/vbox/logs/{target}", async (string target, int? lines) =>
 {
     int n = Math.Clamp(lines ?? 60, 10, 200);
-    string pw = GetVmSshPassword();
+    string? pw = TryGetVmSshPassword();
+    if (pw == null)
+        return Results.Json(new { Success = false, Message = "JATETXEA_VM_SSH_PASSWORD ez dago konfiguratuta." }, statusCode: StatusCodes.Status503ServiceUnavailable);
     const string hkUbuntu = "SHA256:l1krvo/cl5OMMOSPrWGu/Y0lDxgzfYxgGvT4Zmo43ss";
     const string hkWin    = "SHA256:5So9tWeThNqWRGpW28u2N9xHh6KTArugyd+AMZVLQYU";
     const string hkOpn    = "SHA256:tGuOiRAvWDByTJmCP7Z1eb4uemlzOo4vju6ulbHSJnw";
@@ -1104,22 +1286,31 @@ app.MapPost("/api/vbox/start-all-gui", async (HttpContext ctx) =>
 app.MapPost("/api/vbox/action/{vm}/{action}", async (string vm, string action, HttpContext ctx) =>
 {
     string user = ctx.Request.Headers["X-Admin-User"].FirstOrDefault() ?? "Admin";
-    action = action.ToLowerInvariant();
-    LogAction(user, $"VBOX_{action.ToUpper()}", $"Makina: {vm}");
-
-    string result = action switch
+    string? matchedVm = allowedVms.FirstOrDefault(v => v.Equals(vm, StringComparison.OrdinalIgnoreCase));
+    if (matchedVm == null)
     {
-        "start-gui" => await RunCommandAsync(vboxPath, $"startvm \"{vm}\" --type gui", vmDir),
-        "start-headless" => await RunCommandAsync(vboxPath, $"startvm \"{vm}\" --type headless", vmDir),
-        "stop" => await RunCommandAsync(vboxPath, $"controlvm \"{vm}\" acpipowerbutton", vmDir),
-        "reset" => await RunCommandAsync(vboxPath, $"controlvm \"{vm}\" reset", vmDir),
-        "pause" => await RunCommandAsync(vboxPath, $"controlvm \"{vm}\" pause", vmDir),
-        "resume" => await RunCommandAsync(vboxPath, $"controlvm \"{vm}\" resume", vmDir),
-        "poweroff" => await RunCommandAsync(vboxPath, $"controlvm \"{vm}\" poweroff", vmDir),
-        _ => "Ekintza ezezaguna"
+        return Results.BadRequest(new { Success = false, Message = $"Makina ezezaguna: {vm}" });
+    }
+    action = action.ToLowerInvariant();
+    string[]? cmdArgs = action switch
+    {
+        "start-gui" => new[] { "startvm", matchedVm, "--type", "gui" },
+        "start-headless" => new[] { "startvm", matchedVm, "--type", "headless" },
+        "stop" => new[] { "controlvm", matchedVm, "acpipowerbutton" },
+        "reset" => new[] { "controlvm", matchedVm, "reset" },
+        "pause" => new[] { "controlvm", matchedVm, "pause" },
+        "resume" => new[] { "controlvm", matchedVm, "resume" },
+        "poweroff" => new[] { "controlvm", matchedVm, "poweroff" },
+        _ => null
     };
+    if (cmdArgs == null)
+    {
+        return Results.BadRequest(new { Success = false, Message = $"Ekintza ezezaguna: {action}" });
+    }
 
-    return Results.Ok(new { Success = true, Vm = vm, Action = action, Output = result });
+    LogAction(user, $"VBOX_{action.ToUpper()}", $"Makina: {matchedVm}");
+    string result = await RunCommandArgsAsync(vboxPath, cmdArgs, vmDir);
+    return Results.Ok(new { Success = true, Vm = matchedVm, Action = action, Output = result });
 });
 
 app.MapPost("/api/vbox/stop-all", async (HttpContext ctx) =>
@@ -1306,7 +1497,7 @@ app.MapPost("/api/apps/launch/{appId}", async (string appId, HttpContext ctx) =>
             {
                 await RunCommandAsync("docker", "compose up -d jatetxea-chat", dockerDir);
             });
-            return Results.Ok(new { Success = true, IsUrl = true, Url = "http://localhost:3001", Message = "Barne Txat zerbitzaria irekitzen (3001)." });
+            return Results.Ok(new { Success = true, IsUrl = false, Message = "Barne Txat zerbitzaria abiarazten (TCP :5555)." });
 
         case "phpmyadmin":
         case "mysql_web":
@@ -1564,13 +1755,20 @@ app.MapPost("/api/apps/open-folder/{appId}", (string appId, HttpContext ctx) =>
         _ => Path.Combine(appsDir, appId)
     };
 
-    if (Directory.Exists(targetDir))
+    string appsRootFull = Path.GetFullPath(appsDir);
+    string targetFull = Path.GetFullPath(targetDir);
+    if (!targetFull.StartsWith(appsRootFull + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
     {
-        LaunchInteractiveProcess("explorer.exe", $"\"{targetDir}\"", targetDir);
-        return Results.Ok(new { Success = true, Path = targetDir, Message = $"Karpeta irekita: {Path.GetFileName(targetDir)}" });
+        return Results.BadRequest(new { Success = false, Message = "Karpeta bidea ez dago baimenduta." });
     }
 
-    return Results.BadRequest(new { Success = false, Message = $"Karpeta ez da aurkitu: {targetDir}" });
+    if (Directory.Exists(targetFull))
+    {
+        LaunchInteractiveProcess("explorer.exe", $"\"{targetFull}\"", targetFull);
+        return Results.Ok(new { Success = true, Path = targetFull, Message = $"Karpeta irekita: {Path.GetFileName(targetFull)}" });
+    }
+
+    return Results.BadRequest(new { Success = false, Message = $"Karpeta ez da aurkitu: {targetFull}" });
 });
 
 // ---------------------------------------------------------------------------
@@ -1649,16 +1847,16 @@ var zerbitzuenKatalogoa = new[]
         Izena: "Barne Txat Zerbitzaria",
         Mota: "Denbora Errealeko Komunikazioa",
         Host: "127.0.0.1",
-        Port: 3001,
-        Makina: "Erronka-WinServer2025 / Docker Portatila",
-        Gunea: "LAN Barnea",
-        Vlan: "VLAN 10",
+        Port: 5555,
+        Makina: "Erronka-Ubuntu / Docker Portatila",
+        Gunea: "DMZ / LAN Barnea",
+        Vlan: "VLAN 20",
         DockerService: "jatetxea-chat",
-        Fluxua: "Zerbitzarien, sukaldearen eta kudeatzaileen arteko mezu azkarrak trukatzeko (WebSocket bidez). Eskaeren aldaketak berehala jakinarazten ditu.",
-        Segurtasuna: "WebSocket bidezko autentifikazioa (Handshake tokena). Barne LAN sarera soilik mugatua.",
-        Protokoloa: "WebSocket / Socket.IO (TCP 3001)",
-        HealthCheck: "GET http://localhost:3001/socket.io/",
-        AppUrl: "http://localhost:3001",
+        Fluxua: "Zerbitzarien, sukaldearen eta kudeatzaileen arteko mezu azkarrak trukatzeko (NDJSON TCP socket bidez). Eskaeren aldaketak berehala jakinarazten ditu.",
+        Segurtasuna: "TCP socket protokoloa (NDJSON). Jatetxearen barne/DMZ sarera mugatua.",
+        Protokoloa: "NDJSON TCP (5555)",
+        HealthCheck: "TCP Port 5555",
+        AppUrl: null,
         AppLauncherId: "chat"
     ),
     new ServiceDefinition(
@@ -1930,7 +2128,7 @@ app.MapGet("/api/apps/status", async (IHttpClientFactory httpClientFactory, Canc
     var webTask = IsHttpEndpointRespondingAsync(http, virtualBox ? "http://127.0.0.1:8088/" : "http://127.0.0.1:8085/", cancellationToken);
     var kdsTask = IsHttpEndpointRespondingAsync(http, "http://127.0.0.1:8086/", cancellationToken);
     var odooTask = IsHttpEndpointRespondingAsync(http, "http://127.0.0.1:8070/web/login", cancellationToken);
-    var chatTask = IsHttpEndpointRespondingAsync(http, "http://127.0.0.1:3001/socket.io/", cancellationToken);
+    var chatTask = TestPortWithLatencyAsync("127.0.0.1", 5555, 500);
     var phpMyAdminTask = IsHttpEndpointRespondingAsync(http, "http://127.0.0.1:8081/", cancellationToken);
     var adminerTask = IsHttpEndpointRespondingAsync(http, "http://127.0.0.1:8082/", cancellationToken);
     var opnsenseTask = TestPortWithLatencyAsync("127.0.0.1", 8443, 500);
@@ -1976,7 +2174,7 @@ app.MapGet("/api/apps/status", async (IHttpClientFactory httpClientFactory, Canc
     var webOnline = await webTask;
     var kdsOnline = await kdsTask;
     var odooOnline = await odooTask;
-    var chatOnline = await chatTask;
+    var chatOnline = (await chatTask).Online;
     var phpMyAdminOnline = await phpMyAdminTask;
     var adminerOnline = await adminerTask;
     var opnsenseOnline = (await opnsenseTask).Online;
@@ -2170,98 +2368,14 @@ app.MapGet("/api/env/current", async () =>
 
     matchedProfile ??= activeProfile;
 
-    // Eguneratu matchedProfile-ren IP helbidea eta SSID automatikoki (salbu eta finkoa denean edo localhost/etxean)
-    // GARRANTZITSUA: etxean profila ez zapaldu automatikoki, soilik bere SSID erreala (euskaltel_urite) denean
-    if (!string.IsNullOrEmpty(matchedProfile) && !string.IsNullOrEmpty(ip) && ip != "127.0.0.1" && matchedProfile != "localhost" && matchedProfile != "vbox_erronka")
-    {
-        if (matchedProfile == "etxean" && !string.IsNullOrEmpty(ssid) && !ssid.Contains("euskaltel", StringComparison.OrdinalIgnoreCase) && !ssid.Contains("urite", StringComparison.OrdinalIgnoreCase))
-        {
-            // Ez eguneratu etxean profila beste wifi baten gaudenean
-        }
-        else
-        {
-            try
-            {
-                if (File.Exists(envJsonPath))
-                {
-                    var curJson = await File.ReadAllTextAsync(envJsonPath);
-                    using var doc = JsonDocument.Parse(curJson);
-                    var root = doc.RootElement;
-                    if (root.TryGetProperty("profiles", out var prfs) && prfs.TryGetProperty(matchedProfile, out var profObj))
-                    {
-                        var currentHost = profObj.TryGetProperty("api_host", out var h) ? h.GetString() : "";
-                        var currentSsid = profObj.TryGetProperty("wifi_ssid", out var s) ? s.GetString() : "";
-                        if (currentHost != ip || (!string.IsNullOrEmpty(ssid) && currentSsid != ssid))
-                        {
-                            var dict = new Dictionary<string, object>();
-                            dict["active_profile"] = matchedProfile;
-                            var prfsCopy = new Dictionary<string, object>();
-                            foreach (var prop in prfs.EnumerateObject())
-                            {
-                                if (prop.Name == matchedProfile)
-                                {
-                                    var pMap = JsonSerializer.Deserialize<Dictionary<string, object>>(prop.Value.GetRawText()) ?? new();
-                                    pMap["api_host"] = ip;
-                                    pMap["api_port"] = 5050;
-                                    pMap["api_base_url"] = $"http://{ip}:5050/api/v1";
-                                    pMap["web_url"] = $"http://{ip}:8085";
-                                    pMap["chat_url"] = $"http://{ip}:3001";
-                                    pMap["odoo_url"] = $"http://{ip}:8070";
-                                    pMap["tv_kds_url"] = $"http://{ip}:8086";
-                                    if (!string.IsNullOrEmpty(ssid)) pMap["wifi_ssid"] = ssid;
-                                    prfsCopy[prop.Name] = pMap;
-                                }
-                                else
-                                {
-                                    prfsCopy[prop.Name] = JsonSerializer.Deserialize<object>(prop.Value.GetRawText())!;
-                                }
-                            }
-                            dict["profiles"] = prfsCopy;
-                            await File.WriteAllTextAsync(envJsonPath, JsonSerializer.Serialize(dict, new JsonSerializerOptions { WriteIndented = true }));
-                            profilesDict = prfsCopy;
-                        }
-                    }
-                }
-            }
-            catch { }
-        }
-    }
-
-    // Auto-detekzioak automatikoki aktibatu behar du profila
-    if (!string.IsNullOrEmpty(matchedProfile) && matchedProfile != activeProfile)
-    {
-        activeProfile = matchedProfile;
-        try
-        {
-            if (File.Exists(envJsonPath))
-            {
-                var curJson = await File.ReadAllTextAsync(envJsonPath);
-                using var doc = JsonDocument.Parse(curJson);
-                var root = doc.RootElement;
-                var dict = new Dictionary<string, object>();
-                dict["active_profile"] = activeProfile;
-                if (root.TryGetProperty("profiles", out var prfs))
-                {
-                    dict["profiles"] = JsonSerializer.Deserialize<object>(prfs.GetRawText())!;
-                }
-                await File.WriteAllTextAsync(envJsonPath, JsonSerializer.Serialize(dict, new JsonSerializerOptions { WriteIndented = true }));
-            }
-            string scriptPath = Path.Combine(dockerDir, "scripts", "switch-env.ps1");
-            if (File.Exists(scriptPath))
-            {
-                _ = Task.Run(() => RunCommandAsync("powershell", $"-ExecutionPolicy Bypass -File \"{scriptPath}\" -Profile {activeProfile}", dockerDir));
-            }
-        }
-        catch { }
-    }
-
+    // GET /api/env/current irakurketa soilekoa da: ez du environments.json idazten ezta scriptik exekutatzen
     return Results.Ok(new
     {
         ActiveProfile = activeProfile,
         DetectedSsid = string.IsNullOrEmpty(ssid) ? "Kablez / Ezezaguna" : ssid,
         DetectedIp = string.IsNullOrEmpty(ip) ? "127.0.0.1" : ip,
         MatchedProfile = matchedProfile,
-        AutoDetected = true,
+        AutoDetected = !string.IsNullOrEmpty(matchedProfile) && matchedProfile != activeProfile,
         Profiles = profilesDict
     });
 });
@@ -2301,12 +2415,26 @@ app.MapGet("/api/env/list", async () =>
         new { Id = "etxean",          Deskribapena = "Etxeko WiFi Lokala (euskaltel_urite)", WifiSsid = "euskaltel_urite", ApiHost = "192.168.1.129", ApiUrl = "http://192.168.1.129:5050/api/v1" },
         new { Id = "tolosako_etxea",  Deskribapena = "Tolosako Etxeko WiFi Sarea",     WifiSsid = "MIWIFI_dc7U",   ApiHost = "192.168.1.166", ApiUrl = "http://192.168.1.166:5050/api/v1" },
         new { Id = "eskola",          Deskribapena = "Goierri Eskolako Laborategia",   WifiSsid = "Goierri_Ikasleak", ApiHost = "10.0.0.50",   ApiUrl = "http://10.0.0.50:5050/api/v1" },
-        new { Id = "vbox_erronka",    Deskribapena = "VirtualBox DMZ/LAN Barnea",       WifiSsid = "",              ApiHost = "192.168.10.10", ApiUrl = "http://192.168.10.10:5050/api/v1" }
+        new { Id = "vbox_erronka",    Deskribapena = "VirtualBox DMZ/LAN Barnea",       WifiSsid = "",              ApiHost = "192.168.10.5",  ApiUrl = "http://127.0.0.1:5051/api/v1" }
     });
 });
 
 app.MapPost("/api/env/switch/{envId}", async (string envId, HttpContext ctx) =>
 {
+    if (!IsValidEnvId(envId))
+    {
+        return Results.BadRequest(new { Success = false, Message = "Sare profil ID baliogabea." });
+    }
+    var allowedProfiles = LoadAllowedEnvProfiles();
+    if (allowedProfiles.Count == 0)
+    {
+        return Results.Json(new { Success = false, Message = "environments.json ez da aurkitu edo hutsik dago." }, statusCode: StatusCodes.Status503ServiceUnavailable);
+    }
+    if (!allowedProfiles.Contains(envId))
+    {
+        return Results.BadRequest(new { Success = false, Message = $"Sare profila ez da existitzen: {envId}" });
+    }
+
     string user = ctx.Request.Headers["X-Admin-User"].FirstOrDefault() ?? "Admin";
     LogAction(user, "SWITCH_ENV", $"Sare ingurunea aldatzen: {envId}");
 
@@ -2327,13 +2455,16 @@ app.MapPost("/api/env/switch/{envId}", async (string envId, HttpContext ctx) =>
             }
             await File.WriteAllTextAsync(envJsonPath, JsonSerializer.Serialize(dict, new JsonSerializerOptions { WriteIndented = true }));
         }
-        catch { }
+        catch (Exception ex)
+        {
+            return Results.BadRequest(new { Success = false, Message = $"Ezin izan da environments.json eguneratu: {ex.Message}" });
+        }
     }
 
-    string scriptPath = Path.Combine(dockerDir, "scripts", "switch-env.ps1");
+    string scriptPath = Path.Combine(envDir, "scripts", "switch-env.ps1");
     if (File.Exists(scriptPath))
     {
-        var outText = await RunCommandAsync("powershell", $"-ExecutionPolicy Bypass -File \"{scriptPath}\" -Profile {envId}", dockerDir);
+        var outText = await RunCommandArgsAsync("powershell", new[] { "-ExecutionPolicy", "Bypass", "-File", scriptPath, "-Profile", envId }, envDir);
         return Results.Ok(new { Success = true, Output = outText, Environment = envId });
     }
 
@@ -2357,9 +2488,9 @@ app.MapPost("/api/env/add", async (HttpContext ctx) =>
         string apiHost = root.GetProperty("api_host").GetString()?.Trim() ?? "127.0.0.1";
         int apiPort = root.TryGetProperty("api_port", out var ap) ? ap.GetInt32() : 5000;
 
-        if (string.IsNullOrEmpty(id) || string.IsNullOrEmpty(apiHost))
+        if (string.IsNullOrEmpty(id) || string.IsNullOrEmpty(apiHost) || !IsValidEnvId(id))
         {
-            return Results.BadRequest(new { Success = false, Message = "Id eta API Host derrigorrezkoak dira." });
+            return Results.BadRequest(new { Success = false, Message = "Id baliogarria (^[a-zA-Z0-9_-]+$) eta API Host derrigorrezkoak dira." });
         }
 
         LogAction(user, "ADD_ENV_PROFILE", $"Profil berria gehitu da: {id} ({deskribapena}) - Host: {apiHost}");
@@ -2393,7 +2524,7 @@ app.MapPost("/api/env/add", async (HttpContext ctx) =>
             api_port = apiPort,
             api_base_url = $"http://{apiHost}:{apiPort}/api/v1",
             web_url = $"http://{apiHost}:8085",
-            chat_url = $"http://{apiHost}:3001",
+            chat_url = $"tcp://{apiHost}:5555",
             odoo_url = $"http://{apiHost}:8070",
             tv_kds_url = $"http://{apiHost}:8086"
         };
@@ -2461,7 +2592,7 @@ app.MapGet("/api/services/tree", async () =>
                 Nodes = new object[]
                 {
                     new { Id = "api", Name = "ASP.NET Core REST API (.NET 10 - Portu 5050)", Host = "WinServer2025 (LAN)", Port = 5050, Live = liveServices.GetValueOrDefault("api"), ConnectsTo = new[] { "mysql" } },
-                    new { Id = "chat", Name = "Barne Txat Zerbitzaria (Socket.IO)", Host = "WinServer2025 (LAN)", Port = 3001, Live = liveServices.GetValueOrDefault("chat"), ConnectsTo = new[] { "mysql" } }
+                    new { Id = "chat", Name = "Barne Txat Zerbitzaria (NDJSON TCP)", Host = "Ubuntu DMZ", Port = 5555, Live = liveServices.GetValueOrDefault("chat"), ConnectsTo = new[] { "mysql" } }
                 }
             },
             new
@@ -2472,7 +2603,7 @@ app.MapGet("/api/services/tree", async () =>
                 Color = "purple",
                 Nodes = new object[]
                 {
-                    new { Id = "winserver", Name = "Erronka-WinServer2025 (LAN · 192.168.10.10)", Host = "LAN Gunea", Port = 3391, Live = (object?)liveServices.GetValueOrDefault("winserver_rdp"), SubServices = "AD, DNS, DHCP, MySQL, .NET API", ConnectsTo = Array.Empty<string>() },
+                    new { Id = "winserver", Name = "Erronka-WinServer2025 (LAN · 192.168.10.5)", Host = "LAN Gunea", Port = 3391, Live = (object?)liveServices.GetValueOrDefault("winserver_rdp"), SubServices = "AD, DNS, DHCP, MySQL, .NET API", ConnectsTo = Array.Empty<string>() },
                     new { Id = "ubuntu", Name = "Erronka-Ubuntu (DMZ · 192.168.20.5)", Host = "DMZ Gunea", Port = 2230, Live = (object?)liveServices.GetValueOrDefault("ubuntu_ssh"), SubServices = "Apache 2.4, PHP 8.4", ConnectsTo = Array.Empty<string>() },
                     new { Id = "odoo", Name = "1T Jatetxea Odoo 17 ERP (Portu 8070)", Host = "WinServer2025 (LAN)", Port = 8070, Live = (object?)liveServices.GetValueOrDefault("odoo"), SubServices = "HR, Fitxaketak, Bajak, Kontratuak", ConnectsTo = new[] { "postgres" } },
                     new { Id = "kds_tv", Name = "Sukaldeko KDS TV (Android TV Box)", Host = "Sukaldea (LAN)", Port = 8086, Live = (object?)liveServices.GetValueOrDefault("kds_tv"), SubServices = "Nginx HTML5 KDS", ConnectsTo = new[] { "api" } }
@@ -3346,8 +3477,8 @@ app.MapPost("/api/lab/connect/{target}/{protocol}", (string target, string proto
     }
     if (t == "cisco_ap" && p == "web")
     {
-        LaunchInteractiveProcess("cmd.exe", "/c start \"\" \"http://192.168.10.2\"", projectRoot);
-        return Results.Ok(new { Success = true, Message = "Cisco AP WiFi WebGUI (http://192.168.10.2) irekita." });
+        LaunchInteractiveProcess("cmd.exe", "/c start \"\" \"http://192.168.20.2\"", projectRoot);
+        return Results.Ok(new { Success = true, Message = "Cisco AP WiFi WebGUI (http://192.168.20.2) irekita." });
     }
 
     return Results.BadRequest(new { Success = false, Message = $"Konexio ezezaguna: {target}/{protocol}" });
@@ -3562,7 +3693,7 @@ static async Task<(bool Success, string Output, string? Error)> RunLiveServiceCo
     }
 }
 
-static async Task<string> RunCommandAsync(string fileName, string args, string workingDir)
+static async Task<string> RunCommandAsync(string fileName, string args, string workingDir, int timeoutMs = 60000)
 {
     var psi = new ProcessStartInfo
     {
@@ -3584,7 +3715,50 @@ static async Task<string> RunCommandAsync(string fileName, string args, string w
         var errTask = process.StandardError.ReadToEndAsync();
 
         var exitTask = process.WaitForExitAsync();
-        var completed = await Task.WhenAny(exitTask, Task.Delay(8000));
+        var completed = await Task.WhenAny(exitTask, Task.Delay(timeoutMs));
+        if (completed != exitTask && !process.HasExited)
+        {
+            try { process.Kill(entireProcessTree: true); } catch { }
+            return "[TIMEOUT]: Komandoak denbora-muga gainditu du.";
+        }
+
+        string output = await outTask;
+        string error = await errTask;
+
+        return string.IsNullOrWhiteSpace(error) ? output : $"{output}\n[ERROREA]: {error}";
+    }
+    catch (Exception ex)
+    {
+        return $"[EXZEPZIOA]: {ex.Message}";
+    }
+}
+
+static async Task<string> RunCommandArgsAsync(string fileName, IEnumerable<string> args, string workingDir, int timeoutMs = 60000)
+{
+    var psi = new ProcessStartInfo
+    {
+        FileName = fileName,
+        WorkingDirectory = Directory.Exists(workingDir) ? workingDir : Environment.CurrentDirectory,
+        RedirectStandardOutput = true,
+        RedirectStandardError = true,
+        UseShellExecute = false,
+        CreateNoWindow = true
+    };
+    foreach (var arg in args)
+    {
+        psi.ArgumentList.Add(arg);
+    }
+
+    try
+    {
+        using var process = new Process { StartInfo = psi };
+        process.Start();
+
+        var outTask = process.StandardOutput.ReadToEndAsync();
+        var errTask = process.StandardError.ReadToEndAsync();
+
+        var exitTask = process.WaitForExitAsync();
+        var completed = await Task.WhenAny(exitTask, Task.Delay(timeoutMs));
         if (completed != exitTask && !process.HasExited)
         {
             try { process.Kill(entireProcessTree: true); } catch { }
@@ -3926,6 +4100,12 @@ static class LabAutoDiscovery
 
     private static async Task<List<DiscoveredLabDevice>?> QueryOpnsenseArpAsync(HashSet<string> localIps)
     {
+        string? opnUser = Environment.GetEnvironmentVariable("JATETXEA_OPNSENSE_USER");
+        string? opnPassword = Environment.GetEnvironmentVariable("JATETXEA_OPNSENSE_PASSWORD");
+        if (string.IsNullOrWhiteSpace(opnUser) || string.IsNullOrWhiteSpace(opnPassword))
+        {
+            return null;
+        }
         try
         {
             var cookies = new System.Net.CookieContainer();
@@ -3943,8 +4123,8 @@ static class LabAutoDiscovery
 
             var formFields = new List<KeyValuePair<string, string>>
             {
-                new("usernamefld", "root"),
-                new("passwordfld", "opnsense"),
+                new("usernamefld", opnUser),
+                new("passwordfld", opnPassword),
                 new("login", "1")
             };
             if (csrfMatch.Success)

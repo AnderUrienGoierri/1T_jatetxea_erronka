@@ -1,4 +1,5 @@
 import json
+from pathlib import Path
 
 collection = {
     "info": {
@@ -7,10 +8,16 @@ collection = {
         "description": "1T Jatetxea erronkako ASP.NET Core Web API zentralaren Postman bilduma osoa. Taula eta eragiketa guztien kontsulta eta probak biltzen ditu: Sistema, Mahaiak, Lehengaiak, Platerak, Eskaerak (KDS), Erreserbak, Langileak (JWT), Bezeroak, Iritziak, Ordainketak, Hornitzaileak, Fakturak, Txostenak eta Barne Txata.",
         "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
     },
+    "auth": {
+        "type": "bearer",
+        "bearer": [
+            {"key": "token", "value": "{{jwtToken}}", "type": "string"}
+        ]
+    },
     "item": []
 }
 
-def make_req(name, method, url_path, query=None, body_json=None, desc="", auth_bearer=False, test_script=None, base_var="{{baseUrl}}", formdata=None):
+def make_req(name, method, url_path, query=None, body_json=None, desc="", auth_bearer=False, no_auth=False, test_script=None, base_var="{{baseUrl}}", formdata=None):
     headers = [
         {"key": "X-App-Id", "value": "postman", "type": "text"}
     ]
@@ -37,7 +44,9 @@ def make_req(name, method, url_path, query=None, body_json=None, desc="", auth_b
         "description": desc
     }
 
-    if auth_bearer:
+    if no_auth:
+        req_obj["auth"] = {"type": "noauth"}
+    elif auth_bearer:
         req_obj["auth"] = {
             "type": "bearer",
             "bearer": [
@@ -100,7 +109,11 @@ f01 = {
         make_req("GET 01. Mahai Guztiak Lortu", "GET", "mahaiak", desc="Jatetxeko mahai aktibo guztien zerrenda."),
         make_req("GET 02. Mahai Guztiak (Ezabatuak barne)", "GET", "mahaiak", query=[{"key": "barneEzabatuak", "value": "true", "description": "Logikoki ezabatutako mahaiak ere itzuli"}], desc="Mahai guztiak lortu, logikoki ezabatutakoak barne."),
         make_req("GET 03. Mahai Bakarra ID bidez", "GET", "mahaiak/1", desc="ID zehatza duen mahaiaren datuak lortu."),
-        make_req("GET 04. Mahai Libreak / Disponibleak", "GET", "mahaiak/disponibleak", desc="Une honetan Libre egoeran dauden mahaiak soilik itzultzen ditu."),
+        make_req("GET 04. Mahai Libreak / Disponibleak", "GET", "mahaiak/disponibleak", query=[
+            {"key": "data", "value": "2026-11-20"},
+            {"key": "txanda", "value": "Bazkaria_1"},
+            {"key": "pertsonaKopurua", "value": "2"}
+        ], desc="Data eta txanda jakin batean Libre egoeran dauden mahaiak itzultzen ditu."),
         make_req("POST 05. Mahai Berria Sortu", "POST", "mahaiak", body_json={
             "zenbakia": 15,
             "edukiera": 4,
@@ -109,14 +122,14 @@ f01 = {
         make_req("PUT 06. Mahaia Eguneratu", "PUT", "mahaiak/1", body_json={
             "zenbakia": 1,
             "edukiera": 4,
-            "kokapena": "Jangela Nagusia"
+            "kokapena": "Jantoki Nagusia"
         }, desc="Mahai baten zenbakia, edukiera eta kokapena eguneratu."),
         make_req("PUT 07. Mahaiaren Egoera Eguneratu", "PUT", "mahaiak/1/egoera", body_json={
             "egoera": "Okupatuta"
         }, desc="Mahaiaren egoera aldatu (Libre, Okupatuta, Erreserbatuta, Garbitzen)."),
-        make_req("DELETE 08. Mahaia Ezabatu (Soft Delete)", "DELETE", "mahaiak/15", query=[{"key": "hard", "value": "false", "description": "false = Soft Delete (ezabatua=1)"}], desc="Mahaia logikoki ezabatu (ezabatua=1 marka jarriz)."),
-        make_req("DELETE 09. Mahaia Behin Betiko Ezabatu (Hard Delete)", "DELETE", "mahaiak/15", query=[{"key": "hard", "value": "true", "description": "true = Datu-basetik guztiz ezabatu"}], desc="Mahaia datu-basetik behin betiko ezabatu."),
-        make_req("PUT 10. Mahaia Berreskuratu (Restore)", "PUT", "mahaiak/15/restore", desc="Logikoki ezabatutako mahaia berreskuratu (ezabatua=0).")
+        make_req("DELETE 08. Mahaia Ezabatu (Soft Delete)", "DELETE", "mahaiak/12", query=[{"key": "hard", "value": "false", "description": "false = Soft Delete (ezabatua=1)"}], desc="Mahaia logikoki ezabatu (ezabatua=1 marka jarriz)."),
+        make_req("DELETE 09. Mahaia Behin Betiko Ezabatu (Hard Delete)", "DELETE", "mahaiak/12", query=[{"key": "hard", "value": "true", "description": "true = Datu-basetik guztiz ezabatu"}], desc="Mahaia datu-basetik behin betiko ezabatu."),
+        make_req("PUT 10. Mahaia Berreskuratu (Restore)", "PUT", "mahaiak/12/restore", desc="Logikoki ezabatutako mahaia berreskuratu (ezabatua=0).")
     ]
 }
 
@@ -137,17 +150,18 @@ f02 = {
             "hornitzailea": "Goierri Olioak Koop."
         }, desc="Lehengai berri bat erregistratu biltegian."),
         make_req("PUT 06. Lehengaia Eguneratu", "PUT", "lehengaiak/1", body_json={
-            "izena": "Oliba Olio Birjina Estra",
-            "unitatea": "l",
-            "gutxienekoStocka": 10.0,
-            "kostuUnitarioa": 8.75,
+            "izena": "Euskal Okela Txuleta",
+            "unitatea": "kg",
+            "gutxienekoStocka": 5.0,
+            "kostuUnitarioa": 22.50,
             "hornitzaileaId": 1,
-            "hornitzailea": "Goierri Olioak Koop."
+            "hornitzailea": "Goierri Okela S.L."
         }, desc="Lehengai baten izena, unitatea, gutxieneko stocka eta kostu unitarioa eguneratu."),
         make_req("POST 07. Albarana Sarrera (Stock Handitu)", "POST", "lehengaiak/sarrera", body_json={
             "lehengaiaId": 1,
             "kantitatea": 10.0,
-            "hornitzailea": "Tolosa Ekoizleak",
+            "hornitzaileaId": 1,
+            "hornitzailea": "Goierri Okela S.L.",
             "oharrak": "Faktura: 2026-F042"
         }, desc="Hornitzailearen sarrera/albarana jaso eta lehengaiaren stocka gehitzen du."),
         make_req("DELETE 08. Lehengaia Ezabatu (Soft Delete)", "DELETE", "lehengaiak/1", query=[{"key": "hard", "value": "false"}], desc="Lehengaia logikoki ezabatu."),
@@ -209,12 +223,12 @@ f04 = {
         make_req("POST 04. Eskaera Berria Sortu (Mahaia Ireki)", "POST", "eskaerak", body_json={
             "mahaiaId": 1,
             "langileaId": 1,
-            "pertsonaKopurua": 4
+            "pertsonaKopurua": 2
         }, desc="Mahaian eskaera/kontu berria ireki."),
         make_req("POST 05. Komanda Osoa Sortu (Batch Transakzio Atomikoa)", "POST", "eskaerak/komanda-osoa", body_json={
             "mahaiaId": 1,
             "langileaId": 1,
-            "pertsonaKopurua": 4,
+            "pertsonaKopurua": 2,
             "bidaliSukaldera": True,
             "lerroak": [
                 {"plateraId": 1, "kantitatea": 2, "oharrak": "Lehenengoak batera"},
@@ -275,9 +289,9 @@ f06 = {
         make_req("GET 02. Langile Guztiak (Ezabatuak barne)", "GET", "langileak", query=[{"key": "barneEzabatuak", "value": "true"}], desc="Langile guztiak, baja emandakoak barne."),
         make_req("GET 03. Langile Bakarra ID bidez", "GET", "langileak/1", desc="ID zehatza duen langilearen profil datuak."),
         make_req("POST 04. Langile Login / PIN Egiaztapena", "POST", "langileak/login", body_json={
-            "erabiltzailea": "maite_zerb",
+            "erabiltzailea": "anderu",
             "pasahitza": "1234"
-        }, desc="Komandera mugikorreko edo kudeaketako saio-hasiera PIN edo pasahitz bidez. JWT tokena automatikoki gordetzen du {{jwtToken}} aldagaian.", test_script=[
+        }, desc="Komandera mugikorreko edo kudeaketako saio-hasiera PIN edo pasahitz bidez. JWT tokena automatikoki gordetzen du {{jwtToken}} aldagaian.", no_auth=True, test_script=[
             "const res = pm.response.json();",
             "const token = (res && res.data && res.data.token) || (res && res.token);",
             "if (token) {",
@@ -287,28 +301,34 @@ f06 = {
         ]),
         make_req("GET 05. Nire Profila (JWT Autentifikatua)", "GET", "langileak/nire-profila", desc="Autentifikatutako langilearen JWT tokenetik profila berreskuratu.", auth_bearer=True),
         make_req("POST 06. Langile Berria Sortu", "POST", "langileak", body_json={
-            "erabiltzailea": "ane_zerb",
+            "erabiltzailea": "ane_zerb_postman",
             "pasahitza": "1234",
             "izena": "Ane",
             "abizena": "Mendizabal",
-            "nanDni": "12345678Z",
-            "emaila": "ane.mendizabal@jatetxea.eus",
+            "nanDni": "99887766Z",
+            "emaila": "ane.postman@jatetxea.eus",
             "rola": "Zerbitzaria",
             "txataAktibo": True
         }, desc="Langile berri bat erregistratu sisteman."),
         make_req("PUT 07. Langilea Eguneratu", "PUT", "langileak/1", body_json={
-            "erabiltzailea": "maite_zerb",
-            "izena": "Maite",
-            "abizena": "Etxebarria",
-            "nanDni": "11223344A",
-            "emaila": "maite@jatetxea.eus",
-            "rola": "Zerbitzaria",
+            "erabiltzailea": "anderu",
+            "izena": "Ander",
+            "abizena": "Urien Telleria",
+            "nanDni": "72548901A",
+            "emaila": "ander.urien@goierrieskola.eus",
+            "rola": "AdminIT",
             "pasahitza": None,
             "txataAktibo": True,
             "aktibo": True
         }, desc="Langile baten datuak, rola edo PINa eguneratu."),
-        make_req("DELETE 08. Langilea Desgaitu", "DELETE", "langileak/1", desc="Langile bat desgaitu (aktibo=false, ezabatua=true)."),
-        make_req("POST 09. PINak BCrypt Hash-era Migratu", "POST", "langileak/migratu-hashak", desc="Testu lauko pasahitz/PIN zaharrak BCrypt hash seguruetara migratu.")
+        make_req("PUT 08. Langilearen Txat Baimena Eguneratu", "PUT", "langileak/1/txata", body_json={
+            "txataAktibo": True
+        }, desc="Langile baten barne-txat baimena aktibatu edo desaktibatu."),
+        make_req("PUT 09. Langilearen Aktibo Egoera Eguneratu", "PUT", "langileak/1/aktibo", body_json={
+            "aktibo": True
+        }, desc="Langile baten aktibo egoera aldatu."),
+        make_req("DELETE 10. Langilea Desgaitu", "DELETE", "langileak/1", desc="Langile bat desgaitu (aktibo=false, ezabatua=true)."),
+        make_req("POST 11. PINak BCrypt Hash-era Migratu", "POST", "langileak/migratu-hashak", desc="Testu lauko pasahitz/PIN zaharrak BCrypt hash seguruetara migratu.")
     ]
 }
 
@@ -345,6 +365,7 @@ f08 = {
             "bezeroIzena": "Miren",
             "bezeroAbizena": "Goikoetxea",
             "bezeroEmaila": "miren.goiko@example.eus",
+            "tiketZenbakia": "TK-20261118-0003",
             "balorazioa": 5,
             "testua": "Janari bikaina eta zerbitzu ezin hobea! Seguru itzuliko garela."
         }, desc="Bezeroak iritzi eta puntuazio berria utzi (0tik 5era)."),
@@ -391,8 +412,8 @@ f10 = {
         make_req("GET 02. Hornitzaile Bakarra ID bidez", "GET", "hornitzaileak/1", desc="ID zehatza duen hornitzailearen datuak."),
         make_req("GET 03. Hornitzaile baten Lehengaiak", "GET", "hornitzaileak/1/lehengaiak", desc="Hornitzaile jakin batek hornitzen dituen lehengaien zerrenda."),
         make_req("POST 04. Hornitzaile Berria Sortu", "POST", "hornitzaileak", body_json={
-            "izena": "Goierri Haragiak S.L.",
-            "cif": "B20123456",
+            "izena": "Goierri Haragiak Berria S.L.",
+            "cif": "B20999888",
             "produktuMota": "Haragiak",
             "bezEhunekoa": 10.00,
             "telefonoa": "943880011",
@@ -418,7 +439,7 @@ f11 = {
             "azpimota": "Osoa",
             "kontzeptua": "Hornitzailearen asteko eskaera",
             "hornitzaileaId": 1,
-            "hornitzailea": "Goierri Haragiak S.L.",
+            "hornitzailea": "Goierri Okela S.L.",
             "hornitzaileCif": "B20123456",
             "oinarriZergagarria": 200.00,
             "bezEhunekoa": 10.00,
@@ -471,7 +492,8 @@ f13 = {
 
 collection["item"] = [f00, f01, f02, f03, f04, f05, f06, f07, f08, f09, f10, f11, f12, f13]
 
-with open("postman/1T_Jatetxea_REST_API.postman_collection.json", "w", encoding="utf-8") as f:
+output_path = Path(__file__).resolve().parent / "1T_Jatetxea_REST_API.postman_collection.json"
+with open(output_path, "w", encoding="utf-8") as f:
     json.dump(collection, f, indent=2, ensure_ascii=False)
 
-print("Postman bilduma ongi sortu da!")
+print(f"Postman bilduma ongi sortu da: {output_path}")

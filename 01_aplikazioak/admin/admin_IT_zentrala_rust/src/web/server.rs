@@ -3,19 +3,62 @@ use crate::services::lab::{launch_rdp_for_node, launch_ssh_for_node, run_ping_to
 use crate::services::vbox::{vbox_infra_group_action, vbox_vm_action};
 use crate::state::{SharedState, WebServerState};
 use axum::{
-    extract::{Path, State},
-    http::StatusCode,
-    response::Html,
+    extract::{Extension, Path, Request, State},
+    http::{
+        header::{self, HeaderName},
+        HeaderValue, Method, StatusCode,
+    },
+    middleware::{self, Next},
+    response::{Html, IntoResponse, Response},
     routing::{get, post},
     Json, Router,
 };
 use serde::Deserialize;
 use serde_json::{json, Value};
-use std::net::SocketAddr;
+use std::net::{IpAddr, Ipv4Addr, SocketAddr};
 use std::path::PathBuf;
-use tower_http::cors::CorsLayer;
+use tower_http::cors::{AllowOrigin, CorsLayer};
 
 pub const DEFAULT_PORT: u16 = 5001;
+
+fn constant_time_eq(a: &[u8], b: &[u8]) -> bool {
+    if a.len() != b.len() {
+        return false;
+    }
+    let mut diff = 0u8;
+    for (&x, &y) in a.iter().zip(b.iter()) {
+        diff |= x ^ y;
+    }
+    diff == 0
+}
+
+async fn require_bearer_for_post(
+    State(expected_token): State<Option<String>>,
+    req: Request,
+    next: Next,
+) -> Response {
+    if req.method() == Method::POST {
+        if let Some(ref token) = expected_token {
+            let provided = req
+                .headers()
+                .get(header::AUTHORIZATION)
+                .and_then(|v| v.to_str().ok())
+                .and_then(|v| v.strip_prefix("Bearer "))
+                .unwrap_or("");
+            if !constant_time_eq(provided.as_bytes(), token.as_bytes()) {
+                return (
+                    StatusCode::UNAUTHORIZED,
+                    Json(json!({
+                        "ok": false,
+                        "error": "Baimenik gabe (ADMIN_IT_API_TOKEN beharrezkoa da)."
+                    })),
+                )
+                    .into_response();
+            }
+        }
+    }
+    next.run(req).await
+}
 
 fn locate_wwwroot() -> Option<PathBuf> {
     let candidates = [
@@ -198,7 +241,10 @@ async fn lab_connect_handler(
     }
 }
 
-async fn fallback_index_handler(State(state): State<SharedState>) -> Html<String> {
+async fn fallback_index_handler(
+    State(state): State<SharedState>,
+    Extension(port): Extension<u16>,
+) -> Html<String> {
     let (online, total, cpu, ram_used, ram_total) = state
         .read()
         .map(|g| {
@@ -235,7 +281,7 @@ async fn fallback_index_handler(State(state): State<SharedState>) -> Html<String
   <div class="card">
     <span class="badge">RUST · AXUM + EGUI</span>
     <h1>1T Jatetxea — IT Kontrol Zentrala</h1>
-    <p>Barneko HTTP zerbitzaria martxan dago <code>http://localhost:5000/</code> helbidean.</p>
+    <p>Barneko HTTP zerbitzaria martxan dago <code>http://localhost:{port}/</code> helbidean.</p>
     <div class="grid">
       <div class="kpi"><span>Zerbitzuak Online</span><strong>{online} / {total}</strong></div>
       <div class="kpi"><span>CPU Erabilera</span><strong>{cpu:.1}%</strong></div>
@@ -274,12 +320,70 @@ pub fn start_web_server(state: SharedState, port: u16) {
             .route("/api/lab/ping", post(lab_ping_handler))
             .route("/api/lab/connect/:target/:protocol", post(lab_connect_handler));
 
+        let requested_host = std::env::var("ADMIN_IT_BIND_HOST")
+            .ok()
+            .map(|s| s.trim().to_string())
+            .filter(|s| !s.is_empty())
+            .unwrap_or_else(|| "127.0.0.1".to_string());
+
+        let api_token = std::env::var("ADMIN_IT_API_TOKEN")
+            .ok()
+            .map(|s| s.trim().to_string())
+            .filter(|s| !s.is_empty());
+
+        let mut bind_ip: IpAddr = match requested_host.parse() {
+            Ok(ip) => ip,
+            Err(_) => {
+                if let Ok(mut guard) = state.write() {
+                    guard.push_audit(
+                        "Web",
+                        format!(
+                            "ADMIN_IT_BIND_HOST baliogabea ('{requested_host}'); 127.0.0.1 helbidera itzultzen da"
+                        ),
+                    );
+                }
+                IpAddr::V4(Ipv4Addr::LOCALHOST)
+            }
+        };
+
+        if !bind_ip.is_loopback() && api_token.is_none() {
+            if let Ok(mut guard) = state.write() {
+                guard.push_audit(
+                    "Segurtasuna",
+                    format!(
+                        "ADMIN_IT_BIND_HOST={bind_ip} ukatu da ADMIN_IT_API_TOKEN ezarri gabe dagoelako; 127.0.0.1 helbidean lotzen da"
+                    ),
+                );
+            }
+            bind_ip = IpAddr::V4(Ipv4Addr::LOCALHOST);
+        }
+
+        let allowed_origins = [
+            HeaderValue::from_static("http://localhost:5001"),
+            HeaderValue::from_static("http://127.0.0.1:5001"),
+            HeaderValue::from_static("http://localhost:5000"),
+            HeaderValue::from_static("http://127.0.0.1:5000"),
+        ];
+        let cors = CorsLayer::new()
+            .allow_origin(AllowOrigin::list(allowed_origins))
+            .allow_methods([Method::GET, Method::POST, Method::OPTIONS])
+            .allow_headers([
+                header::AUTHORIZATION,
+                header::CONTENT_TYPE,
+                HeaderName::from_static("x-admin-user"),
+            ]);
+
         let app = api_router
             .route("/", get(fallback_index_handler))
-            .layer(CorsLayer::permissive())
+            .layer(Extension(port))
+            .layer(middleware::from_fn_with_state(
+                api_token,
+                require_bearer_for_post,
+            ))
+            .layer(cors)
             .with_state(state.clone());
 
-        let addr = SocketAddr::from(([0, 0, 0, 0], port));
+        let addr = SocketAddr::new(bind_ip, port);
         match tokio::net::TcpListener::bind(addr).await {
             Ok(listener) => {
                 if let Ok(mut guard) = state.write() {
@@ -287,7 +391,7 @@ pub fn start_web_server(state: SharedState, port: u16) {
                     guard.push_audit(
                         "Web",
                         format!(
-                            "Axum HTTP zerbitzaria martxan http://localhost:{port}/ (wwwroot={})",
+                            "Axum HTTP zerbitzaria martxan http://{bind_ip}:{port}/ (wwwroot={})",
                             if has_wwwroot { "bai" } else { "fallback" }
                         ),
                     );

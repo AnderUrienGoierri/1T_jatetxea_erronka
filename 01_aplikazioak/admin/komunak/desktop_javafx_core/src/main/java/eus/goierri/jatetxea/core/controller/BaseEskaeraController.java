@@ -52,9 +52,15 @@ public abstract class BaseEskaeraController extends BaseController {
     protected final ApiZerbitzua api = new ApiZerbitzua();
     protected Timeline tenporizadorea;
     private final AtomicBoolean sseMartxan = new AtomicBoolean(false);
+    private volatile boolean autoRefreshEnabled = true;
     private Thread sseThread;
 
     protected void hasieratuBaseEskaera() {
+        if (chkAutoRefresh != null) {
+            autoRefreshEnabled = chkAutoRefresh.isSelected();
+            chkAutoRefresh.selectedProperty().addListener((obs, oldV, newV) ->
+                    autoRefreshEnabled = Boolean.TRUE.equals(newV));
+        }
         if (colEskaeraId != null) colEskaeraId.setCellValueFactory(new PropertyValueFactory<>("id"));
         if (colMahaia != null) colMahaia.setCellValueFactory(new PropertyValueFactory<>("mahaiaTestua"));
         if (colLangilea != null) colLangilea.setCellValueFactory(new PropertyValueFactory<>("langileIzena"));
@@ -99,8 +105,7 @@ public abstract class BaseEskaeraController extends BaseController {
                             String line;
                             while (sseMartxan.get() && (line = reader.readLine()) != null) {
                                 if (line.startsWith("event:")) {
-                                    boolean autoOn = chkAutoRefresh == null || chkAutoRefresh.isSelected();
-                                    if (autoOn) {
+                                    if (autoRefreshEnabled) {
                                         kargatuDatuak();
                                     }
                                 }

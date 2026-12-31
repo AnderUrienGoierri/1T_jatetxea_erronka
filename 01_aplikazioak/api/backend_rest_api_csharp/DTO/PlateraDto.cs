@@ -40,7 +40,7 @@ public class PlateraSortuDto
     public string Kategoria { get; set; } = "Bigarrena"; // Sarrerakoa, Lehena, Bigarrena, Postrea, Edaria
 
     [Required]
-    [Range(0, 999999)]
+    [Range(0, 9999.99)]
     public decimal Prezioa { get; set; }
 
     public string? Alergenoak { get; set; }

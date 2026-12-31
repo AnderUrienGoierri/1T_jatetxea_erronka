@@ -1,11 +1,9 @@
-# Dockerfile for Apache + PHP 8.4 Web Frontend
+# Dockerfile for Apache + PHP 8.4 Web Frontend (Zero Direct DB Access)
 FROM php:8.4-apache
 
-# Install PDO MySQL and MySQLi extensions
-RUN docker-php-ext-install mysqli pdo pdo_mysql && docker-php-ext-enable mysqli pdo_mysql
-
-# Enable Apache rewrite module
-RUN a2enmod rewrite
+# Enable Apache rewrite module and AllowOverride All so .htaccess blocks .env and internal PHP partials
+RUN a2enmod rewrite headers \
+    && sed -i 's/AllowOverride None/AllowOverride All/g' /etc/apache2/apache2.conf
 
 # Copy web files
 COPY . /var/www/html/

@@ -6,6 +6,12 @@
  * @var bool $api_online
  */
 
+if (!headers_sent()) {
+    header('X-Content-Type-Options: nosniff');
+    header('X-Frame-Options: SAMEORIGIN');
+    header('Referrer-Policy: strict-origin-when-cross-origin');
+}
+
 // Nabigatzailearentzako (bezeroaren JavaScript-a) REST API helbidea kalkulatu:
 // REST APIaren ostalari-ataka 5050 da (5000 ataka IT Zentralarentzat da).
 // Horrez gain, bezeroak webgunera sartzeko erabilitako ostalari bera (localhost edo tokiko IP) ezartzen dugu.
@@ -13,11 +19,22 @@ $client_api_env = getenv('CLIENT_API_BASE_URL');
 if (!empty($client_api_env)) {
     $client_api_url = $client_api_env;
 } else {
-    $host_parts = explode(':', $_SERVER['HTTP_HOST'] ?? 'localhost');
-    $client_host = $host_parts[0];
-    $client_port = $host_parts[1] ?? '';
-    if (empty($client_host) || $client_host === '_' || $client_host === '0.0.0.0') {
-        $client_host = 'localhost';
+    $raw_host = trim((string)($_SERVER['HTTP_HOST'] ?? 'localhost'));
+    $client_host = 'localhost';
+    $client_port = '';
+    if (preg_match('/\A(\[[0-9a-fA-F:]+\])(?::(\d{1,5}))?\z/', $raw_host, $m)) {
+        $client_host = $m[1];
+        $client_port = $m[2] ?? '';
+    } elseif (preg_match('/\A((?:\d{1,3}\.){3}\d{1,3}|[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)*)(?::(\d{1,5}))?\z/', $raw_host, $m)) {
+        $candidate = $m[1];
+        if (filter_var($candidate, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4)) {
+            $client_host = ($candidate === '0.0.0.0') ? 'localhost' : $candidate;
+        } else {
+            $client_host = ($candidate === '_') ? 'localhost' : $candidate;
+        }
+        $client_port = $m[2] ?? '';
+    } elseif (filter_var($raw_host, FILTER_VALIDATE_IP, FILTER_FLAG_IPV6)) {
+        $client_host = '[' . $raw_host . ']';
     }
     // VirtualBox NAT bidez 8088 portutik sartzen bada, APIa 5051 portuan dago; bestela 5050.
     $api_port = ($client_port === '8088') ? '5051' : '5050';
@@ -41,7 +58,7 @@ if (!empty($client_api_env)) {
     <link rel="stylesheet" href="assets/css/nav.css?v=<?php echo filemtime(__DIR__ . '/../css/nav.css'); ?>">
     <script>
         // Bezeroaren JavaScript logikari API helbidea pasa (nabigatzailetik erabilgarria)
-        window.API_BASE_URL = "<?php echo htmlspecialchars($client_api_url, ENT_QUOTES, 'UTF-8'); ?>";
+        window.API_BASE_URL = <?php echo json_encode($client_api_url, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_SLASHES); ?>;
         (function() {
             var savedTheme = localStorage.getItem('t1_web_theme') || 'light';
             document.documentElement.setAttribute('data-theme', savedTheme);

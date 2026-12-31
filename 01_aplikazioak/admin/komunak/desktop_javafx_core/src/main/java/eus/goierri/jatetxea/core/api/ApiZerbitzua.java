@@ -94,6 +94,10 @@ public class ApiZerbitzua {
                 .header("X-App-Id", getAppId())
                 .timeout(Duration.ofSeconds(5));
 
+        String token = Sesioa.getJwtToken();
+        if (token != null && !token.isBlank()) {
+            builder.header("Authorization", "Bearer " + token);
+        }
         if (Sesioa.getUnekoLangilea() != null) {
             builder.header("X-Langilea", Sesioa.getUnekoLangilea().getIzena());
             builder.header("X-Erabiltzailea", Sesioa.getUnekoLangilea().getErabiltzailea());
@@ -191,7 +195,10 @@ public class ApiZerbitzua {
             if (res.has("langilea") && !res.get("langilea").isJsonNull()) {
                 l = gson.fromJson(res.get("langilea"), Langilea.class);
             }
-            return new LoginErantzuna(arrakasta, mezua, l);
+            String token = res.has("token") && !res.get("token").isJsonNull()
+                    ? res.get("token").getAsString() : null;
+            Sesioa.setJwtToken(arrakasta ? token : null);
+            return new LoginErantzuna(arrakasta, mezua, l, token);
         } else if (response.statusCode() == 401) {
             return new LoginErantzuna(false, "PIN edo erabiltzaile okerra.", null);
         } else {

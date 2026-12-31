@@ -1,6 +1,7 @@
 using System.Data;
 using Jatetxea.Api.DTO;
 using Jatetxea.Api.Models;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using NHibernate;
 using NHibernate.Linq;
@@ -138,6 +139,7 @@ public class EskaerakController : BaseApiKontroladorea
     /// <summary>
     /// Eskaera / Komanda berria sortzen du mahai batean transakzio pesimistan (LockMode.Upgrade).
     /// </summary>
+    [Authorize]
     [HttpPost]
     public async Task<IActionResult> Sortu([FromBody] EskaeraSortuDto dto)
     {
@@ -225,6 +227,7 @@ public class EskaerakController : BaseApiKontroladorea
     /// transakzio pesimista bakar batean. Osagai bakar bat falta bada, komanda osoa eta aurreko plater guztien
     /// stock-deskontua atzera botatzen dira (Rollback atomikoa — dena edo ezer ez).
     /// </summary>
+    [Authorize]
     [HttpPost("komanda-osoa")]
     public async Task<IActionResult> SortuKomandaOsoa([FromBody] KomandaOsoaSortuDto dto)
     {
@@ -427,6 +430,7 @@ public class EskaerakController : BaseApiKontroladorea
     /// (NHibernate IsolationLevel.ReadCommitted + LockMode.Upgrade ID gorakorrean deadlock-ak saihesteko).
     /// Prezioa backend-eko datu-basetik soilik irakurtzen da segurtasunagatik.
     /// </summary>
+    [Authorize]
     [HttpPost("{id:int}/lerroak")]
     public async Task<IActionResult> GehituPlateraEtaDeskontatuStock(int id, [FromBody] EskaeraLerroaGehituDto dto)
     {
@@ -438,6 +442,18 @@ public class EskaerakController : BaseApiKontroladorea
 
         try
         {
+            // 0. Blokeo ordena koherentea: mahaiak -> eskaerak -> eskaera_lerroak -> lehengaiak
+            int? mahaiaId = await session.Query<Eskaera>()
+                .Where(e => e.Id == id)
+                .Select(e => (int?)e.Mahaia.Id)
+                .FirstOrDefaultAsync();
+            if (!mahaiaId.HasValue)
+            {
+                await RollbackSeguruaAsync(tx);
+                return NotFoundError($"Ez da aurkitu {id} ID-a duen eskaerarik.");
+            }
+            await session.GetAsync<Mahaia>(mahaiaId.Value, LockMode.Upgrade);
+
             // 1. Blokeatu eskaera (SELECT ... FROM eskaerak WHERE id = ? FOR UPDATE)
             var eskaera = await session.GetAsync<Eskaera>(id, LockMode.Upgrade);
             if (eskaera == null)
@@ -527,8 +543,10 @@ public class EskaerakController : BaseApiKontroladorea
             };
             await session.SaveAsync(lerroa);
 
-            // 7. Eguneratu eskaeraren guztira zenbatekoa
+            // 7. Eguneratu eskaeraren guztira zenbatekoa (eta berritu egoera Prestatua/Zerbitzatua bazen)
             eskaera.Guztira += platera.Prezioa * dto.Kantitatea;
+            if (eskaera.Egoera is "Prestatua" or "Zerbitzatua")
+                eskaera.Egoera = "Irekia";
             await session.UpdateAsync(eskaera);
 
             await tx.CommitAsync();
@@ -574,76 +592,115 @@ public class EskaerakController : BaseApiKontroladorea
         if (!baliozkoak.Contains(egoera))
             return BadRequestError($"Egoera ez da baliozkoa. Balio onargarriak: {string.Join(", ", baliozkoak)}");
 
+        if (egoera is "Kobratua" or "Ezeztatua" && User.Identity?.IsAuthenticated != true)
+            return Unauthorized(new { status = "error", code = 401, message = "Egoera hau ezartzeko autentifikazioa beharrezkoa da." });
+
         using var session = IrekiSaioa();
         using var tx = session.BeginTransaction(IsolationLevel.ReadCommitted);
 
-        var eskaera = await session.GetAsync<Eskaera>(id, LockMode.Upgrade);
-        if (eskaera == null || eskaera.Ezabatua)
+        try
         {
-            await RollbackSeguruaAsync(tx);
-            return NotFoundError($"Ez da aurkitu {id} ID-a duen eskaera aktiborik.");
-        }
-
-        if (egoera is "Sukaldean" or "Prestatua")
-        {
-            long count = await session.Query<EskaeraLerroa>().LongCountAsync(el => el.Eskaera.Id == id);
-            if (count == 0)
+            int? mahaiaId = await session.Query<Eskaera>()
+                .Where(e => e.Id == id)
+                .Select(e => (int?)e.Mahaia.Id)
+                .FirstOrDefaultAsync();
+            if (!mahaiaId.HasValue)
             {
                 await RollbackSeguruaAsync(tx);
-                return BadRequestError("Ezin da egoera aldatu: eskaerak gutxienez plater bat izan behar du.");
+                return NotFoundError($"Ez da aurkitu {id} ID-a duen eskaera aktiborik.");
             }
-        }
 
-        eskaera.Egoera = egoera;
-        await session.UpdateAsync(eskaera);
-
-        if (egoera == "Prestatua")
-        {
-            var lerroak = await session.Query<EskaeraLerroa>()
-                .Fetch(el => el.Platera)
-                .Where(el => el.Eskaera.Id == id && (el.Egoera == "Eskatua" || el.Egoera == "Sukaldean"))
-                .ToListAsync();
-
-            foreach (var l in lerroak.Where(l => !DaEdaria(l.Platera.Kategoria)))
+            var mahaia = await session.GetAsync<Mahaia>(mahaiaId.Value, LockMode.Upgrade);
+            var eskaera = await session.GetAsync<Eskaera>(id, LockMode.Upgrade);
+            if (eskaera == null || eskaera.Ezabatua)
             {
-                l.Egoera = "Prestatua";
-                await session.UpdateAsync(l);
+                await RollbackSeguruaAsync(tx);
+                return NotFoundError($"Ez da aurkitu {id} ID-a duen eskaera aktiborik.");
             }
-        }
-        else if (egoera == "Zerbitzatua")
-        {
-            var lerroak = await session.Query<EskaeraLerroa>()
-                .Where(el => el.Eskaera.Id == id && (el.Egoera == "Sukaldean" || el.Egoera == "Prestatua"))
-                .ToListAsync();
 
-            foreach (var l in lerroak)
+            if (eskaera.Egoera == "Kobratua" && egoera != "Kobratua")
             {
-                l.Egoera = "Zerbitzatua";
-                await session.UpdateAsync(l);
+                await RollbackSeguruaAsync(tx);
+                return ConflictError("Kobratutako eskaera baten egoera ezin da atzera bota.");
             }
-        }
-        else if (egoera == "Kobratua")
-        {
-            var itxitakoak = new[] { "Kobratua", "Ezeztatua" };
-            bool badiraBesteak = await session.Query<Eskaera>()
-                .AnyAsync(e2 => e2.Mahaia.Id == eskaera.Mahaia.Id
-                             && e2.Id != id
-                             && !e2.Ezabatua
-                             && !itxitakoak.Contains(e2.Egoera));
 
-            if (!badiraBesteak)
+            if (egoera is "Sukaldean" or "Prestatua")
             {
-                var mahaia = await session.GetAsync<Mahaia>(eskaera.Mahaia.Id, LockMode.Upgrade);
-                if (mahaia != null)
+                long count = await session.Query<EskaeraLerroa>().LongCountAsync(el => el.Eskaera.Id == id);
+                if (count == 0)
+                {
+                    await RollbackSeguruaAsync(tx);
+                    return BadRequestError("Ezin da egoera aldatu: eskaerak gutxienez plater bat izan behar du.");
+                }
+            }
+
+            string aurrekoEgoera = eskaera.Egoera;
+            eskaera.Egoera = egoera;
+            await session.UpdateAsync(eskaera);
+
+            if (egoera == "Prestatua")
+            {
+                var lerroak = await session.Query<EskaeraLerroa>()
+                    .Fetch(el => el.Platera)
+                    .Where(el => el.Eskaera.Id == id && (el.Egoera == "Eskatua" || el.Egoera == "Sukaldean"))
+                    .WithLock(LockMode.Upgrade)
+                    .ToListAsync();
+
+                foreach (var l in lerroak.Where(l => !DaEdaria(l.Platera.Kategoria)))
+                {
+                    l.Egoera = "Prestatua";
+                    await session.UpdateAsync(l);
+                }
+            }
+            else if (egoera == "Zerbitzatua")
+            {
+                var lerroak = await session.Query<EskaeraLerroa>()
+                    .Where(el => el.Eskaera.Id == id && (el.Egoera == "Sukaldean" || el.Egoera == "Prestatua"))
+                    .WithLock(LockMode.Upgrade)
+                    .ToListAsync();
+
+                foreach (var l in lerroak)
+                {
+                    l.Egoera = "Zerbitzatua";
+                    await session.UpdateAsync(l);
+                }
+            }
+            else if (egoera == "Kobratua")
+            {
+                await session.FlushAsync();
+                var itxitakoak = new[] { "Kobratua", "Ezeztatua" };
+                bool badiraBesteak = await session.Query<Eskaera>()
+                    .AnyAsync(e2 => e2.Mahaia.Id == mahaiaId.Value
+                                 && e2.Id != id
+                                 && !e2.Ezabatua
+                                 && !itxitakoak.Contains(e2.Egoera));
+
+                if (!badiraBesteak && mahaia != null)
                 {
                     mahaia.Egoera = "Garbitzen";
                     await session.UpdateAsync(mahaia);
                 }
             }
-        }
+            else if (egoera == "Ezeztatua" && aurrekoEgoera != "Ezeztatua")
+            {
+                await LeheneratuEskaerarenStockaAsync(session, eskaera, $"Eskaera ezeztatzea #{eskaera.Id}");
+                await session.FlushAsync();
+                await AskatuMahaiaLibreBadagoAsync(session, mahaia, eskaera.Id);
+            }
 
-        await tx.CommitAsync();
-        return Success(new { id, egoera = dto.Egoera }, 200, "Eskaeraren egoera eguneratu da.");
+            await tx.CommitAsync();
+            return Success(new { id, egoera }, 200, "Eskaeraren egoera eguneratu da.");
+        }
+        catch (Exception ex) when (LortuMySqlSalbuespena(ex)?.Number == 1213)
+        {
+            await RollbackSeguruaAsync(tx);
+            return ConflictError("Deadlock gertatu da eskaeraren egoera eguneratzean. Mesedez, saiatu berriro.");
+        }
+        catch (Exception ex)
+        {
+            await RollbackSeguruaAsync(tx);
+            return ServerError("Errorea eskaeraren egoera eguneratzean: " + ex.Message);
+        }
     }
 
     /// <summary>
@@ -655,44 +712,68 @@ public class EskaerakController : BaseApiKontroladorea
         using var session = IrekiSaioa();
         using var tx = session.BeginTransaction(IsolationLevel.ReadCommitted);
 
-        var eskaera = await session.GetAsync<Eskaera>(id, LockMode.Upgrade);
-        if (eskaera == null || eskaera.Ezabatua)
+        try
+        {
+            int? mahaiaId = await session.Query<Eskaera>()
+                .Where(e => e.Id == id)
+                .Select(e => (int?)e.Mahaia.Id)
+                .FirstOrDefaultAsync();
+            if (!mahaiaId.HasValue)
+            {
+                await RollbackSeguruaAsync(tx);
+                return NotFoundError($"Ez da aurkitu {id} ID-a duen eskaera aktiborik.");
+            }
+
+            var mahaia = await session.GetAsync<Mahaia>(mahaiaId.Value, LockMode.Upgrade);
+            var eskaera = await session.GetAsync<Eskaera>(id, LockMode.Upgrade);
+            if (eskaera == null || eskaera.Ezabatua)
+            {
+                await RollbackSeguruaAsync(tx);
+                return NotFoundError($"Ez da aurkitu {id} ID-a duen eskaera aktiborik.");
+            }
+
+            var lerroak = await session.Query<EskaeraLerroa>()
+                .Fetch(el => el.Platera)
+                .Where(el => el.Eskaera.Id == id)
+                .WithLock(LockMode.Upgrade)
+                .ToListAsync();
+
+            if (lerroak.Count == 0)
+            {
+                await RollbackSeguruaAsync(tx);
+                return BadRequestError("Ezin da sukaldera bidali platerik ez duen eskaera huts bat.");
+            }
+
+            eskaera.Egoera = "Sukaldean";
+            await session.UpdateAsync(eskaera);
+
+            if (mahaia != null && mahaia.Egoera != "Garbitzen")
+            {
+                mahaia.Egoera = "Okupatuta";
+                await session.UpdateAsync(mahaia);
+            }
+
+            int aldatuak = 0;
+            foreach (var l in lerroak.Where(l => l.Egoera == "Eskatua" && !DaEdaria(l.Platera.Kategoria)))
+            {
+                l.Egoera = "Sukaldean";
+                await session.UpdateAsync(l);
+                aldatuak++;
+            }
+
+            await tx.CommitAsync();
+            return Success(new { eskaeraId = id, eguneratutakoPlaterak = aldatuak }, 200, $"{aldatuak} plater sukaldera bidali dira.");
+        }
+        catch (Exception ex) when (LortuMySqlSalbuespena(ex)?.Number == 1213)
         {
             await RollbackSeguruaAsync(tx);
-            return NotFoundError($"Ez da aurkitu {id} ID-a duen eskaera aktiborik.");
+            return ConflictError("Deadlock gertatu da komanda sukaldera bidaltzean. Mesedez, saiatu berriro.");
         }
-
-        var lerroak = await session.Query<EskaeraLerroa>()
-            .Fetch(el => el.Platera)
-            .Where(el => el.Eskaera.Id == id)
-            .ToListAsync();
-
-        if (lerroak.Count == 0)
+        catch (Exception ex)
         {
             await RollbackSeguruaAsync(tx);
-            return BadRequestError("Ezin da sukaldera bidali platerik ez duen eskaera huts bat.");
+            return ServerError("Errorea komanda sukaldera bidaltzean: " + ex.Message);
         }
-
-        eskaera.Egoera = "Sukaldean";
-        await session.UpdateAsync(eskaera);
-
-        var mahaia = await session.GetAsync<Mahaia>(eskaera.Mahaia.Id, LockMode.Upgrade);
-        if (mahaia != null && mahaia.Egoera != "Garbitzen")
-        {
-            mahaia.Egoera = "Okupatuta";
-            await session.UpdateAsync(mahaia);
-        }
-
-        int aldatuak = 0;
-        foreach (var l in lerroak.Where(l => l.Egoera == "Eskatua" && !DaEdaria(l.Platera.Kategoria)))
-        {
-            l.Egoera = "Sukaldean";
-            await session.UpdateAsync(l);
-            aldatuak++;
-        }
-
-        await tx.CommitAsync();
-        return Success(new { eskaeraId = id, eguneratutakoPlaterak = aldatuak }, 200, $"{aldatuak} plater sukaldera bidali dira.");
     }
 
     /// <summary>
@@ -705,8 +786,9 @@ public class EskaerakController : BaseApiKontroladorea
         if (egoera.Equals("Zain", StringComparison.OrdinalIgnoreCase) || egoera.Equals("Zai", StringComparison.OrdinalIgnoreCase))
             egoera = "Eskatua";
         else if (egoera.Equals("Prestatzen", StringComparison.OrdinalIgnoreCase)
-              || egoera.Equals("Martxan", StringComparison.OrdinalIgnoreCase)
-              || egoera.Equals("Prestatuta", StringComparison.OrdinalIgnoreCase)
+              || egoera.Equals("Martxan", StringComparison.OrdinalIgnoreCase))
+            egoera = "Sukaldean";
+        else if (egoera.Equals("Prestatuta", StringComparison.OrdinalIgnoreCase)
               || egoera.Equals("Eginda", StringComparison.OrdinalIgnoreCase))
             egoera = "Prestatua";
         else if (egoera.Equals("Zerbitzatuta", StringComparison.OrdinalIgnoreCase))
@@ -719,72 +801,96 @@ public class EskaerakController : BaseApiKontroladorea
         using var session = IrekiSaioa();
         using var tx = session.BeginTransaction(IsolationLevel.ReadCommitted);
 
-        var lerroa = await session.GetAsync<EskaeraLerroa>(lerroId, LockMode.Upgrade);
-        if (lerroa == null)
+        try
+        {
+            var meta = await session.Query<EskaeraLerroa>()
+                .Where(el => el.Id == lerroId)
+                .Select(el => new { EskaeraId = el.Eskaera.Id, MahaiaId = el.Eskaera.Mahaia.Id })
+                .FirstOrDefaultAsync();
+            if (meta == null)
+            {
+                await RollbackSeguruaAsync(tx);
+                return NotFoundError($"Ez da aurkitu {lerroId} ID-a duen eskaera lerrorik.");
+            }
+
+            var mahaia = await session.GetAsync<Mahaia>(meta.MahaiaId, LockMode.Upgrade);
+            var eskaera = await session.GetAsync<Eskaera>(meta.EskaeraId, LockMode.Upgrade);
+            var lerroa = await session.GetAsync<EskaeraLerroa>(lerroId, LockMode.Upgrade);
+            if (lerroa == null)
+            {
+                await RollbackSeguruaAsync(tx);
+                return NotFoundError($"Ez da aurkitu {lerroId} ID-a duen eskaera lerrorik.");
+            }
+
+            lerroa.Egoera = egoera;
+            await session.UpdateAsync(lerroa);
+            await session.FlushAsync();
+
+            if (eskaera != null)
+            {
+                if (egoera == "Sukaldean")
+                {
+                    if (eskaera.Egoera == "Irekia")
+                    {
+                        eskaera.Egoera = "Sukaldean";
+                        await session.UpdateAsync(eskaera);
+                    }
+
+                    if (mahaia != null && mahaia.Egoera != "Garbitzen")
+                    {
+                        mahaia.Egoera = "Okupatuta";
+                        await session.UpdateAsync(mahaia);
+                    }
+                }
+                else if (egoera == "Prestatua" && eskaera.Egoera is "Irekia" or "Sukaldean")
+                {
+                    var lerroGuztiak = await session.Query<EskaeraLerroa>()
+                        .Fetch(el => el.Platera)
+                        .Where(el => el.Eskaera.Id == eskaera.Id)
+                        .ToListAsync();
+
+                    bool faltaDaSukaldean = lerroGuztiak.Any(el =>
+                        !DaEdaria(el.Platera.Kategoria) &&
+                        el.Egoera is not ("Prestatua" or "Zerbitzatua"));
+
+                    if (!faltaDaSukaldean)
+                    {
+                        eskaera.Egoera = "Prestatua";
+                        await session.UpdateAsync(eskaera);
+                    }
+                }
+                else if (egoera == "Zerbitzatua" && eskaera.Egoera is "Irekia" or "Sukaldean" or "Prestatua")
+                {
+                    bool badagoZerbitzatuGabea = await session.Query<EskaeraLerroa>()
+                        .AnyAsync(el => el.Eskaera.Id == eskaera.Id && el.Egoera != "Zerbitzatua");
+
+                    if (!badagoZerbitzatuGabea)
+                    {
+                        eskaera.Egoera = "Zerbitzatua";
+                        await session.UpdateAsync(eskaera);
+                    }
+                }
+            }
+
+            await tx.CommitAsync();
+            return Success(new { lerroId, egoera }, 200, "Eskaera lerroaren egoera eguneratu da.");
+        }
+        catch (Exception ex) when (LortuMySqlSalbuespena(ex)?.Number == 1213)
         {
             await RollbackSeguruaAsync(tx);
-            return NotFoundError($"Ez da aurkitu {lerroId} ID-a duen eskaera lerrorik.");
+            return ConflictError("Deadlock gertatu da lerroaren egoera eguneratzean. Mesedez, saiatu berriro.");
         }
-
-        lerroa.Egoera = egoera;
-        await session.UpdateAsync(lerroa);
-        await session.FlushAsync();
-
-        var eskaera = await session.GetAsync<Eskaera>(lerroa.Eskaera.Id, LockMode.Upgrade);
-        if (eskaera != null)
+        catch (Exception ex)
         {
-            if (egoera == "Sukaldean")
-            {
-                if (eskaera.Egoera == "Irekia")
-                {
-                    eskaera.Egoera = "Sukaldean";
-                    await session.UpdateAsync(eskaera);
-                }
-
-                var mahaia = await session.GetAsync<Mahaia>(eskaera.Mahaia.Id, LockMode.Upgrade);
-                if (mahaia != null && mahaia.Egoera != "Garbitzen")
-                {
-                    mahaia.Egoera = "Okupatuta";
-                    await session.UpdateAsync(mahaia);
-                }
-            }
-            else if (egoera == "Prestatua" && eskaera.Egoera is "Irekia" or "Sukaldean")
-            {
-                var lerroGuztiak = await session.Query<EskaeraLerroa>()
-                    .Fetch(el => el.Platera)
-                    .Where(el => el.Eskaera.Id == eskaera.Id)
-                    .ToListAsync();
-
-                bool faltaDaSukaldean = lerroGuztiak.Any(el =>
-                    !DaEdaria(el.Platera.Kategoria) &&
-                    el.Egoera is not ("Prestatua" or "Zerbitzatua"));
-
-                if (!faltaDaSukaldean)
-                {
-                    eskaera.Egoera = "Prestatua";
-                    await session.UpdateAsync(eskaera);
-                }
-            }
-            else if (egoera == "Zerbitzatua" && eskaera.Egoera is "Irekia" or "Sukaldean" or "Prestatua")
-            {
-                bool badagoZerbitzatuGabea = await session.Query<EskaeraLerroa>()
-                    .AnyAsync(el => el.Eskaera.Id == eskaera.Id && el.Egoera != "Zerbitzatua");
-
-                if (!badagoZerbitzatuGabea)
-                {
-                    eskaera.Egoera = "Zerbitzatua";
-                    await session.UpdateAsync(eskaera);
-                }
-            }
+            await RollbackSeguruaAsync(tx);
+            return ServerError("Errorea eskaera lerroaren egoera eguneratzean: " + ex.Message);
         }
-
-        await tx.CommitAsync();
-        return Success(new { lerroId, egoera = dto.Egoera }, 200, "Eskaera lerroaren egoera eguneratu da.");
     }
 
     /// <summary>
     /// Sukaldera bidali gabeko eskaera-lerroa ezabatzen du eta deskontatutako stocka lehengaietara leheneratzen du.
     /// </summary>
+    [Authorize]
     [HttpDelete("lerroak/{lerroId:int}")]
     public async Task<IActionResult> EzabatuLerroa(int lerroId)
     {
@@ -793,6 +899,20 @@ public class EskaerakController : BaseApiKontroladorea
 
         try
         {
+            // 0. Blokeo ordena koherentea: mahaiak -> eskaerak -> eskaera_lerroak -> lehengaiak
+            var meta = await session.Query<EskaeraLerroa>()
+                .Where(el => el.Id == lerroId)
+                .Select(el => new { EskaeraId = el.Eskaera.Id, MahaiaId = el.Eskaera.Mahaia.Id })
+                .FirstOrDefaultAsync();
+            if (meta == null)
+            {
+                await RollbackSeguruaAsync(tx);
+                return NotFoundError($"Ez da aurkitu {lerroId} ID-a duen eskaera lerrorik.");
+            }
+
+            await session.GetAsync<Mahaia>(meta.MahaiaId, LockMode.Upgrade);
+            var eskaera = await session.GetAsync<Eskaera>(meta.EskaeraId, LockMode.Upgrade);
+
             // 1. Blokeatu eskaera-lerroa
             var lerroa = await session.GetAsync<EskaeraLerroa>(lerroId, LockMode.Upgrade);
             if (lerroa == null)
@@ -812,9 +932,6 @@ public class EskaerakController : BaseApiKontroladorea
                 await RollbackSeguruaAsync(tx);
                 return ConflictError($"'{platerIzena}' platera dagoeneko sukaldera bidalita edo prestatuta dago ({lerroa.Egoera}). Sukaldera bidali gabekoak soilik ezabatu daitezke.");
             }
-
-            // Blokeatu eskaera gurasoa
-            var eskaera = await session.GetAsync<Eskaera>(lerroa.Eskaera.Id, LockMode.Upgrade);
 
             // 3. Errezetako lehengaien stocka berreskuratu ID gorakorrean (deadlock prebentzioa)
             var errezetaOsagaiak = await session.Query<PlaterOsagaia>()
@@ -844,7 +961,7 @@ public class EskaerakController : BaseApiKontroladorea
             }
 
             // 4. Kendu zenbatekoa eskaeraren guztirakotik
-            int eskaeraId = lerroa.Eskaera.Id;
+            int eskaeraId = meta.EskaeraId;
             if (eskaera != null)
             {
                 decimal kenduGuztira = lerroa.UnitatePrezioa * lerroa.Kantitatea;
@@ -871,27 +988,128 @@ public class EskaerakController : BaseApiKontroladorea
     }
 
     /// <summary>
-    /// Eskaera ezabatzen du (Soft Delete).
+    /// Eskaera ezabatzen du (Soft Delete), stocka leheneratu eta mahaia libre utziz.
     /// </summary>
+    [Authorize]
     [HttpDelete("{id:int}")]
     public async Task<IActionResult> Ezabatu(int id)
     {
         using var session = IrekiSaioa();
         using var tx = session.BeginTransaction(IsolationLevel.ReadCommitted);
 
-        var eskaera = await session.GetAsync<Eskaera>(id, LockMode.Upgrade);
-        if (eskaera == null || eskaera.Ezabatua)
+        try
+        {
+            int? mahaiaId = await session.Query<Eskaera>()
+                .Where(e => e.Id == id)
+                .Select(e => (int?)e.Mahaia.Id)
+                .FirstOrDefaultAsync();
+            if (!mahaiaId.HasValue)
+            {
+                await RollbackSeguruaAsync(tx);
+                return NotFoundError($"Ez da aurkitu {id} ID-a duen eskaera aktiborik.");
+            }
+
+            var mahaia = await session.GetAsync<Mahaia>(mahaiaId.Value, LockMode.Upgrade);
+            var eskaera = await session.GetAsync<Eskaera>(id, LockMode.Upgrade);
+            if (eskaera == null || eskaera.Ezabatua)
+            {
+                await RollbackSeguruaAsync(tx);
+                return NotFoundError($"Ez da aurkitu {id} ID-a duen eskaera aktiborik.");
+            }
+
+            if (eskaera.Egoera == "Kobratua")
+            {
+                await RollbackSeguruaAsync(tx);
+                return ConflictError("Kobratutako eskaera ezin da ezabatu.");
+            }
+
+            if (eskaera.Egoera != "Ezeztatua")
+                await LeheneratuEskaerarenStockaAsync(session, eskaera, $"Eskaera ezabatzea #{eskaera.Id}");
+
+            eskaera.Ezabatua = true;
+            eskaera.Egoera = "Ezeztatua";
+            eskaera.EzabatzeData = DateTime.Now;
+            await session.UpdateAsync(eskaera);
+            await session.FlushAsync();
+
+            await AskatuMahaiaLibreBadagoAsync(session, mahaia, eskaera.Id);
+
+            await tx.CommitAsync();
+            return Success(new { id, ezabatua = true }, 200, "Eskaera ezabatu da (soft delete) eta stocka leheneratu da.");
+        }
+        catch (Exception ex) when (LortuMySqlSalbuespena(ex)?.Number == 1213)
         {
             await RollbackSeguruaAsync(tx);
-            return NotFoundError($"Ez da aurkitu {id} ID-a duen eskaera aktiborik.");
+            return ConflictError("Deadlock gertatu da eskaera ezabatzean. Mesedez, saiatu berriro.");
+        }
+        catch (Exception ex)
+        {
+            await RollbackSeguruaAsync(tx);
+            return ServerError("Errorea eskaera ezabatzean: " + ex.Message);
+        }
+    }
+
+    private static async Task LeheneratuEskaerarenStockaAsync(NHibernate.ISession session, Eskaera eskaera, string arrazoiAurrizkia)
+    {
+        var lerroak = await session.Query<EskaeraLerroa>()
+            .Where(el => el.Eskaera.Id == eskaera.Id)
+            .WithLock(LockMode.Upgrade)
+            .ToListAsync();
+
+        if (lerroak.Count == 0) return;
+
+        var platerIds = lerroak.Select(l => l.Platera.Id).Distinct().ToList();
+        var osagaiak = await session.Query<PlaterOsagaia>()
+            .Where(po => platerIds.Contains(po.PlateraId))
+            .ToListAsync();
+
+        var bueltatuBehar = new Dictionary<int, decimal>();
+        foreach (var l in lerroak)
+        {
+            foreach (var po in osagaiak.Where(o => o.PlateraId == l.Platera.Id))
+            {
+                decimal kop = po.Kantitatea * l.Kantitatea;
+                bueltatuBehar[po.LehengaiaId] = bueltatuBehar.GetValueOrDefault(po.LehengaiaId) + kop;
+            }
         }
 
-        eskaera.Ezabatua = true;
-        eskaera.Egoera = "Ezeztatua";
-        eskaera.EzabatzeData = DateTime.Now;
-        await session.UpdateAsync(eskaera);
-        await tx.CommitAsync();
+        foreach (var lehengaiaId in bueltatuBehar.Keys.OrderBy(k => k))
+        {
+            var lehengaia = await session.GetAsync<Lehengaia>(lehengaiaId, LockMode.Upgrade);
+            if (lehengaia == null || lehengaia.Ezabatua)
+                continue;
 
-        return Success(new { id, ezabatua = true }, 200, "Eskaera ezabatu da (soft delete).");
+            decimal bueltatu = bueltatuBehar[lehengaiaId];
+            lehengaia.UnekoStocka += bueltatu;
+            await session.UpdateAsync(lehengaia);
+
+            await session.SaveAsync(new StockMugimendua
+            {
+                Lehengaia = lehengaia,
+                Mota = "Egokitzapena_Inbentarioa",
+                Kantitatea = bueltatu,
+                Eskaera = eskaera,
+                Oharrak = arrazoiAurrizkia,
+                Data = DateTime.Now
+            });
+        }
+    }
+
+    private static async Task AskatuMahaiaLibreBadagoAsync(NHibernate.ISession session, Mahaia? mahaia, int eskaeraId)
+    {
+        if (mahaia == null) return;
+
+        var itxitakoak = new[] { "Kobratua", "Ezeztatua" };
+        bool badiraBesteak = await session.Query<Eskaera>()
+            .AnyAsync(e2 => e2.Mahaia.Id == mahaia.Id
+                         && e2.Id != eskaeraId
+                         && !e2.Ezabatua
+                         && !itxitakoak.Contains(e2.Egoera));
+
+        if (!badiraBesteak)
+        {
+            mahaia.Egoera = "Libre";
+            await session.UpdateAsync(mahaia);
+        }
     }
 }

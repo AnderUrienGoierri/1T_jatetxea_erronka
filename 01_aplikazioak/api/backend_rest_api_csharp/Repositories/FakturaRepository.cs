@@ -39,7 +39,7 @@ public class FakturaRepository : OinarrizkoRepository<Faktura>
     {
         using var session = IrekiSaioa();
         return await session.Query<Faktura>()
-            .Where(f => !f.Ezabatua && f.Egoera != "Ezeztatua")
+            .Where(f => !f.Ezabatua && f.Egoera == "Ordaindua")
             .ToListAsync();
     }
 

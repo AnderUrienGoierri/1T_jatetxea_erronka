@@ -12,7 +12,7 @@ public partial class EskaeraForm : BaseTpvForm
     private readonly ApiService _api;
     private readonly int _pertsonaKopurua;
     public bool EskaeraSortuta { get; private set; }
-    private readonly int? _dagoenekoEskaeraId;
+    private int? _dagoenekoEskaeraId;
 
     private List<PlateraDto> _platerak = new();
     private Dictionary<int, int> _stockMap = new();
@@ -906,7 +906,7 @@ public partial class EskaeraForm : BaseTpvForm
         // Barrako langileen segurtasun egiaztapena
         bool isBarrakoa = _langilea.Rola.Contains("Barra", StringComparison.OrdinalIgnoreCase);
         if (isBarrakoa &&
-            !platera.Kategoria.Contains("Edari", StringComparison.OrdinalIgnoreCase) &&
+            !DaEdariKategoria(platera.Kategoria) &&
             !platera.Kategoria.Contains("Postre", StringComparison.OrdinalIgnoreCase) &&
             !platera.Izena.Contains("Kafe", StringComparison.OrdinalIgnoreCase) &&
             !platera.Izena.Contains("Ura", StringComparison.OrdinalIgnoreCase) &&
@@ -937,7 +937,7 @@ public partial class EskaeraForm : BaseTpvForm
 
     private void EguneratuKarritoBistaratzea()
     {
-        decimal azpitotala = 0;
+        decimal guztira = 0;
 
         UiPerf.RunFlickerFree(pnlKarritoa, () =>
         {
@@ -945,7 +945,7 @@ public partial class EskaeraForm : BaseTpvForm
 
             foreach (var item in _karritoa)
             {
-                azpitotala += item.Azpitotala;
+                guztira += item.Azpitotala;
                 var row = SortuKarritoLerroa(item);
                 pnlKarritoa.Controls.Add(row);
             }
@@ -954,8 +954,8 @@ public partial class EskaeraForm : BaseTpvForm
         EgokituKarritoLerroenZabalera();
 
         // Laburpena kalkulatu (%10 BEZ barne)
-        decimal bez = Math.Round(azpitotala * 0.10m, 2);
-        decimal guztira = azpitotala + bez;
+        decimal azpitotala = Math.Round(guztira / 1.10m, 2);
+        decimal bez = guztira - azpitotala;
 
         lblAzpitotala.Text = $"Azpitotala:  {azpitotala:F2} €";
         lblBez.Text = $"BEZ (%10):  {bez:F2} €";
@@ -1219,6 +1219,7 @@ public partial class EskaeraForm : BaseTpvForm
                 return;
             }
             eskaeraId = eskaeraSortua.Id;
+            _dagoenekoEskaeraId = eskaeraId;
         }
         else
         {
@@ -1246,21 +1247,5 @@ public partial class EskaeraForm : BaseTpvForm
             DialogResult = DialogResult.OK;
             Close();
         }
-    }
-}
-
-public class CartItem
-{
-    public PlateraDto Platera { get; set; }
-    public int Kopurua { get; set; }
-    public string? Oharrak { get; set; }
-
-    public decimal Azpitotala => Platera.Prezioa * Kopurua;
-
-    public CartItem(PlateraDto platera, int kopurua = 1, string? oharrak = null)
-    {
-        Platera = platera;
-        Kopurua = kopurua;
-        Oharrak = oharrak;
     }
 }

@@ -8,7 +8,6 @@
 <?import javafx.scene.layout.VBox?>
 
 <HBox fx:id="itemRoot" alignment="CENTER_LEFT" spacing="10.0" styleClass="chat-list-item"
-      stylesheets="@../../css/base.css, @../../css/theme-light.css, @../../css/chat-components.css"
       xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
       fx:controller="java_fx.txataplikazioa.controller.ChatListItemController">
 

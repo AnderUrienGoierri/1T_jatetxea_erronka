@@ -34,7 +34,7 @@ public final class AvatarUtil {
         if (key == null || key.isBlank()) {
             return PALETTE[0];
         }
-        int idx = Math.abs(key.hashCode()) % PALETTE.length;
+        int idx = Math.floorMod(key.hashCode(), PALETTE.length);
         return PALETTE[idx];
     }
 }

@@ -14,5 +14,4 @@ docker compose ps
 
 Write-Host ""
 Write-Host "Odoo 17 ERP eskuragarri hemen: http://localhost:8070" -ForegroundColor Green
-Write-Host "Datu-basearen kudeatzailea:     http://localhost:8070/web/database/manager" -ForegroundColor Green
-Write-Host "Admin Pasahitza Nagusia:        Errotagain169232$$" -ForegroundColor Yellow
+Write-Host "Datu-basearen kudeatzailea desgaituta dago (list_db = False)." -ForegroundColor Yellow

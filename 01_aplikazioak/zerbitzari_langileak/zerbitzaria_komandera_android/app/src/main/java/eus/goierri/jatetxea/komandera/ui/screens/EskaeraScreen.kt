@@ -45,6 +45,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import eus.goierri.jatetxea.komandera.data.api.ApiClient
+import eus.goierri.jatetxea.komandera.data.api.parseApiError
 import eus.goierri.jatetxea.komandera.data.model.GehituPlateraRequest
 import eus.goierri.jatetxea.komandera.data.model.KategoriaLaguntzailea
 import eus.goierri.jatetxea.komandera.data.model.PlateraDto
@@ -222,11 +223,12 @@ fun EskaeraScreen(
                     if (sortuRes.isSuccessful && sortuRes.body()?.data != null) {
                         sortuRes.body()!!.data!!.id
                     } else {
-                        val msg = sortuRes.body()?.message ?: AppPreferences.tr(
+                        val fallback = AppPreferences.tr(
                             "Ezin izan da eskaera sortu (egiaztatu mahaiaren aforoa).",
                             "No se pudo crear el pedido (comprueba el aforo de la mesa).",
                             "Could not create order (check table capacity)."
                         )
+                        val msg = parseApiError(sortuRes.errorBody()?.string(), fallback)
                         Toast.makeText(context, msg, Toast.LENGTH_LONG).show()
                         return@launch
                     }
@@ -234,15 +236,33 @@ fun EskaeraScreen(
                     eskaeraId
                 }
 
+                val geratzenDira = mutableListOf<SaskikoElementua>()
+                var lehenErrorea: String? = null
                 for (item in saskia) {
                     val req = GehituPlateraRequest(
                         plateraId = item.platera.id,
                         kantitatea = item.kopurua,
                         oharrak = item.oharrak.ifBlank { null }
                     )
-                    ApiClient.service.gehituPlatera(helburuEskaeraId, req)
+                    val addRes = ApiClient.service.gehituPlatera(helburuEskaeraId, req)
+                    if (!addRes.isSuccessful) {
+                        geratzenDira.add(item)
+                        if (lehenErrorea == null) {
+                            val fallback = AppPreferences.tr(
+                                "Ezin izan da '${item.platera.izena}' gehitu (HTTP ${addRes.code()}).",
+                                "No se pudo añadir '${item.platera.izena}' (HTTP ${addRes.code()}).",
+                                "Could not add '${item.platera.izena}' (HTTP ${addRes.code()})."
+                            )
+                            lehenErrorea = parseApiError(addRes.errorBody()?.string(), fallback)
+                        }
+                    }
                 }
-                onAtzera()
+                if (geratzenDira.isNotEmpty()) {
+                    saskia = geratzenDira
+                    Toast.makeText(context, lehenErrorea ?: "Errorea platerak gehitzean.", Toast.LENGTH_LONG).show()
+                } else {
+                    onAtzera()
+                }
             } catch (e: Exception) {
                 Toast.makeText(
                     context,

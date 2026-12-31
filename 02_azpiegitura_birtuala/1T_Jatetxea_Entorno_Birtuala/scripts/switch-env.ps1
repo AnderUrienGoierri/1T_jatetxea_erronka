@@ -83,31 +83,7 @@ Write-Host "Aplikazio guztiak helbide honetara sinkronizatzen: $ApiBaseUrl ..." 
 $Config.active_profile = $TargetProfile
 $Config | ConvertTo-Json -Depth 5 | Set-Content $ConfigFile -Encoding utf8
 
-# 2. Flutter: mobile_zerbitzaria_flutter eguneratu
-$FlutterZerbFile = Join-Path $AppsDir "zerbitzari_langileak\mobile_zerbitzaria_flutter\lib\services\api_service.dart"
-if (-not (Test-Path $FlutterZerbFile)) {
-    $FlutterZerbFile = Join-Path $AppsDir "mobile_zerbitzaria_flutter\lib\services\api_service.dart"
-}
-if ($TargetProfile -ne "vbox_erronka" -and (Test-Path $FlutterZerbFile)) {
-    $content = Get-Content $FlutterZerbFile -Raw -Encoding utf8
-    $content = $content -replace "static const String _defaultUrl = '.*?';", "static const String _defaultUrl = '$ApiBaseUrl';"
-    $content | Set-Content $FlutterZerbFile -Encoding utf8
-    Write-Host "  [OK] Flutter Zerbitzaria eguneratua: $FlutterZerbFile" -ForegroundColor Green
-}
-
-# 3. Flutter: mobile_bezeroa_flutter eguneratu
-$FlutterBezeroFile = Join-Path $AppsDir "bezeroak\mobile_bezeroa_flutter\lib\services\api_service.dart"
-if (-not (Test-Path $FlutterBezeroFile)) {
-    $FlutterBezeroFile = Join-Path $AppsDir "mobile_bezeroa_flutter\lib\services\api_service.dart"
-}
-if ($TargetProfile -ne "vbox_erronka" -and (Test-Path $FlutterBezeroFile)) {
-    $content = Get-Content $FlutterBezeroFile -Raw -Encoding utf8
-    $content = $content -replace "static const String _defaultUrl = '.*?';", "static const String _defaultUrl = '$ApiBaseUrl';"
-    $content | Set-Content $FlutterBezeroFile -Encoding utf8
-    Write-Host "  [OK] Flutter Bezeroa eguneratua: $FlutterBezeroFile" -ForegroundColor Green
-}
-
-# 4. JavaFX Desktop moduluak (Sukaldea, Barra, Biltegia eta Core)
+# 2. JavaFX Desktop moduluak (Sukaldea, Barra, Biltegia eta Core)
 $JavaFxDirs = @(
     (Join-Path $AppsDir "admin\komunak\desktop_javafx_core\src\main\resources"),
     (Join-Path $AppsDir "sukalde_langileak\desktop_sukaldea_kds\src\main\resources"),
@@ -162,7 +138,7 @@ if ($TargetProfile -eq "vbox_erronka") {
 } else {
     Write-Host "Web PHP Helbidea:     http://${SelectedIp}:8085" -ForegroundColor White
 }
-Write-Host "Chat Server Helbidea: http://${SelectedIp}:3001" -ForegroundColor White
+Write-Host "Chat Server Helbidea: ${SelectedIp}:5555 (Java NDJSON)" -ForegroundColor White
 Write-Host "Odoo ERP Helbidea:    http://${SelectedIp}:8070" -ForegroundColor White
 Write-Host "KDS Android TV:       http://${SelectedIp}:8086" -ForegroundColor White
 Write-Host "==========================================================" -ForegroundColor Cyan

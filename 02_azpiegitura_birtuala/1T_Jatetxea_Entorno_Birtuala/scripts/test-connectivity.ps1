@@ -11,16 +11,15 @@ Write-Host "==========================================================" -Foregro
 Write-Host "Helburu IP: $HostTarget" -ForegroundColor Gray
 Write-Host ""
 
-$tests = @(
+$httpTests = @(
     @{ Name = "ASP.NET Core API Health"; Url = "http://${HostTarget}:5050/health"; ExpectedCode = 200 },
     @{ Name = "REST API Platerak Endpoint"; Url = "http://${HostTarget}:5050/api/v1/platerak"; ExpectedCode = 200 },
     @{ Name = "Web PHP Frontend"; Url = "http://${HostTarget}:8085/"; ExpectedCode = 200 },
-    @{ Name = "Barne Txat Zerbitzaria"; Url = "http://${HostTarget}:3001/health"; ExpectedCode = 200 },
-    @{ Name = "Sukaldea KDS Android TV"; Url = "http://${HostTarget}:8086/"; ExpectedCode = 200 },
-    @{ Name = "Odoo 17 ERP Hasiera"; Url = "http://${HostTarget}:8069/web/login"; ExpectedCode = 200 }
+    @{ Name = "Sukaldea KDS Web TV"; Url = "http://${HostTarget}:8086/"; ExpectedCode = 200 },
+    @{ Name = "Odoo 17 ERP Hasiera"; Url = "http://${HostTarget}:8070/web/login"; ExpectedCode = 200 }
 )
 
-foreach ($t in $tests) {
+foreach ($t in $httpTests) {
     try {
         $res = Invoke-WebRequest -Uri $t.Url -TimeoutSec 3 -UseBasicParsing -ErrorAction Stop
         if ($res.StatusCode -eq $t.ExpectedCode) {
@@ -31,6 +30,18 @@ foreach ($t in $tests) {
     } catch {
         Write-Host "  [FAIL] $($t.Name) -> Ezin izan da konektatu ($($_.Exception.Message))" -ForegroundColor Red
     }
+}
+
+# TCP ataka egiaztapena barneko Java NDJSON Txat zerbitzariarentzat (:5555)
+try {
+    $tcp = Test-NetConnection -ComputerName $HostTarget -Port 5555 -InformationLevel Quiet -WarningAction SilentlyContinue
+    if ($tcp) {
+        Write-Host "  [PASS] Barne Txat TCP (Java NDJSON :5555) -> Konektatuta" -ForegroundColor Green
+    } else {
+        Write-Host "  [FAIL] Barne Txat TCP (Java NDJSON :5555) -> Ezin izan da konektatu" -ForegroundColor Red
+    }
+} catch {
+    Write-Host "  [FAIL] Barne Txat TCP (Java NDJSON :5555) -> $($_.Exception.Message)" -ForegroundColor Red
 }
 
 Write-Host ""

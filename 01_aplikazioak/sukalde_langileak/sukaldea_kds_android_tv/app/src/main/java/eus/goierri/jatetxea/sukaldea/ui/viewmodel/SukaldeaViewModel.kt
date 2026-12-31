@@ -13,6 +13,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import retrofit2.HttpException
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -34,6 +36,7 @@ class SukaldeaViewModel : ViewModel() {
     val uiState: StateFlow<SukaldeaUiState> = _uiState.asStateFlow()
 
     private var pollingJob: Job? = null
+    private val fetchMutex = Mutex()
     private val timeFormatter = SimpleDateFormat("HH:mm:ss", Locale.getDefault())
 
     init {
@@ -49,7 +52,7 @@ class SukaldeaViewModel : ViewModel() {
         pollingJob?.cancel()
         pollingJob = viewModelScope.launch {
             while (isActive) {
-                kargatuEskaerak()
+                kargatuEskaerakSuspend()
                 delay(4000)
             }
         }
@@ -57,56 +60,75 @@ class SukaldeaViewModel : ViewModel() {
 
     fun kargatuEskaerak() {
         viewModelScope.launch {
-            try {
-                val erantzuna = RetrofitClient.apiService.lortuEskaerak()
-                val zerrenda = erantzuna.dataList ?: erantzuna.valueList ?: emptyList()
+            kargatuEskaerakSuspend()
+        }
+    }
 
-                val aktiboak = mutableListOf<Eskaera>()
-                val historialaList = mutableListOf<Eskaera>()
+    private suspend fun kargatuEskaerakSuspend() {
+        if (!fetchMutex.tryLock()) return
+        try {
+            val erantzuna = RetrofitClient.apiService.lortuEskaerak()
+            val zerrenda = erantzuna.dataList ?: erantzuna.valueList ?: emptyList()
 
-                for (e in zerrenda) {
-                    if (e.egoera.equals("Ezeztatua", ignoreCase = true)) continue
+            val aktiboak = mutableListOf<Eskaera>()
+            val historialaList = mutableListOf<Eskaera>()
 
-                    val osoa = try {
+            for (e in zerrenda) {
+                if (e.egoera.equals("Ezeztatua", ignoreCase = true)) continue
+
+                val osoa = if (e.lerroak.isNotEmpty()) {
+                    e
+                } else {
+                    try {
                         val xehe = RetrofitClient.apiService.lortuEskaeraXehetasunak(e.id)
                         xehe.data ?: e
                     } catch (_: Exception) {
                         e
                     }
-
-                    val sukaldekoLerroak = osoa.lerroak.filter { it.isSukaldekoa }
-                    if (sukaldekoLerroak.isEmpty()) continue
-
-                    val sukaldeEskaera = osoa.copy(lerroak = sukaldekoLerroak)
-                    if (e.egoera.equals("Zerbitzatua", ignoreCase = true) ||
-                        e.egoera.equals("Kobratua", ignoreCase = true)
-                    ) {
-                        historialaList.add(sukaldeEskaera)
-                    } else {
-                        aktiboak.add(sukaldeEskaera)
-                    }
                 }
 
-                val ordua = timeFormatter.format(Date())
-                _uiState.update {
-                    it.copy(
-                        isLoading = false,
-                        eskaerak = aktiboak,
-                        historiala = historialaList.sortedByDescending { h -> h.id },
-                        isOnline = true,
-                        errorea = null,
-                        azkenFreskatzea = ordua
-                    )
-                }
-            } catch (ex: Exception) {
-                _uiState.update {
-                    it.copy(
-                        isLoading = false,
-                        isOnline = false,
-                        errorea = ex.localizedMessage ?: "Konexio errorea"
-                    )
+                val sukaldekoLerroak = osoa.lerroak.filter { it.isSukaldekoa }
+                if (sukaldekoLerroak.isEmpty()) continue
+
+                val sukaldeEskaera = osoa.copy(lerroak = sukaldekoLerroak)
+                if (e.egoera.equals("Zerbitzatua", ignoreCase = true) ||
+                    e.egoera.equals("Kobratua", ignoreCase = true)
+                ) {
+                    historialaList.add(sukaldeEskaera)
+                } else {
+                    aktiboak.add(sukaldeEskaera)
                 }
             }
+
+            val ordua = timeFormatter.format(Date())
+            _uiState.update {
+                it.copy(
+                    isLoading = false,
+                    eskaerak = aktiboak,
+                    historiala = historialaList.sortedByDescending { h -> h.id },
+                    isOnline = true,
+                    errorea = null,
+                    azkenFreskatzea = ordua
+                )
+            }
+        } catch (ex: HttpException) {
+            _uiState.update {
+                it.copy(
+                    isLoading = false,
+                    isOnline = false,
+                    errorea = "HTTP ${ex.code()}: ${ex.message()}"
+                )
+            }
+        } catch (ex: Exception) {
+            _uiState.update {
+                it.copy(
+                    isLoading = false,
+                    isOnline = false,
+                    errorea = ex.localizedMessage ?: "Konexio errorea"
+                )
+            }
+        } finally {
+            fetchMutex.unlock()
         }
     }
 
@@ -118,7 +140,11 @@ class SukaldeaViewModel : ViewModel() {
                     body = EgoeraUpdateRequest(egoeraBerria)
                 )
                 if (res.isSuccessful) {
-                    kargatuEskaerak()
+                    kargatuEskaerakSuspend()
+                } else {
+                    _uiState.update {
+                        it.copy(errorea = "Errorea platera eguneratzean (HTTP ${res.code()})")
+                    }
                 }
             } catch (ex: Exception) {
                 _uiState.update { it.copy(errorea = "Errorea platera eguneratzean: ${ex.message}") }
@@ -134,7 +160,11 @@ class SukaldeaViewModel : ViewModel() {
                     body = EgoeraUpdateRequest(egoeraBerria)
                 )
                 if (res.isSuccessful) {
-                    kargatuEskaerak()
+                    kargatuEskaerakSuspend()
+                } else {
+                    _uiState.update {
+                        it.copy(errorea = "Errorea eskaera eguneratzean (HTTP ${res.code()})")
+                    }
                 }
             } catch (ex: Exception) {
                 _uiState.update { it.copy(errorea = "Errorea eskaera eguneratzean: ${ex.message}") }
@@ -148,16 +178,26 @@ class SukaldeaViewModel : ViewModel() {
                 e.egoera.equals("Prestatua", ignoreCase = true) ||
                     (e.lerroak.isNotEmpty() && e.lerroak.all { it.isEginda })
             }
+            var firstError: String? = null
             for (e in prestatuak) {
                 try {
-                    RetrofitClient.apiService.eguneratuEskaeraEgoera(
+                    val res = RetrofitClient.apiService.eguneratuEskaeraEgoera(
                         eskaeraId = e.id,
                         body = EgoeraUpdateRequest("Zerbitzatua")
                     )
-                } catch (_: Exception) {
+                    if (!res.isSuccessful && firstError == null) {
+                        firstError = "Errorea #${e.id} garbitzean (HTTP ${res.code()})"
+                    }
+                } catch (ex: Exception) {
+                    if (firstError == null) {
+                        firstError = "Errorea #${e.id} garbitzean: ${ex.localizedMessage ?: "Konexio errorea"}"
+                    }
                 }
             }
-            kargatuEskaerak()
+            if (firstError != null) {
+                _uiState.update { it.copy(errorea = firstError) }
+            }
+            kargatuEskaerakSuspend()
         }
     }
 
@@ -170,7 +210,11 @@ class SukaldeaViewModel : ViewModel() {
             try {
                 val res = RetrofitClient.apiService.ezabatuEskaera(eskaeraId)
                 if (res.isSuccessful) {
-                    kargatuEskaerak()
+                    kargatuEskaerakSuspend()
+                } else {
+                    _uiState.update {
+                        it.copy(errorea = "Errorea eskaera ezabatzean (HTTP ${res.code()})")
+                    }
                 }
             } catch (ex: Exception) {
                 _uiState.update { it.copy(errorea = "Errorea eskaera ezabatzean: ${ex.message}") }
@@ -183,8 +227,12 @@ class SukaldeaViewModel : ViewModel() {
     }
 
     fun aldatuServerUrl(berria: String) {
+        if (!RetrofitClient.isValidBaseUrl(berria)) {
+            _uiState.update { it.copy(errorea = "API URL baliogabea (http:// edo https:// behar da).") }
+            return
+        }
         RetrofitClient.serverBaseUrl = berria
-        _uiState.update { it.copy(serverUrl = berria) }
+        _uiState.update { it.copy(serverUrl = RetrofitClient.serverBaseUrl) }
         kargatuEskaerak()
     }
 }

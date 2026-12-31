@@ -2,6 +2,7 @@ using System.Data;
 using System.Text.RegularExpressions;
 using Jatetxea.Api.DTO;
 using Jatetxea.Api.Models;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using NHibernate;
 using NHibernate.Linq;
@@ -24,9 +25,13 @@ public class PlaterakController : BaseApiKontroladorea
         IConfiguration configuration,
         IWebHostEnvironment environment) : base(sessionFactory)
     {
-        _mediaPublicPath = Path.GetFullPath(
-            configuration["MediaPublicPath"]
-            ?? Path.Combine(environment.ContentRootPath, "media", "public"));
+        string? configuredMediaPath = configuration["MediaPublicPath"];
+        string resolvedMediaPath = string.IsNullOrWhiteSpace(configuredMediaPath)
+            ? Path.Combine(environment.ContentRootPath, "media", "public")
+            : (Path.IsPathRooted(configuredMediaPath)
+                ? configuredMediaPath
+                : Path.Combine(environment.ContentRootPath, configuredMediaPath));
+        _mediaPublicPath = Path.GetFullPath(resolvedMediaPath);
     }
 
     /// <summary>
@@ -148,6 +153,7 @@ public class PlaterakController : BaseApiKontroladorea
     /// <summary>
     /// Plater berria sortzen du eta errezetako osagaiak transakzio bakarrean erlazionatzen ditu.
     /// </summary>
+    [Authorize(Roles = "Admin,AdminIT,Kudeatzailea")]
     [HttpPost]
     public async Task<IActionResult> Sortu([FromBody] PlateraSortuDto dto)
     {
@@ -226,6 +232,7 @@ public class PlaterakController : BaseApiKontroladorea
     /// Plateraren datuak eta errezeta transakzio pesimistan (LockMode.Upgrade) eguneratzen ditu.
     /// Mahai aktiboak, platera eta osagaiak (ID gorakorrean) blokeatzen ditu deadlock-ak saihesteko.
     /// </summary>
+    [Authorize(Roles = "Admin,AdminIT,Kudeatzailea")]
     [HttpPut("{id:int}")]
     public async Task<IActionResult> Eguneratu(int id, [FromBody] PlateraEguneratuDto dto)
     {
@@ -348,6 +355,7 @@ public class PlaterakController : BaseApiKontroladorea
     /// <summary>
     /// Platera ezabatzen du (Soft Delete lehenetsia, Hard Delete hard=true bidez).
     /// </summary>
+    [Authorize(Roles = "Admin,AdminIT,Kudeatzailea")]
     [HttpDelete("{id:int}")]
     public async Task<IActionResult> Ezabatu(int id, [FromQuery] bool hard = false)
     {
@@ -401,6 +409,7 @@ public class PlaterakController : BaseApiKontroladorea
     /// <summary>
     /// Desgaitutako platera berreskuratzen du (Restore).
     /// </summary>
+    [Authorize(Roles = "Admin,AdminIT,Kudeatzailea")]
     [HttpPut("{id:int}/restore")]
     public async Task<IActionResult> Berreskuratu(int id)
     {
@@ -429,6 +438,7 @@ public class PlaterakController : BaseApiKontroladorea
     /// <summary>
     /// Plater edo edari baten irudi publikoa igotzen du media/public/platerak karpetara eta datu-basean erregistratzen du.
     /// </summary>
+    [Authorize(Roles = "Admin,AdminIT,Kudeatzailea")]
     [HttpPost("{id:int}/irudia")]
     [RequestSizeLimit(6 * 1024 * 1024)]
     public async Task<IActionResult> IgoIrudia(int id, IFormFile? fitxategia)
@@ -510,6 +520,7 @@ public class PlaterakController : BaseApiKontroladorea
     /// <summary>
     /// Plater edo edari baten irudi pertsonalizatua kentzen du (irudi lehenetsira itzuliz).
     /// </summary>
+    [Authorize(Roles = "Admin,AdminIT,Kudeatzailea")]
     [HttpDelete("{id:int}/irudia")]
     public async Task<IActionResult> EzabatuIrudia(int id)
     {

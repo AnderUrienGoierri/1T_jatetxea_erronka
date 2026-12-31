@@ -1,4 +1,5 @@
 using System.Drawing.Drawing2D;
+using System.Globalization;
 using System.Text.RegularExpressions;
 using Jatetxea.Desktop.Models;
 using Jatetxea.Desktop.Services;
@@ -160,10 +161,23 @@ public partial class OrdainketaForm : BaseTpvForm
         btn.FlatAppearance.BorderColor = hautatuta ? Color.FromArgb(136, 19, 55) : Color.FromArgb(203, 213, 225);
     }
 
+    private static bool TryParseDecimalFlexible(string raw, out decimal value)
+    {
+        string normalized = raw.Replace("€", "").Replace(" ", "").Trim();
+        if (normalized.Contains(',') && normalized.Contains('.'))
+        {
+            normalized = normalized.Replace(".", "").Replace(',', '.');
+        }
+        else
+        {
+            normalized = normalized.Replace(',', '.');
+        }
+        return decimal.TryParse(normalized, NumberStyles.Number, CultureInfo.InvariantCulture, out value);
+    }
+
     private void EguneratuKanbioa()
     {
-        string text = _txtJasotakoa.Text.Replace("€", "").Trim();
-        if (decimal.TryParse(text, out decimal jasotakoa))
+        if (TryParseDecimalFlexible(_txtJasotakoa.Text, out decimal jasotakoa))
         {
             decimal diff = jasotakoa - _eskaera.Guztira;
             if (diff >= 0)
@@ -235,8 +249,16 @@ public partial class OrdainketaForm : BaseTpvForm
                 MessageBox.Show("Kontu honek ez du platerik (0,00 €). Kontua itxi eta ezabatu da.", "Kontua Itxita", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 DialogResult = DialogResult.OK;
                 Close();
-                return;
             }
+            else
+            {
+                MessageBox.Show(
+                    string.IsNullOrWhiteSpace(msg) ? "Ezin izan da 0,00 €-ko kontua itxi." : msg,
+                    "Errorea",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Error);
+            }
+            return;
         }
 
         _btnKobratu.Enabled = false;
@@ -245,8 +267,7 @@ public partial class OrdainketaForm : BaseTpvForm
         decimal? jasotakoa = null;
         if (_hautatutakoMota == "Eskudirua")
         {
-            string raw = _txtJasotakoa.Text.Replace("€", "").Trim();
-            if (decimal.TryParse(raw, out decimal j)) jasotakoa = j;
+            if (TryParseDecimalFlexible(_txtJasotakoa.Text, out decimal j)) jasotakoa = j;
             else jasotakoa = _eskaera.Guztira;
         }
 
@@ -301,7 +322,7 @@ public partial class OrdainketaForm : BaseTpvForm
         lerroak.AppendLine("         EZ DU BALIO FISKALIK             ");
         lerroak.AppendLine("==========================================");
         lerroak.AppendLine($"DATA: {DateTime.Now:yyyy/MM/dd HH:mm:ss}");
-        lerroak.AppendLine($"MAHAIA: {_eskaera.MahaiaId}   ESKAERA: #{_eskaera.Id}");
+        lerroak.AppendLine($"MAHAIA: {_mahaia.Zenbakia}   ESKAERA: #{_eskaera.Id}");
         lerroak.AppendLine($"ZERBITZARIA: {_langilea.Izena}");
         lerroak.AppendLine("------------------------------------------");
         lerroak.AppendLine("KOP  DESKRIBAPENA       P.UNT    GUZTIRA  ");
@@ -309,7 +330,8 @@ public partial class OrdainketaForm : BaseTpvForm
 
         foreach (var l in _eskaera.Lerroak)
         {
-            string izena = $"Plater #{l.PlateraId}";
+            string izena = string.IsNullOrWhiteSpace(l.PlaterIzena) ? $"Plater #{l.PlateraId}" : l.PlaterIzena.Trim();
+            if (izena.Length > 18) izena = izena[..18];
             decimal unit = l.Kantitatea > 0 ? l.Azpitotala / l.Kantitatea : l.Azpitotala;
             lerroak.AppendLine($"{l.Kantitatea,2}x  {izena,-18} {unit,6:F2} {l.Azpitotala,8:F2}");
         }

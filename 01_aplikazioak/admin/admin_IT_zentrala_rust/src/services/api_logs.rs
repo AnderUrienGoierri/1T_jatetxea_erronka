@@ -62,10 +62,11 @@ async fn http_get(host: &str, port: u16, path: &str, timeout_ms: u64) -> Result<
     }
 
     let elapsed_ms = start.elapsed().as_millis() as u64;
-    let text = String::from_utf8_lossy(&raw);
-    let Some((headers_part, body_part)) = text.split_once("\r\n\r\n") else {
+    let Some(sep_idx) = find_subslice(&raw, b"\r\n\r\n") else {
         return Err("HTTP erantzun baliogabea".to_string());
     };
+    let headers_part = String::from_utf8_lossy(&raw[..sep_idx]);
+    let body_bytes = &raw[sep_idx + 4..];
 
     let status_code = headers_part
         .lines()
@@ -78,11 +79,12 @@ async fn http_get(host: &str, port: u16, path: &str, timeout_ms: u64) -> Result<
         .lines()
         .any(|l| l.to_ascii_lowercase().contains("transfer-encoding: chunked"));
 
-    let body = if is_chunked {
-        decode_chunked(body_part)
+    let decoded_bytes = if is_chunked {
+        decode_chunked_bytes(body_bytes)
     } else {
-        body_part.to_string()
+        body_bytes.to_vec()
     };
+    let body = String::from_utf8_lossy(&decoded_bytes).into_owned();
 
     Ok(HttpResponse {
         status_code,
@@ -91,29 +93,39 @@ async fn http_get(host: &str, port: u16, path: &str, timeout_ms: u64) -> Result<
     })
 }
 
-fn decode_chunked(input: &str) -> String {
-    let mut out = String::new();
+fn find_subslice(haystack: &[u8], needle: &[u8]) -> Option<usize> {
+    haystack.windows(needle.len()).position(|w| w == needle)
+}
+
+fn decode_chunked_bytes(input: &[u8]) -> Vec<u8> {
+    let mut out = Vec::new();
     let mut rest = input;
+    let mut parsed_any = false;
     loop {
-        let Some((size_line, after_size)) = rest.split_once("\r\n") else {
+        let Some(line_end) = find_subslice(rest, b"\r\n") else {
             break;
         };
+        let size_line = String::from_utf8_lossy(&rest[..line_end]);
         let size_hex = size_line.split(';').next().unwrap_or("").trim();
         let Ok(size) = usize::from_str_radix(size_hex, 16) else {
             break;
         };
+        parsed_any = true;
         if size == 0 {
             break;
         }
+        let after_size = &rest[line_end + 2..];
         if after_size.len() < size {
-            out.push_str(after_size);
+            out.extend_from_slice(after_size);
             break;
         }
-        out.push_str(&after_size[..size]);
-        rest = after_size[size..].trim_start_matches("\r\n");
+        out.extend_from_slice(&after_size[..size]);
+        rest = after_size[size..]
+            .strip_prefix(b"\r\n")
+            .unwrap_or(&after_size[size..]);
     }
-    if out.is_empty() {
-        input.to_string()
+    if !parsed_any && out.is_empty() {
+        input.to_vec()
     } else {
         out
     }

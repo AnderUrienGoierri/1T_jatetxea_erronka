@@ -1,6 +1,7 @@
 using System.Data;
 using Jatetxea.Api.DTO;
 using Jatetxea.Api.Models;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using NHibernate;
 using NHibernate.Linq;
@@ -16,6 +17,7 @@ public class HornitzaileakController : BaseApiKontroladorea
     /// <summary>
     /// Hornitzaile aktiboen zerrenda lortzen du (produktu mota bakoitzeko hornitzailearekin).
     /// </summary>
+    [Authorize]
     [HttpGet]
     public async Task<IActionResult> LortuGuztiak([FromQuery] bool barneEzabatuak = false)
     {
@@ -56,6 +58,7 @@ public class HornitzaileakController : BaseApiKontroladorea
     /// <summary>
     /// Hornitzaile bakarra lortzen du ID bidez.
     /// </summary>
+    [Authorize]
     [HttpGet("{id:int}")]
     public async Task<IActionResult> LortuIdBidez(int id)
     {
@@ -87,6 +90,7 @@ public class HornitzaileakController : BaseApiKontroladorea
     /// <summary>
     /// Hornitzaile jakin baten lehengai aktiboak lortzen ditu.
     /// </summary>
+    [Authorize]
     [HttpGet("{id:int}/lehengaiak")]
     public async Task<IActionResult> LortuLehengaiak(int id)
     {
@@ -120,6 +124,7 @@ public class HornitzaileakController : BaseApiKontroladorea
     /// <summary>
     /// Hornitzaile berria sortzen du.
     /// </summary>
+    [Authorize(Roles = "Admin,AdminIT,Kudeatzailea")]
     [HttpPost]
     public async Task<IActionResult> Sortu([FromBody] HornitzaileaSortuDto dto)
     {

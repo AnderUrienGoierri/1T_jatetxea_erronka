@@ -25,6 +25,9 @@ public class AuthService {
     private record DemoEmployee(User user, String pin, String fallbackPass) {
     }
 
+    private record DbAuthResult(boolean dbUnavailable, User user) {
+    }
+
     private final Map<String, DemoEmployee> demoDirectory = new LinkedHashMap<>();
 
     public AuthService() {
@@ -67,26 +70,28 @@ public class AuthService {
         String cleanCred = credential.trim();
 
         // 1. Saiatu MySQL datu-basearekin (jatetxea_db.langileak)
-        User dbUser = authenticateFromDatabase(cleanUser, cleanCred);
-        if (dbUser != null) {
-            return dbUser;
+        DbAuthResult dbResult = authenticateFromDatabase(cleanUser, cleanCred);
+        if (dbResult.user() != null) {
+            return dbResult.user();
         }
 
-        // 2. Fallback / Demo direktorioa (MySQL martxan ez dagoenean edo PIN bidezko demoan)
-        DemoEmployee emp = demoDirectory.get(cleanUser);
-        if (emp != null) {
-            boolean matchesPin = emp.pin().equals(cleanCred);
-            boolean matchesPass = emp.fallbackPass().equals(cleanCred) || "admin".equals(cleanCred);
-            if (matchesPin || matchesPass) {
-                User copy = copyUser(emp.user());
-                copy.setOnline(true);
-                return copy;
+        // 2. Demo fallback soilik DB konexioak huts egin badu ETA TXAT_ALLOW_DEMO_FALLBACK=true badago
+        if (dbResult.dbUnavailable() && "true".equalsIgnoreCase(System.getenv("TXAT_ALLOW_DEMO_FALLBACK"))) {
+            DemoEmployee emp = demoDirectory.get(cleanUser);
+            if (emp != null) {
+                boolean matchesPin = emp.pin().equals(cleanCred);
+                boolean matchesPass = emp.fallbackPass().equals(cleanCred);
+                if (matchesPin || matchesPass) {
+                    User copy = copyUser(emp.user());
+                    copy.setOnline(true);
+                    return copy;
+                }
             }
         }
         return null;
     }
 
-    private User authenticateFromDatabase(String username, String credential) {
+    private DbAuthResult authenticateFromDatabase(String username, String credential) {
         String sql = "SELECT id, erabiltzailea, pasahitza_hash, izena, abizena, telefonoa, rola, saila, kargua " +
                 "FROM langileak WHERE LOWER(erabiltzailea) = ? AND aktibo = 1 AND txata_aktibo = 1 AND ezabatua = 0";
         try (Connection conn = DatabaseConfig.openConnection();
@@ -94,7 +99,7 @@ public class AuthService {
             ps.setString(1, username);
             try (ResultSet rs = ps.executeQuery()) {
                 if (!rs.next()) {
-                    return null;
+                    return new DbAuthResult(false, null);
                 }
                 String hash = rs.getString("pasahitza_hash");
                 boolean valid = verifyBcrypt(credential, hash);
@@ -107,14 +112,14 @@ public class AuthService {
                     }
                 }
                 if (!valid) {
-                    return null;
+                    return new DbAuthResult(false, null);
                 }
 
                 String izena = rs.getString("izena");
                 String abizena = rs.getString("abizena");
                 String fullName = (izena + " " + (abizena != null ? abizena : "")).trim();
                 String uname = rs.getString("erabiltzailea");
-                return new User(
+                return new DbAuthResult(false, new User(
                         rs.getInt("id"),
                         uname,
                         fullName,
@@ -124,10 +129,10 @@ public class AuthService {
                         rs.getString("kargua"),
                         AvatarUtil.colorForKey(uname),
                         true
-                );
+                ));
             }
         } catch (SQLException ignored) {
-            return null;
+            return new DbAuthResult(true, null);
         }
     }
 
@@ -140,7 +145,7 @@ public class AuthService {
             String normalized = hash.startsWith("$2y$") ? "$2a$" + hash.substring(4) : hash;
             return BCrypt.checkpw(plain, normalized);
         } catch (IllegalArgumentException ex) {
-            return plain.equals(hash);
+            return false;
         }
     }
 

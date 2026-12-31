@@ -24,11 +24,11 @@ Odoo 17 Community ERP sistemak (**LGPL-3** lizentzia, **On-Premise Docker**) 1T 
 | Zerbitzua | URL / Helbidea | Portua Host-ean | Portua Edukiontzian | Oharra |
 | :--- | :--- | :---: | :---: | :--- |
 | **1T Jatetxea Odoo 17 ERP** | `http://localhost:8070` | **8070** | 8069 | Docker bidez isolatua (8069 talkarik ez) |
-| **Odoo PostgreSQL 15 DB** | `127.0.0.1:5432` | **5432** | 5432 | Datu-basea: `jatetxea_odoo` (`odoo`/`odoo`) |
+| **Odoo PostgreSQL 15 DB** | `127.0.0.1:5432` | **5432** | 5432 | Datu-basea: `jatetxea_odoo` (`.env` bidez) |
 | **Jatetxearen Web Publikoa** | `http://localhost:8085` | **8085** | 80 | Bezeroen karta eta erreserbak (MySQL) |
 
 * **Admin sarbidea:** `ander.urien@goierrieskola.eus` edo `admin`. Pasahitza Odoo datu-base bakoitzean gordetzen da; instalazioko hasierako pasahitza aldatuta egon daiteke.
-* **Master Password (Database Manager):** `Errotagain169232$$`
+* **Master Password (Database Manager):** `.env` / PBKDF2 hash bidez konfiguratua (`list_db = False` lehenetsia segurtasunagatik).
 
 ### Saioa hasteko arazoak
 
@@ -79,9 +79,8 @@ Ez ireki `8070` routerrean Internetera, eta ez argitaratu PostgreSQL `5432` atak
 
 ```text
 01_aplikazioak/admin/odoo_erp/
-├── docker-compose.yml                         # Odoo 17 + PostgreSQL 15 definizioa
 ├── config/
-│   └── odoo.conf                              # Odoo zerbitzariaren konfigurazioa (jatetxea_odoo)
+│   └── odoo.conf                              # Odoo zerbitzariaren konfigurazioa (erroko docker-compose.yml bidez muntatua)
 ├── addons/
 │   └── jatetxea_hr/                           # 1T Jatetxea modulu pertsonalizatua (v17.0.2.0.0)
 │       ├── __init__.py

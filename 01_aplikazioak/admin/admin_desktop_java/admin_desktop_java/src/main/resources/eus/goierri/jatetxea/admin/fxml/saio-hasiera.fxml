@@ -10,7 +10,7 @@
 <?import javafx.scene.layout.VBox?>
 <?import javafx.scene.shape.Circle?>
 
-<StackPane styleClass="login-screen" stylesheets="@../css/app.css" xmlns="http://javafx.com/javafx/26" xmlns:fx="http://javafx.com/fxml/1" fx:controller="eus.goierri.jatetxea.admin.controller.SaioHasieraKontrolagailua">
+<StackPane styleClass="login-screen" stylesheets="@../css/app.css" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="eus.goierri.jatetxea.admin.controller.SaioHasieraKontrolagailua">
     <HBox maxHeight="570" maxWidth="980" styleClass="login-card">
         <VBox prefWidth="430" spacing="22" styleClass="login-brand-panel">
             <padding>

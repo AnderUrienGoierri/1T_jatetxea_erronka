@@ -2,7 +2,9 @@ package eus.goierri.jatetxea.admin;
 
 import atlantafx.base.theme.PrimerLight;
 import eus.goierri.jatetxea.admin.api.ApiBezeroa;
+import eus.goierri.jatetxea.admin.controller.DiseinuNagusiaKontrolagailua;
 import eus.goierri.jatetxea.admin.controller.KontrolagailuFabrika;
+import eus.goierri.jatetxea.admin.controller.SaioHasieraKontrolagailua;
 import javafx.application.Application;
 import javafx.application.Platform;
 import javafx.fxml.FXMLLoader;
@@ -15,6 +17,8 @@ import java.io.IOException;
 public final class JatetxeaKudeaketaAplikazioa extends Application {
     private ApiBezeroa apiClient;
     private Stage stage;
+    private KudeatzaileSaioa activeSession;
+    private Object activeController;
 
     /**
      * JavaFX aplikazioaren sarrera-puntua: ApiBezeroa ingurunetik sortu,
@@ -29,6 +33,7 @@ public final class JatetxeaKudeaketaAplikazioa extends Application {
         stage.setTitle("T1 Jatetxea | Kudeaketa");
         stage.setMinWidth(1000);
         stage.setMinHeight(680);
+        stage.setOnCloseRequest(event -> garbituBaliabideak());
         erakutsiSaioHasiera();
         stage.show();
         Platform.runLater(() -> stage.setMaximized(true));
@@ -38,6 +43,7 @@ public final class JatetxeaKudeaketaAplikazioa extends Application {
      * Saio-hasiera (login) pantaila (saio-hasiera.fxml) kargatzen du saiorik gabe.
      */
     public void erakutsiSaioHasiera() throws IOException {
+        garbituBaliabideak();
         kargatuEszena("/eus/goierri/jatetxea/admin/fxml/saio-hasiera.fxml", null, 1180, 760);
     }
 
@@ -50,13 +56,40 @@ public final class JatetxeaKudeaketaAplikazioa extends Application {
     }
 
     /**
+     * Aplikazioa ixtean edo saioa amaitzean hariak, tenporizadoreak, TCP txat konexioa
+     * eta memoria-tokenak garbitzen ditu.
+     */
+    private void garbituBaliabideak() {
+        if (activeController instanceof DiseinuNagusiaKontrolagailua diseinua) {
+            diseinua.garbitu();
+        } else if (activeController instanceof SaioHasieraKontrolagailua saioHasiera) {
+            saioHasiera.garbitu();
+        }
+        activeController = null;
+        if (activeSession != null) {
+            activeSession.geldituTxatPresentzia();
+            activeSession = null;
+        }
+        if (apiClient != null) {
+            apiClient.garbituTokena();
+        }
+    }
+
+    /**
      * FXML baliabidea KontrolagailuFabrika bidez kargatzen du (ApiBezeroa eta saioa injektatuz)
      * eta leiho nagusiko eszena eguneratzen du.
      */
     private void kargatuEszena(String baliabidea, KudeatzaileSaioa saioa, double zabalera, double altuera) throws IOException {
+        if (activeController instanceof DiseinuNagusiaKontrolagailua diseinua) {
+            diseinua.garbitu();
+        } else if (activeController instanceof SaioHasieraKontrolagailua saioHasiera) {
+            saioHasiera.garbitu();
+        }
         FXMLLoader loader = new FXMLLoader(JatetxeaKudeaketaAplikazioa.class.getResource(baliabidea));
         loader.setControllerFactory(new KontrolagailuFabrika(apiClient, stage, saioa));
         Parent root = loader.load();
+        activeController = loader.getController();
+        activeSession = saioa;
         if (stage.getScene() == null) {
             Scene scene = new Scene(root, zabalera, altuera);
             stage.setScene(scene);

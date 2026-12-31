@@ -5,7 +5,10 @@
  * @var array $platerak
  * @var array $ahalmenaMap
  */
-$platerak = $platerak ?? [];
+$platerak = array_values(array_filter(
+    $platerak ?? [],
+    static fn($p) => !(isset($p['aktibo']) && !$p['aktibo'])
+));
 $ahalmenaMap = $ahalmenaMap ?? [];
 
 $katFallbackMap = [

@@ -1,7 +1,9 @@
 using System.Data;
 using System.Net.Http.Json;
+using System.Security.Claims;
 using Jatetxea.Api.DTO;
 using Jatetxea.Api.Models;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using NHibernate;
 using NHibernate.Linq;
@@ -11,8 +13,9 @@ namespace Jatetxea.Api.Controllers;
 /// <summary>
 /// Barne-txat zerbitzuaren REST kontroladorea (Gerente JavaFX eta TPV C# arteko komunikazioa).
 /// Langile bakoitzaren txata_aktibo baimena zerbitzari mailan bermatzen du eta
-/// jatetxea-chat (Socket.IO :3001) zerbitzarira jakinarazpenak zubitzen ditu.
+/// aukeran CHAT_BRIDGE_URL ezarrita badago zubi-jakinarazpenak bidaltzen ditu.
 /// </summary>
+[Authorize]
 [ApiController]
 [Route("api/v1/txata")]
 public class TxataController : BaseApiKontroladorea
@@ -47,6 +50,13 @@ public class TxataController : BaseApiKontroladorea
     [HttpGet("egoera/{langileaId:int}")]
     public async Task<IActionResult> LortuEgoera(int langileaId)
     {
+        int? deitzaileId = LortuDeitzaileId();
+        if (!deitzaileId.HasValue)
+            return Unauthorized(new { status = "error", code = 401, message = "Tokenaren erabiltzaile IDa ez da baliozkoa." });
+
+        if (langileaId != deitzaileId.Value && !DaKudeatzailea())
+            return StatusCode(403, new { status = "error", code = 403, message = "Ezin duzu beste langile baten txat egoera kontsultatu." });
+
         using var session = IrekiSaioa();
         var langilea = await session.GetAsync<Langilea>(langileaId);
         if (langilea == null || langilea.Ezabatua)
@@ -73,27 +83,35 @@ public class TxataController : BaseApiKontroladorea
         [FromQuery] int? langileaId = null,
         [FromQuery] int? hartzaileaId = null)
     {
+        int? deitzaileId = LortuDeitzaileId();
+        if (!deitzaileId.HasValue)
+            return Unauthorized(new { status = "error", code = 401, message = "Tokenaren erabiltzaile IDa ez da baliozkoa." });
+
+        bool daKudeatzailea = DaKudeatzailea();
+        if (langileaId.HasValue && langileaId.Value != deitzaileId.Value && !daKudeatzailea)
+            return StatusCode(403, new { status = "error", code = 403, message = "Ezin duzu beste langile baten izenean mezurik kontsultatu." });
+
         string gelaGarbia = NormalizatuGela(gela);
+        if (!hartzaileaId.HasValue && string.Equals(gelaGarbia, "ADMIN_KUDEATZAILEAK", StringComparison.Ordinal) && !daKudeatzailea)
+            return StatusCode(403, new { status = "error", code = 403, message = "Gela honetara sartzeko Admin, AdminIT edo Kudeatzailea rola behar da." });
+
         int muga = Math.Clamp(limit, 1, 200);
 
         using var session = IrekiSaioa();
 
-        if (langileaId.HasValue)
-        {
-            var eskatzailea = await session.GetAsync<Langilea>(langileaId.Value);
-            if (eskatzailea == null || eskatzailea.Ezabatua || !eskatzailea.Aktibo)
-                return StatusCode(403, new { status = "error", code = 403, message = "Langile hau desgaituta dago." });
-            if (!eskatzailea.TxataAktibo)
-                return StatusCode(403, new { status = "error", code = 403, message = "Txata desaktibatuta daukazu. Jarri harremanetan kudeatzailearekin." });
-        }
+        var deitzailea = await session.GetAsync<Langilea>(deitzaileId.Value);
+        if (deitzailea == null || deitzailea.Ezabatua || !deitzailea.Aktibo)
+            return StatusCode(403, new { status = "error", code = 403, message = "Langile hau desgaituta dago." });
+        if (!deitzailea.TxataAktibo)
+            return StatusCode(403, new { status = "error", code = 403, message = "Txata desaktibatuta daukazu. Jarri harremanetan kudeatzailearekin." });
 
         IQueryable<TxatMezua> kontsulta = session.Query<TxatMezua>()
             .Fetch(m => m.Langilea)
             .Fetch(m => m.Hartzailea);
 
-        if (hartzaileaId.HasValue && langileaId.HasValue)
+        if (hartzaileaId.HasValue)
         {
-            int a = langileaId.Value;
+            int a = langileaId ?? deitzaileId.Value;
             int b = hartzaileaId.Value;
             kontsulta = kontsulta.Where(m =>
                 m.Hartzailea != null &&
@@ -125,13 +143,23 @@ public class TxataController : BaseApiKontroladorea
         if (!ModelState.IsValid || string.IsNullOrWhiteSpace(dto.Testua))
             return BadRequestError("Mezuaren testua eta langilea beharrezkoak dira.");
 
+        int? deitzaileId = LortuDeitzaileId();
+        if (!deitzaileId.HasValue)
+            return Unauthorized(new { status = "error", code = 401, message = "Tokenaren erabiltzaile IDa ez da baliozkoa." });
+
+        if (dto.LangileaId != deitzaileId.Value)
+            return StatusCode(403, new { status = "error", code = 403, message = "Ezin duzu beste langile baten izenean mezurik bidali." });
+
         string gelaGarbia = dto.HartzaileaId.HasValue ? "PRIBATUA" : NormalizatuGela(dto.Gela);
+        if (!dto.HartzaileaId.HasValue && string.Equals(gelaGarbia, "ADMIN_KUDEATZAILEAK", StringComparison.Ordinal) && !DaKudeatzailea())
+            return StatusCode(403, new { status = "error", code = 403, message = "Gela honetan idazteko Admin, AdminIT edo Kudeatzailea rola behar da." });
+
         string testuGarbia = dto.Testua.Trim();
 
         using var session = IrekiSaioa();
         using var tx = session.BeginTransaction(IsolationLevel.ReadCommitted);
 
-        var langilea = await session.GetAsync<Langilea>(dto.LangileaId);
+        var langilea = await session.GetAsync<Langilea>(deitzaileId.Value);
         if (langilea == null || langilea.Ezabatua || !langilea.Aktibo)
         {
             await RollbackSeguruaAsync(tx);
@@ -147,7 +175,7 @@ public class TxataController : BaseApiKontroladorea
         Langilea? hartzailea = null;
         if (dto.HartzaileaId.HasValue)
         {
-            if (dto.HartzaileaId.Value == dto.LangileaId)
+            if (dto.HartzaileaId.Value == deitzaileId.Value)
             {
                 await RollbackSeguruaAsync(tx);
                 return BadRequestError("Ezin diozu mezu pribaturik bidali zure buruari.");
@@ -206,13 +234,21 @@ public class TxataController : BaseApiKontroladorea
         return GelaBaliozkoak.TryGetValue(gela.Trim(), out var kodea) ? kodea : "OROKORRA";
     }
 
+    private int? LortuDeitzaileId()
+        => int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out int id) && id > 0 ? id : null;
+
+    private bool DaKudeatzailea()
+        => User.IsInRole("Admin") || User.IsInRole("AdminIT") || User.IsInRole("Kudeatzailea");
+
     private static async Task JakinaraziSocketIoZerbitzariariAsync(TxatMezuaDto mezua)
     {
+        string? chatUrl = Environment.GetEnvironmentVariable("CHAT_BRIDGE_URL");
+        if (string.IsNullOrWhiteSpace(chatUrl))
+            return;
+
         try
         {
-            string chatUrl = Environment.GetEnvironmentVariable("CHAT_BRIDGE_URL")
-                             ?? "http://jatetxea-chat:3001/api/notify";
-            await ChatBridgeClient.PostAsJsonAsync(chatUrl, new
+            await ChatBridgeClient.PostAsJsonAsync(chatUrl.Trim(), new
             {
                 gela = mezua.Gela.ToLowerInvariant(),
                 mezua = $"{mezua.LangileIzena}: {mezua.Testua}",
@@ -222,7 +258,7 @@ public class TxataController : BaseApiKontroladorea
         }
         catch
         {
-            // Socket.IO zerbitzaria geldituta badago ere, REST txatak guztiz funtzionatzen du
+            // Kanpoko zubia geldituta badago ere, REST txatak guztiz funtzionatzen du
         }
     }
 }

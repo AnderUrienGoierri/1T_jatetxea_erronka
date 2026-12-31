@@ -1054,6 +1054,8 @@
       let currentPrestOrders = [];
       let currentHistoryOrders = [];
       let currentHistoryFilter = "guztiak";
+      let isLoadingOrders = false;
+      const KDS_HEADERS = { "X-App-Id": "web_kds_tv" };
 
       // Sukaldean agertu behar EZ duten edari eta barrako kategoriak
       const BAR_CATEGORIES = new Set([
@@ -1111,6 +1113,7 @@
       }
 
       function createOrderCardHtml(order) {
+        const orderId = Number(order.id) || 0;
         const lerroak = order.lerroak || [];
         const guztiaEginda =
           order.egoera === "Prestatua" ||
@@ -1118,14 +1121,14 @@
             lerroak.every((l) => l.egoera === "Prestatua" || l.egoera === "Zerbitzatua"));
         const mahaiaIzena = order.mahaiZenbakia
           ? `Mahaia ${order.mahaiZenbakia}`
-          : order.mahaia || `Eskaera #${order.id}`;
+          : order.mahaia || `Eskaera #${orderId}`;
         const denbora = getElapsedTime(order.sortzeData || order.sortze_data);
 
         return `
-        <div class="card" id="order-card-${order.id}">
+        <div class="card" id="order-card-${orderId}">
           <div class="card-header">
             <div class="card-table-wrap">
-              <span class="card-id-badge">#${order.id}</span>
+              <span class="card-id-badge">#${orderId}</span>
               <span class="card-table">${escapeHtml(mahaiaIzena)}</span>
               <span class="card-waiter">${escapeHtml(order.langileIzena || "Zerbitzaria")}</span>
             </div>
@@ -1134,6 +1137,8 @@
           <ul class="dish-list">
             ${lerroak
               .map((l) => {
+                const lineId = Number(l.id) || 0;
+                const qty = Number(l.kantitatea) || 1;
                 const isZerbitzatua = l.egoera === "Zerbitzatua";
                 const isPrestatua = l.egoera === "Prestatua";
                 const isSukaldean = l.egoera === "Sukaldean";
@@ -1157,17 +1162,17 @@
                     ? "is-done"
                     : "";
                 const platerIzenaSafe = escapeHtml(l.platerIzena || l.plater_izena || "Platera");
-                const platerId = l.plateraId || l.platera_id || 0;
+                const platerId = Number(l.plateraId || l.platera_id) || 0;
 
                 const statusControl = isZerbitzatua
                   ? `<span class="dish-btn dish-btn-served" onclick="event.stopPropagation()" title="Zerbitzariak bezeroari zerbitzatua">✓ Zerbitzatuta</span>`
-                  : `<button class="dish-btn ${btnClass}" onclick="updateLineState(${l.id}, '${hurrengoEgoera}', event)">${btnText}</button>`;
+                  : `<button class="dish-btn ${btnClass}" onclick="updateLineState(${lineId}, '${hurrengoEgoera}', event)">${btnText}</button>`;
 
                 return `
-                <li class="dish-row ${rowClass}" onclick="erakutsiOsagaiak(${platerId}, '${platerIzenaSafe}', event)">
+                <li class="dish-row ${rowClass}" data-plater-id="${platerId}" data-plater-izena="${platerIzenaSafe}">
                   <div class="dish-info">
                     <div class="dish-item">
-                      <span class="dish-qty">${l.kantitatea || 1}x</span>
+                      <span class="dish-qty">${qty}x</span>
                       <span class="dish-name" title="Klik egin osagaiak eta alergenoak ikusteko">${platerIzenaSafe}</span>
                     </div>
                     ${l.oharrak ? `<div class="dish-notes">Oharra: ${escapeHtml(l.oharrak)}</div>` : ""}
@@ -1181,27 +1186,25 @@
           <div class="order-actions">
             ${
               order.egoera === "Irekia"
-                ? `<button class="btn-action btn-start" onclick="updateOrderState(${order.id}, 'Sukaldean', event)">Sukaldera Bidali</button>`
+                ? `<button class="btn-action btn-start" onclick="updateOrderState(${orderId}, 'Sukaldean', event)">Sukaldera Bidali</button>`
                 : ""
             }
             ${
               guztiaEginda
-                ? `<button class="btn-action btn-serve" onclick="updateOrderState(${order.id}, 'Zerbitzatua', event)" title="Aterata/Zerbitzatuta markatu eta historialera mugitu">✓ Aterata (Historialera)</button>`
-                : `<button class="btn-action btn-complete" onclick="updateOrderState(${order.id}, 'Prestatua', event)">Eskaera Osoa Eginda</button>`
+                ? `<button class="btn-action btn-serve" onclick="updateOrderState(${orderId}, 'Zerbitzatua', event)" title="Aterata/Zerbitzatuta markatu eta historialera mugitu">✓ Aterata (Historialera)</button>`
+                : `<button class="btn-action btn-complete" onclick="updateOrderState(${orderId}, 'Prestatua', event)">Eskaera Osoa Eginda</button>`
             }
-            <button class="btn-action btn-delete" onclick="ezabatuEskaera(${order.id}, event)" title="Ezabatu eskaera">
-              Ezabatu
-            </button>
           </div>
         </div>
       `;
       }
 
       function createHistoryCardHtml(order) {
+        const orderId = Number(order.id) || 0;
         const lerroak = order.lerroak || [];
         const mahaiaIzena = order.mahaiZenbakia
           ? `Mahaia ${order.mahaiZenbakia}`
-          : order.mahaia || `Eskaera #${order.id}`;
+          : order.mahaia || `Eskaera #${orderId}`;
         const dataStr = formatOrderTimestamp(order.sortzeData || order.sortze_data);
         const isKobratua = (order.egoera || "").toLowerCase() === "kobratua";
         const badgeClass = isKobratua ? "history-status-kobratua" : "history-status-zerbitzatua";
@@ -1210,7 +1213,7 @@
         <div class="card">
           <div class="card-header">
             <div class="card-table-wrap">
-              <span class="card-id-badge">#${order.id}</span>
+              <span class="card-id-badge">#${orderId}</span>
               <span class="card-table" style="font-size:16px;">${escapeHtml(mahaiaIzena)}</span>
               <span class="history-status-badge ${badgeClass}">${escapeHtml(order.egoera || "Zerbitzatua")}</span>
             </div>
@@ -1222,14 +1225,15 @@
           <ul class="dish-list">
             ${lerroak
               .map((l) => {
+                const qty = Number(l.kantitatea) || 1;
                 const platerIzenaSafe = escapeHtml(l.platerIzena || l.plater_izena || "Platera");
-                const platerId = l.plateraId || l.platera_id || 0;
+                const platerId = Number(l.plateraId || l.platera_id) || 0;
                 const isLerroZerbitzatua = l.egoera === "Zerbitzatua";
                 return `
-                <li class="dish-row ${isLerroZerbitzatua ? "is-served" : "is-done"}" onclick="erakutsiOsagaiak(${platerId}, '${platerIzenaSafe}', event)">
+                <li class="dish-row ${isLerroZerbitzatua ? "is-served" : "is-done"}" data-plater-id="${platerId}" data-plater-izena="${platerIzenaSafe}">
                   <div class="dish-info">
                     <div class="dish-item" style="font-size:14px;">
-                      <span class="dish-qty">${l.kantitatea || 1}x</span>
+                      <span class="dish-qty">${qty}x</span>
                       <span class="dish-name">${platerIzenaSafe}</span>
                     </div>
                     ${l.oharrak ? `<div class="dish-notes">Oharra: ${escapeHtml(l.oharrak)}</div>` : ""}
@@ -1244,7 +1248,7 @@
             !isKobratua
               ? `
             <div class="order-actions">
-              <button class="btn-action btn-restore" onclick="berreskuratuEskaera(${order.id}, event)" title="Itzuli eskaera Prestatuta zutabera">
+              <button class="btn-action btn-restore" onclick="berreskuratuEskaera(${orderId}, event)" title="Itzuli eskaera Prestatuta zutabera">
                 Berreskuratu pantailara
               </button>
             </div>
@@ -1368,10 +1372,12 @@
       async function updateLineState(lineId, newEgoera, event) {
         if (event) event.stopPropagation();
         if (!currentApiBase) return;
+        const safeLineId = Number(lineId) || 0;
+        if (!safeLineId) return;
         try {
-          const res = await fetch(`${currentApiBase}/eskaerak/lerroak/${lineId}/egoera`, {
+          const res = await fetch(`${currentApiBase}/eskaerak/lerroak/${safeLineId}/egoera`, {
             method: "PUT",
-            headers: { "Content-Type": "application/json" },
+            headers: { "Content-Type": "application/json", ...KDS_HEADERS },
             body: JSON.stringify({ egoera: newEgoera }),
           });
           if (res.ok) {
@@ -1387,16 +1393,19 @@
       async function updateOrderState(orderId, newEgoera, event) {
         if (event) event.stopPropagation();
         if (!currentApiBase) return;
+        const safeOrderId = Number(orderId) || 0;
+        if (!safeOrderId) return;
         try {
           let res;
           if (newEgoera === "Sukaldean") {
-            res = await fetch(`${currentApiBase}/eskaerak/${orderId}/sukaldera`, {
+            res = await fetch(`${currentApiBase}/eskaerak/${safeOrderId}/sukaldera`, {
               method: "POST",
+              headers: { ...KDS_HEADERS },
             });
           } else {
-            res = await fetch(`${currentApiBase}/eskaerak/${orderId}/egoera`, {
+            res = await fetch(`${currentApiBase}/eskaerak/${safeOrderId}/egoera`, {
               method: "PUT",
-              headers: { "Content-Type": "application/json" },
+              headers: { "Content-Type": "application/json", ...KDS_HEADERS },
               body: JSON.stringify({ egoera: newEgoera }),
             });
           }
@@ -1415,24 +1424,6 @@
         await updateOrderState(orderId, "Prestatua", event);
       }
 
-      async function ezabatuEskaera(orderId, event) {
-        if (event) event.stopPropagation();
-        if (!confirm(`#${orderId} eskaera ezabatu nahi duzu?`)) return;
-        if (!currentApiBase) return;
-        try {
-          const res = await fetch(`${currentApiBase}/eskaerak/${orderId}`, {
-            method: "DELETE",
-          });
-          if (res.ok) {
-            loadOrdersFromApi();
-          } else {
-            alert("Errorea eskaera ezabatzean: " + (await res.text()));
-          }
-        } catch (err) {
-          console.error("Errorea eskaera ezabatzean:", err);
-        }
-      }
-
       async function garbituPrestatutakoak(event) {
         if (event) event.stopPropagation();
         if (!currentPrestOrders || currentPrestOrders.length === 0) {
@@ -1448,9 +1439,9 @@
 
         for (const o of currentPrestOrders) {
           try {
-            await fetch(`${currentApiBase}/eskaerak/${o.id}/egoera`, {
+            await fetch(`${currentApiBase}/eskaerak/${Number(o.id) || 0}/egoera`, {
               method: "PUT",
-              headers: { "Content-Type": "application/json" },
+              headers: { "Content-Type": "application/json", ...KDS_HEADERS },
               body: JSON.stringify({ egoera: "Zerbitzatua" }),
             });
           } catch (e) {
@@ -1462,7 +1453,8 @@
 
       async function erakutsiOsagaiak(platerId, platerIzena, event) {
         if (event) event.stopPropagation();
-        if (!platerId || !currentApiBase) return;
+        const safePlaterId = Number(platerId) || 0;
+        if (!safePlaterId || !currentApiBase) return;
 
         const modal = document.getElementById("ingredientsModal");
         const modalTitle = document.getElementById("modalDishTitle");
@@ -1482,10 +1474,10 @@
 
         try {
           const [detailRes, eskandalloRes] = await Promise.all([
-            fetch(`${currentApiBase}/platerak/${platerId}`)
+            fetch(`${currentApiBase}/platerak/${safePlaterId}`, { headers: { ...KDS_HEADERS } })
               .then((r) => (r.ok ? r.json() : null))
               .catch(() => null),
-            fetch(`${currentApiBase}/platerak/${platerId}/eskandalloa`)
+            fetch(`${currentApiBase}/platerak/${safePlaterId}/eskandalloa`, { headers: { ...KDS_HEADERS } })
               .then((r) => (r.ok ? r.json() : null))
               .catch(() => null),
           ]);
@@ -1549,6 +1541,15 @@
         if (modal) modal.classList.remove("active");
       }
 
+      document.addEventListener("click", (e) => {
+        if (e.target.closest(".dish-btn, button")) return;
+        const row = e.target.closest(".dish-row[data-plater-id]");
+        if (!row) return;
+        const platerId = Number(row.dataset.platerId) || 0;
+        const platerIzena = row.dataset.platerIzena || "Platera";
+        erakutsiOsagaiak(platerId, platerIzena, e);
+      });
+
       window.addEventListener("keydown", (e) => {
         if (e.key === "Escape") {
           itxiOsagaiakModal();
@@ -1557,6 +1558,8 @@
       });
 
       async function loadOrdersFromApi() {
+        if (isLoadingOrders) return;
+        isLoadingOrders = true;
         const banner = document.getElementById("dbAlertBanner");
         const dot = document.getElementById("statusDot");
         const txt = document.getElementById("statusText");
@@ -1564,72 +1567,87 @@
 
         const candidates = [
           { base: `http://${apiHost}:5050/api/v1`, health: `http://${apiHost}:5050/health` },
+          { base: `http://${apiHost}:5051/api/v1`, health: `http://${apiHost}:5051/health` },
           { base: `http://${apiHost}:5000/api/v1`, health: `http://${apiHost}:5000/health` },
         ];
 
-        for (const cand of candidates) {
-          try {
-            const healthRes = await fetch(cand.health, { cache: "no-store" });
-            const isApiAlive = healthRes.status === 200 || healthRes.status === 503;
+        try {
+          for (const cand of candidates) {
+            try {
+              const healthRes = await fetch(cand.health, {
+                cache: "no-store",
+                headers: { ...KDS_HEADERS },
+              });
+              const isApiAlive = healthRes.status === 200 || healthRes.status === 503;
 
-            if (isApiAlive) {
-              currentApiBase = cand.base;
-              document.getElementById("apiEndpointText").textContent = `API: ${cand.base}`;
+              if (isApiAlive) {
+                currentApiBase = cand.base;
+                document.getElementById("apiEndpointText").textContent = `API: ${cand.base}`;
 
-              if (healthRes.status === 503) {
-                dot.style.background = "var(--status-pending-bright)";
-                dot.style.boxShadow = "0 0 8px var(--status-pending-bright)";
-                txt.textContent = "DB Deskonektatuta";
-                if (banner) {
-                  banner.style.display = "block";
-                  banner.textContent =
-                    "ADI: REST APIa martxan dago, baina MySQL datu-basea deskonektatuta dago!";
+                if (healthRes.status === 503) {
+                  dot.style.background = "var(--status-pending-bright)";
+                  dot.style.boxShadow = "0 0 8px var(--status-pending-bright)";
+                  txt.textContent = "DB Deskonektatuta";
+                  if (banner) {
+                    banner.style.display = "block";
+                    banner.textContent =
+                      "ADI: REST APIa martxan dago, baina MySQL datu-basea deskonektatuta dago!";
+                  }
+                  renderOrders([]);
+                  return;
                 }
-                renderOrders([]);
+
+                dot.style.background = "var(--status-free-bright)";
+                dot.style.boxShadow = "0 0 8px var(--status-free-bright)";
+                txt.textContent = "Konektatuta";
+                if (banner) banner.style.display = "none";
+
+                const res = await fetch(`${cand.base}/eskaerak`, {
+                  cache: "no-store",
+                  headers: { ...KDS_HEADERS },
+                });
+                if (res.ok) {
+                  const json = await res.json();
+                  const list = json.dataList || json.valueList || json.data || [];
+
+                  const fullOrders = await Promise.all(
+                    list.map(async (item) => {
+                      if (Array.isArray(item.lerroak) && item.lerroak.length > 0) {
+                        return item;
+                      }
+                      try {
+                        const detailRes = await fetch(`${cand.base}/eskaerak/${Number(item.id) || 0}`, {
+                          cache: "no-store",
+                          headers: { ...KDS_HEADERS },
+                        });
+                        if (detailRes.ok) {
+                          const detailJson = await detailRes.json();
+                          return detailJson.data || item;
+                        }
+                      } catch (_) {}
+                      return item;
+                    })
+                  );
+
+                  renderOrders(fullOrders);
+                }
                 return;
               }
-
-              dot.style.background = "var(--status-free-bright)";
-              dot.style.boxShadow = "0 0 8px var(--status-free-bright)";
-              txt.textContent = "Konektatuta";
-              if (banner) banner.style.display = "none";
-
-              const res = await fetch(`${cand.base}/eskaerak`, { cache: "no-store" });
-              if (res.ok) {
-                const json = await res.json();
-                const list = json.dataList || json.valueList || json.data || [];
-
-                const fullOrders = await Promise.all(
-                  list.map(async (item) => {
-                    try {
-                      const detailRes = await fetch(`${cand.base}/eskaerak/${item.id}`, {
-                        cache: "no-store",
-                      });
-                      if (detailRes.ok) {
-                        const detailJson = await detailRes.json();
-                        return detailJson.data || item;
-                      }
-                    } catch (_) {}
-                    return item;
-                  })
-                );
-
-                renderOrders(fullOrders);
-              }
-              return;
+            } catch (e) {
+              // Saiatu hurrengo portuarekin
             }
-          } catch (e) {
-            // Saiatu hurrengo portuarekin
           }
-        }
 
-        dot.style.background = "var(--status-danger-bright)";
-        dot.style.boxShadow = "0 0 8px var(--status-danger-bright)";
-        txt.textContent = "API Deskonektatuta";
-        if (banner) {
-          banner.style.display = "block";
-          banner.textContent =
-            "OHARRA: REST API zerbitzariarekin ezin izan da konektatu (Portua 5050 / 5000). Egiaztatu martxan dagoela!";
+          dot.style.background = "var(--status-danger-bright)";
+          dot.style.boxShadow = "0 0 8px var(--status-danger-bright)";
+          txt.textContent = "API Deskonektatuta";
+          if (banner) {
+            banner.style.display = "block";
+            banner.textContent =
+              "OHARRA: REST API zerbitzariarekin ezin izan da konektatu (Portua 5050 / 5051 / 5000). Egiaztatu martxan dagoela!";
+          }
+        } finally {
+          isLoadingOrders = false;
         }
       }
 

@@ -1,7 +1,10 @@
+# 1T Jatetxea - DMZ Fisikoa (Ubuntu Server 192.168.20.5)
+# Exekutatu biltegiaren errotik:
+#   docker compose -f 03_laborategi_fisikoa/docker-compose.dmz.yml --project-directory . up -d --build
 name: 1T_Jatetxea_DMZ_Fisikoa
 
 services:
-  # 1. C# ASP.NET Core REST API Nagusia (.NET 10) -> Windows Server MySQL (192.168.10.5:3306)
+  # 1. C# ASP.NET Core REST API Nagusia (.NET 10) -> Windows Server MySQL 8.4 (192.168.10.5:3306)
   jatetxea-api:
     build:
       context: ./01_aplikazioak
@@ -13,9 +16,11 @@ services:
       - ASPNETCORE_ENVIRONMENT=Production
       - API_LEKUA=Rack Fisikoa (Eskola)
       - API_LOGS_PATH=/data/logs
-      - DB_CONNECTION_STRING=Server=192.168.10.5;Port=3306;Database=jatetxea_db;Uid=jatetxea_user;Pwd=Jatetxea2026!;AllowUserVariables=True;
-      - ConnectionStrings__Jatetxea=Server=192.168.10.5;Port=3306;Database=jatetxea_db;Uid=jatetxea_user;Pwd=Jatetxea2026!;AllowUserVariables=True;
-      - ConnectionStrings__JatetxeaRoot=Server=192.168.10.5;Port=3306;Database=jatetxea_db;Uid=jatetxea_user;Pwd=Jatetxea2026!;AllowUserVariables=True;
+      - JWT_SECRET_KEY=${JWT_SECRET_KEY:-CHANGE_ME_JWT_SECRET_KEY_MIN_32_CHARS!}
+      - CORS_ALLOWED_ORIGINS=${CORS_ALLOWED_ORIGINS:-http://192.168.20.5,http://localhost}
+      - DB_CONNECTION_STRING=Server=192.168.10.5;Port=3306;Database=jatetxea_db;Uid=${MYSQL_USER:-jatetxea_user};Pwd=${DMZ_DB_PASSWORD:-CHANGE_ME_DMZ_DB_PASSWORD};AllowUserVariables=True;
+      - ConnectionStrings__Jatetxea=Server=192.168.10.5;Port=3306;Database=jatetxea_db;Uid=${MYSQL_USER:-jatetxea_user};Pwd=${DMZ_DB_PASSWORD:-CHANGE_ME_DMZ_DB_PASSWORD};AllowUserVariables=True;
+      - ConnectionStrings__JatetxeaRoot=Server=192.168.10.5;Port=3306;Database=jatetxea_db;Uid=${MYSQL_USER:-jatetxea_user};Pwd=${DMZ_DB_PASSWORD:-CHANGE_ME_DMZ_DB_PASSWORD};AllowUserVariables=True;
     volumes:
       - ./logs:/data/logs
       - ./media/public:/app/media/public
@@ -36,25 +41,48 @@ services:
     volumes:
       - ./01_aplikazioak/bezeroak/web_php_bezeroak:/var/www/html
     environment:
-      - API_BASE_URL=http://jatetxea-api:5050/api/v1
+      - API_BASE_URL=http://jatetxea-api:5000/api/v1
     depends_on:
       - jatetxea-api
     networks:
       - dmz_net
 
-  # 3. phpMyAdmin (Web DB kudeaketa -> WinServer MySQL 192.168.10.5:3306) -> Port 8081
+  # 3. Barneko Txat Zerbitzari Kanonikoa (Java NDJSON TCP :5555 - TxatAplikazioa)
+  jatetxea-chat:
+    build:
+      context: .
+      dockerfile: 02_azpiegitura_birtuala/1T_Jatetxea_Entorno_Birtuala/docker/chat-java/Dockerfile
+    container_name: jatetxea_chat_dmz
+    restart: unless-stopped
+    ports:
+      - "5555:5555"
+    environment:
+      - TXAT_PORT=5555
+      - TXAT_DB_URL=jdbc:mysql://192.168.10.5:3306/jatetxea_db?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Europe/Madrid
+      - TXAT_DB_USER=${MYSQL_USER:-jatetxea_user}
+      - TXAT_DB_PASS=${DMZ_DB_PASSWORD:-CHANGE_ME_DMZ_DB_PASSWORD}
+      - TXAT_ALLOW_DEMO_FALLBACK=false
+    volumes:
+      - dmz_chat_data:/app/data
+    networks:
+      - dmz_net
+
+  # 4. phpMyAdmin (localhost binding seguruagoa; SSH tunel bidez ireki)
   jatetxea-phpmyadmin:
-    image: phpmyadmin/phpmyadmin:latest
+    image: phpmyadmin:5.2
     container_name: jatetxea_phpmyadmin_dmz
     restart: unless-stopped
     ports:
-      - "8081:80"
+      - "127.0.0.1:8081:80"
     environment:
       - PMA_HOST=192.168.10.5
       - PMA_PORT=3306
       - PMA_ARBITRARY=0
     networks:
       - dmz_net
+
+volumes:
+  dmz_chat_data:
 
 networks:
   dmz_net:
