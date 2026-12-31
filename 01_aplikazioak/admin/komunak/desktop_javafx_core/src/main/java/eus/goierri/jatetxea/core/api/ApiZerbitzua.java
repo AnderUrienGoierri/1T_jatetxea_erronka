@@ -89,9 +89,16 @@ public class ApiZerbitzua {
     }
 
     private HttpRequest.Builder sortuRequestBuilder(String subpath) {
+        String host = System.getenv("COMPUTERNAME");
+        if (host == null || host.isBlank()) host = System.getenv("HOSTNAME");
+        if (host == null || host.isBlank()) host = "unknown";
+        String osUser = System.getProperty("user.name", "-");
+
         HttpRequest.Builder builder = HttpRequest.newBuilder()
                 .uri(URI.create(BASE_URL + subpath))
                 .header("X-App-Id", getAppId())
+                .header("X-Client-Host", host.trim())
+                .header("X-Client-User", osUser.trim())
                 .timeout(Duration.ofSeconds(5));
 
         String token = Sesioa.getJwtToken();
