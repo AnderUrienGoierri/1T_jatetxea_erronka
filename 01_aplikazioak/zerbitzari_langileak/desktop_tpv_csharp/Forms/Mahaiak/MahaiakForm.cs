@@ -318,12 +318,24 @@ public partial class MahaiakForm : BaseTpvForm
         Theme.StyleButton(btnErreserbak, Theme.PurpleBg, Theme.Purple, Theme.PurpleBorder, radius: 10, fontSize: 9.5f);
         Theme.StyleButton(btnFreskatu, Theme.StoneMist, Theme.EspressoInk, Theme.WarmTaupe, radius: 10, fontSize: 9.5f);
         Theme.StyleButton(btnLogout, Theme.ChiantiPrimary, Theme.MarbleWhite, null, radius: 10, fontSize: 9.5f);
-        foreach (var b in new[] { _btnTxata, btnErreserbak, btnFreskatu, btnLogout })
+
+        lblAvatarCircle.Anchor = AnchorStyles.None;
+        lblAvatarCircle.Margin = new Padding(0, 0, 10, 0);
+        tblServerInfo.Anchor = AnchorStyles.None;
+        tblServerInfo.Margin = new Padding(0, 0, 16, 0);
+
+        Button[] topBtns = { _btnTxata, btnErreserbak, btnFreskatu, btnLogout };
+        for (int i = 0; i < topBtns.Length; i++)
         {
+            var b = topBtns[i];
+            b.Anchor = AnchorStyles.None;
             b.AutoSize = true;
             b.AutoSizeMode = AutoSizeMode.GrowAndShrink;
             b.MinimumSize = new Size(88, 42);
-            b.Padding = new Padding(14, 6, 14, 6);
+            b.MaximumSize = new Size(0, 42);
+            b.Height = 42;
+            b.Padding = new Padding(14, 0, 14, 0);
+            b.Margin = new Padding(0, 0, i == topBtns.Length - 1 ? 0 : 8, 0);
         }
     }
 
@@ -386,18 +398,24 @@ public partial class MahaiakForm : BaseTpvForm
         lblAvatarCircle.Paint += (s, e) =>
         {
             e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
+            e.Graphics.TextRenderingHint = System.Drawing.Text.TextRenderingHint.ClearTypeGridFit;
 
+            var rect = new RectangleF(2f, 2f, lblAvatarCircle.Width - 5f, lblAvatarCircle.Height - 5f);
             using var bgBrush = new SolidBrush(Theme.StoneMist);
-            e.Graphics.FillEllipse(bgBrush, 2, 2, lblAvatarCircle.Width - 5, lblAvatarCircle.Height - 5);
+            e.Graphics.FillEllipse(bgBrush, rect);
 
             using var pen = new Pen(Theme.GoldBorder, 1.6f);
-            e.Graphics.DrawEllipse(pen, 2, 2, lblAvatarCircle.Width - 5, lblAvatarCircle.Height - 5);
+            e.Graphics.DrawEllipse(pen, rect);
 
-            using var avatarFont = Theme.BodyFont(this, 12f, bold: true);
-            TextRenderer.DrawText(e.Graphics, lblAvatarCircle.Text, avatarFont,
-                new Rectangle(0, 0, lblAvatarCircle.Width, lblAvatarCircle.Height),
-                Theme.ChiantiPrimary,
-                TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
+            using var avatarFont = Theme.BodyFont(this, 12.5f, bold: true);
+            using var fgBrush = new SolidBrush(Theme.ChiantiPrimary);
+            using var sf = new StringFormat
+            {
+                Alignment = StringAlignment.Center,
+                LineAlignment = StringAlignment.Center,
+                FormatFlags = StringFormatFlags.NoClip
+            };
+            e.Graphics.DrawString(lblAvatarCircle.Text, avatarFont, fgBrush, rect, sf);
         };
     }
 
@@ -812,7 +830,7 @@ public partial class MahaiakForm : BaseTpvForm
     {
         ui.Mahaia = mahaia;
 
-        string tit = $"Mahaia {mahaia.Zenbakia}";
+        string tit = $"M{mahaia.Zenbakia}";
         if (ui.LblZenbakia.Text != tit) ui.LblZenbakia.Text = tit;
 
         string seats = string.IsNullOrWhiteSpace(mahaia.Kokapena)
@@ -822,7 +840,7 @@ public partial class MahaiakForm : BaseTpvForm
 
         string egoeraText = mahaia.Egoera switch
         {
-            "Libre" => "● Librea",
+            "Libre" => "● Libre",
             "Okupatuta" => "● Okupatuta",
             "Eskaera bidean" => "● Sukaldean",
             "Garbitzen" => "● Garbitzen",

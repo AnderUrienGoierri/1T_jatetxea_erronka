@@ -40,6 +40,8 @@ public class ApiService : IApiService
         };
         http.DefaultRequestHeaders.Add("X-App-Id", "csharp_tpv");
         http.DefaultRequestHeaders.Add("X-App-Name", "C# TPV Areto & Kutxazaina");
+        http.DefaultRequestHeaders.Add("X-Client-Host", Environment.MachineName);
+        http.DefaultRequestHeaders.Add("X-Client-User", Environment.UserName);
         http.DefaultRequestHeaders.UserAgent.ParseAdd("Jatetxea.Desktop/1.0 (WindowsForms .NET10)");
         return http;
     }

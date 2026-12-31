@@ -58,9 +58,9 @@ public partial class EskaeraForm : BaseTpvForm
         Text = _dagoenekoEskaeraId.HasValue
             ? $"T1 Jatetxea - Platerak Gehitu - Mahaia {_mahaia.Zenbakia}"
             : $"T1 Jatetxea - Komanda Berria - Mahaia {_mahaia.Zenbakia}";
-        lblMahaiaTit.Text = $"T1 Jatetxea - Mahaia {_mahaia.Zenbakia}";
+        lblMahaiaTit.Text = $"T1 JATETXEA · M{_mahaia.Zenbakia}";
         lblZerbitzaria.Text = $"Zerbitzaria: {_langilea.Izena} ({_pertsonaKopurua} pax)";
-        lblKomandaTit.Text = $"ESKAERA - Mahaia {_mahaia.Zenbakia}";
+        lblKomandaTit.Text = $"ESKAERA · M{_mahaia.Zenbakia}";
 
         if (_dagoenekoEskaeraId.HasValue)
         {
@@ -146,6 +146,15 @@ public partial class EskaeraForm : BaseTpvForm
         BackColor = Theme.WarmLinen;
         pnlTopBar.BackColor = Theme.MarbleWhite;
         pnlKategoriak.BackColor = Theme.MarbleWhite;
+        pnlKategoriak.AutoSize = true;
+        pnlKategoriak.AutoSizeMode = AutoSizeMode.GrowAndShrink;
+        pnlKategoriak.Padding = new Padding(12, 10, 12, 10);
+        pnlKategoriak.WrapContents = true;
+        pnlKategoriak.Paint += (s, e) =>
+        {
+            using var pen = new Pen(Theme.WarmTaupe, 1.2f);
+            e.Graphics.DrawLine(pen, 0, pnlKategoriak.Height - 1, pnlKategoriak.Width, pnlKategoriak.Height - 1);
+        };
         _pnlEdariAzpikategoriak.BackColor = Theme.WarmLinen;
         pnlKategoriaIzenburua.BackColor = Theme.WarmLinen;
         pnlPlaterak.BackColor = Theme.WarmLinen;
@@ -240,12 +249,17 @@ public partial class EskaeraForm : BaseTpvForm
         _pnlEdariAzpikategoriak.MaximumSize = new Size(Math.Max(300, splitMain.Panel1.ClientSize.Width - 24), 0);
 
         Button[] katBtns = { btnKatEdariak, btnKatHastekoak, _btnKatLehena, btnKatHaragiak, btnKatPostreak, btnKatGuztiak };
+        int katH = Theme.S(this, 40);
         foreach (var b in katBtns)
         {
+            b.Anchor = AnchorStyles.None;
             b.AutoSize = true;
-            b.MinimumSize = new Size(0, 38);
-            b.Padding = new Padding(14, 0, 14, 0);
-            b.Margin = new Padding(0, 0, 8, 0);
+            b.AutoSizeMode = AutoSizeMode.GrowAndShrink;
+            b.MinimumSize = new Size(Theme.S(this, 92), katH);
+            b.MaximumSize = new Size(0, katH);
+            b.Height = katH;
+            b.Padding = new Padding(Theme.S(this, 16), 0, Theme.S(this, 16), 0);
+            b.Margin = new Padding(0, Theme.S(this, 2), Theme.S(this, 10), Theme.S(this, 2));
         }
 
         EgokituKarritoEtaPlaterak();
@@ -443,9 +457,16 @@ public partial class EskaeraForm : BaseTpvForm
         foreach (var (btn, kat) in btns)
         {
             bool isAktiboa = kat.Equals(_aukeratutakoKategoria, StringComparison.OrdinalIgnoreCase);
-            btn.Font = Theme.BodyFont(this, 10.5f, bold: isAktiboa);
-            btn.ForeColor = isAktiboa ? Theme.ChiantiPrimary : Theme.WarmSlate;
-            btn.BackColor = isAktiboa ? Theme.ChiantiTint : Theme.MarbleWhite;
+            if (isAktiboa)
+            {
+                Theme.StyleButton(btn, Theme.ChiantiTint, Theme.ChiantiPrimary, Theme.ChiantiPrimary, radius: 10, fontSize: 10f);
+            }
+            else
+            {
+                Theme.StyleButton(btn, Theme.StoneMist, Theme.WarmSlate, Theme.WarmTaupe, radius: 10, fontSize: 10f);
+                btn.Font = Theme.BodyFont(this, 10f, bold: false);
+            }
+            btn.Invalidate();
         }
     }
 

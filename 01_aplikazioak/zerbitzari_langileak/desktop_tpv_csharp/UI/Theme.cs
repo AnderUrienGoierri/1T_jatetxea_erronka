@@ -122,30 +122,36 @@ public static class Theme
 
     public static Font DisplayFont(float size, FontStyle style = FontStyle.Bold)
     {
-        if (CinzelFamily != null)
-            return new Font(CinzelFamily, size, style);
-        return new Font("Georgia", size, style);
+        float adj = Math.Max(8f, size * 0.94f);
+        if (MonoFamily != null)
+            return new Font(MonoFamily, adj, style);
+        return new Font("Consolas", adj, style);
     }
 
     public static Font DisplayFont(Control? c, float ptSize, FontStyle style = FontStyle.Bold)
     {
-        float px = PtToPx(c, ptSize);
-        if (CinzelFamily != null)
-            return new Font(CinzelFamily, px, style, GraphicsUnit.Pixel);
-        return new Font("Georgia", px, style, GraphicsUnit.Pixel);
+        float px = PtToPx(c, Math.Max(8f, ptSize * 0.94f));
+        if (MonoFamily != null)
+            return new Font(MonoFamily, px, style, GraphicsUnit.Pixel);
+        return new Font("Consolas", px, style, GraphicsUnit.Pixel);
     }
 
     public static Font BodyFont(float size, bool bold = false)
     {
         FontStyle style = bold ? FontStyle.Bold : FontStyle.Regular;
-        // Segoe UI Windows ClearType-ekin perfektuki errendatzen da (espaziatu garbia, lausotasunik gabe)
-        return new Font("Segoe UI", size, style);
+        float adj = Math.Max(7.5f, size * 0.92f);
+        if (MonoFamily != null)
+            return new Font(MonoFamily, adj, style);
+        return new Font("Consolas", adj, style);
     }
 
     public static Font BodyFont(Control? c, float ptSize, bool bold = false, FontStyle? explicitStyle = null)
     {
         FontStyle style = explicitStyle ?? (bold ? FontStyle.Bold : FontStyle.Regular);
-        return new Font("Segoe UI", PtToPx(c, ptSize), style, GraphicsUnit.Pixel);
+        float px = PtToPx(c, Math.Max(7.5f, ptSize * 0.92f));
+        if (MonoFamily != null)
+            return new Font(MonoFamily, px, style, GraphicsUnit.Pixel);
+        return new Font("Consolas", px, style, GraphicsUnit.Pixel);
     }
 
     public static Font MonoFont(float size, bool bold = true)

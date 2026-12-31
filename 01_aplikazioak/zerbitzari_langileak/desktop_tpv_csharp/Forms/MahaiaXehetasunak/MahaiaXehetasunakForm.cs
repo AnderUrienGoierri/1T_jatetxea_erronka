@@ -1137,7 +1137,7 @@ public partial class MahaiaXehetasunakForm : BaseTpvForm
                 if (ok)
                 {
                     _mahaia.Egoera = "Libre";
-                    MessageBox.Show($"Mahaia {_mahaia.Zenbakia} 'Librea' egoerara aldatu da.", "Mahaia Garbituta", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    MessageBox.Show($"Mahaia {_mahaia.Zenbakia} 'Libre' egoerara aldatu da.", "Mahaia Garbituta", MessageBoxButtons.OK, MessageBoxIcon.Information);
                     Close();
                 }
                 else

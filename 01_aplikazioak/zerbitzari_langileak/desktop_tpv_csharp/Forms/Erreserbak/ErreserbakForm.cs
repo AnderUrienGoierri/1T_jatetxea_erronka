@@ -59,7 +59,7 @@ public partial class ErreserbakForm : BaseTpvForm
         _pnlRightDetails.BackColor = Theme.WarmLinen;
         pnlSelectedDayHeader.BackColor = Theme.MarbleWhite;
         Theme.StyleButton(btnFreskatu, Theme.StoneMist, Theme.EspressoInk, Theme.WarmTaupe, radius: 10, fontSize: 9.5f);
-        Theme.StyleButton(btnBerriaTop, Theme.ChiantiPrimary, Theme.MarbleWhite, null, radius: 10, fontSize: 9.5f);
+        Theme.StyleButton(btnBerriaTop, Color.FromArgb(22, 163, 74), Theme.MarbleWhite, null, radius: 10, fontSize: 9.5f);
         Theme.StyleButton(btnEgunekoErreserba, Theme.ChiantiPrimary, Theme.MarbleWhite, null, radius: 10, fontSize: 9.5f);
 
         // Goiburuan "< Itzuli" botoia gehitu aurreko pantailara itzultzeko
@@ -67,14 +67,14 @@ public partial class ErreserbakForm : BaseTpvForm
         {
             AutoSize = true,
             AutoSizeMode = AutoSizeMode.GrowAndShrink,
-            MinimumSize = new Size(100, 40),
-            Padding = new Padding(14, 6, 14, 6),
-            Margin = new Padding(0, 4, 10, 4),
+            MinimumSize = new Size(96, 38),
+            Padding = new Padding(14, 4, 14, 4),
+            Margin = new Padding(0, 0, 10, 0),
             Text = "< Itzuli",
             Cursor = Cursors.Hand,
             Name = "btnItzuli"
         };
-        Theme.StyleButton(btnItzuli, Theme.StoneMist, Theme.EspressoInk, Theme.WarmTaupe, radius: 10, fontSize: 9.5f);
+        Theme.StyleButton(btnItzuli, Theme.MarbleWhite, Theme.EspressoInk, Theme.WarmTaupe, radius: 10, fontSize: 9.5f);
         btnItzuli.Click += (s, e) =>
         {
             if (ItzuliMahaietara != null) ItzuliMahaietara();
@@ -82,17 +82,29 @@ public partial class ErreserbakForm : BaseTpvForm
         };
         pnlHeaderButtons.Controls.Add(btnItzuli);
         pnlHeaderButtons.Controls.SetChildIndex(btnItzuli, 0);
-        pnlHeader.AutoSize = true;
-        pnlHeader.AutoSizeMode = AutoSizeMode.GrowAndShrink;
-        pnlHeader.MinimumSize = new Size(0, 88);
+        pnlHeaderButtons.AutoSize = true;
+        pnlHeaderButtons.AutoSizeMode = AutoSizeMode.GrowAndShrink;
+        pnlHeaderButtons.Anchor = AnchorStyles.Right;
+        pnlHeaderButtons.Padding = new Padding(0);
+        pnlHeaderButtons.Margin = new Padding(12, 0, 0, 0);
+
+        pnlHeader.AutoSize = false;
+        pnlHeader.MinimumSize = Size.Empty;
+        pnlHeader.Height = Theme.S(this, 88);
+        pnlHeader.Padding = new Padding(24, 12, 24, 12);
+
         btnFreskatu.AutoSize = true;
         btnFreskatu.AutoSizeMode = AutoSizeMode.GrowAndShrink;
-        btnFreskatu.MinimumSize = new Size(100, 40);
-        btnFreskatu.Padding = new Padding(14, 6, 14, 6);
+        btnFreskatu.MinimumSize = new Size(96, 38);
+        btnFreskatu.Padding = new Padding(14, 4, 14, 4);
+        btnFreskatu.Margin = new Padding(0, 0, 10, 0);
+
         btnBerriaTop.AutoSize = true;
         btnBerriaTop.AutoSizeMode = AutoSizeMode.GrowAndShrink;
-        btnBerriaTop.MinimumSize = new Size(160, 40);
-        btnBerriaTop.Padding = new Padding(16, 6, 16, 6);
+        btnBerriaTop.MinimumSize = new Size(165, 38);
+        btnBerriaTop.Padding = new Padding(16, 4, 16, 4);
+        btnBerriaTop.Margin = new Padding(0);
+
         btnEgunekoErreserba.AutoSize = true;
         btnEgunekoErreserba.AutoSizeMode = AutoSizeMode.GrowAndShrink;
         btnEgunekoErreserba.MinimumSize = new Size(160, 40);
@@ -208,6 +220,7 @@ public partial class ErreserbakForm : BaseTpvForm
     private void EgokituResponsiveDiseinua()
     {
         EgokituSplitMain();
+        pnlHeader.Height = Theme.S(this, 88);
         lblSub.Visible = ClientSize.Width >= 900;
         lblTit.ForeColor = Theme.MarbleWhite;
         lblSub.ForeColor = Theme.ChiantiTint;
@@ -512,7 +525,7 @@ public partial class ErreserbakForm : BaseTpvForm
 
         _lblSelectedDayStats.Text = guztiraErreserbak > 0
             ? $"Guztira: {guztiraErreserbak} erreserba egun honetan ({guztiraPax} pertsona)"
-            : "Ez dago erreserbarik egun honetan (Mahaia guztiak libre)";
+            : "Ez dago erreserbarik egun honetan (Mahai guztiak libre)";
 
         int containerWidth = Math.Max(320, _pnlTurnosContainer.ClientSize.Width - 26);
 
