@@ -204,6 +204,7 @@ fun LoginScreen(
                         val saioData = res.body()?.data
                         val saioLangilea = saioData?.langilea ?: langilea
                         ApiClient.authToken = saioData?.token
+                        ApiClient.currentUserName = saioLangilea.izena.ifBlank { saioLangilea.erabiltzailea }
                         AppPreferences.unekoPina = unekoPina
                         pinModalIrekita = false
                         onLoginSuccess(saioLangilea)

@@ -108,6 +108,7 @@ fun KomanderaApp(onMezuaBistaratu: (String) -> Unit) {
                 },
                 onSaioaItxi = {
                     ApiClient.authToken = null
+                    ApiClient.currentUserName = null
                     AppPreferences.unekoPina = ""
                     unekoZerbitzaria = null
                     onMezuaBistaratu(

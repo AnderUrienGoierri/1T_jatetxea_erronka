@@ -90,9 +90,8 @@ fun MahaiakScreen(
 
     LaunchedEffect(Unit) {
         kargatuMahaiak()
-        // Mahaien egoera aldaketak ikusgai mantentzeko, aldizka freskatzen da; pantaila uztean efektua amaitzen da.
-        while (true) {
-            delay(5000)
+        // SSE bidez entzuten dugu (aldaketa dagoenean soilik freskatzen da, 5s polling zaratarik gabe)
+        ApiClient.observeEvents {
             kargatuMahaiak(erakutsiKargatzen = false)
         }
     }

@@ -112,9 +112,8 @@ fun MahaiaXehetasunakScreen(
 
     LaunchedEffect(mahaiId) {
         kargatuDatuak(erakutsiKargatzen = true)
-        while (true) {
-            delay(3500)
-            // Ez freskatu erabiltzailearen ekintza edo ordainketa-dialogoa martxan dagoenean.
+        // SSE bidez entzuten dugu (aldaketa dagoenean soilik freskatzen da, polling zaratarik gabe)
+        ApiClient.observeEvents {
             if (!ekintzanAri && !ordainketaDialogIrekita) {
                 kargatuDatuak(erakutsiKargatzen = false)
             }
@@ -984,9 +983,9 @@ fun EskaeraLerroElementua(
 ) {
     val egoeraKolorea = when (lerro.egoera.lowercase()) {
         "irekia", "eskatua" -> StatusPending
-        "sukaldean" -> AmberAccent
-        "prestatua" -> StatusFree
-        "zerbitzatua" -> MaterialTheme.colorScheme.onSurfaceVariant
+        "sukaldean", "martxan", "prestatzen" -> AmberAccent
+        "prest", "prestatua", "eginda" -> StatusFree
+        "zerbitzatua", "zerbitzatuta" -> MaterialTheme.colorScheme.onSurfaceVariant
         else -> MaterialTheme.colorScheme.onSurfaceVariant
     }
     // Sukaldera bidali gabe edo zerbitzatu gabe dauden lerroak soilik ezaba daitezke
@@ -994,6 +993,8 @@ fun EskaeraLerroElementua(
         lerro.egoera.equals("Irekia", ignoreCase = true)
 
     val zerbitzaDaiteke = lerro.egoera.equals("Prestatua", ignoreCase = true) ||
+        lerro.egoera.equals("Prest", ignoreCase = true) ||
+        lerro.egoera.equals("Eginda", ignoreCase = true) ||
         (KategoriaLaguntzailea.daBarrakoProduktua(lerro.kategoria) &&
             (lerro.egoera.equals("Eskatua", ignoreCase = true) || lerro.egoera.equals("Irekia", ignoreCase = true)))
 
