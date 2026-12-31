@@ -24,12 +24,18 @@ if (!$api_base_url) {
 function call_api(string $method, string $url, ?array $payload = null): array {
     $res = execute_http_request($method, $url, $payload);
 
-    // Docker sareko jatetxea-api:5000 erantzunik gabe badago, probatu ostalariaren portu lokala (host.docker.internal:5050)
+    // Docker sareko jatetxea-api:5000 erantzunik gabe badago, probatu ostalariaren 5050 ataka
     if (($res['status'] === 0 || $res['status'] >= 500) && strpos($url, 'jatetxea-api:5000') !== false) {
-        $fallbackUrl = str_replace('jatetxea-api:5000', 'host.docker.internal:5050', $url);
-        $resFallback = execute_http_request($method, $fallbackUrl, $payload);
-        if ($resFallback['status'] > 0 && $resFallback['status'] < 500) {
-            return $resFallback;
+        $fallbackHosts = ['host.docker.internal:5050', '127.0.0.1:5050'];
+        if (!empty($_SERVER['SERVER_ADDR']) && filter_var($_SERVER['SERVER_ADDR'], FILTER_VALIDATE_IP)) {
+            $fallbackHosts[] = $_SERVER['SERVER_ADDR'] . ':5050';
+        }
+        foreach ($fallbackHosts as $hostPort) {
+            $fallbackUrl = str_replace('jatetxea-api:5000', $hostPort, $url);
+            $resFallback = execute_http_request($method, $fallbackUrl, $payload);
+            if ($resFallback['status'] > 0 && $resFallback['status'] < 500) {
+                return $resFallback;
+            }
         }
     }
 
@@ -49,8 +55,8 @@ function execute_http_request(string $method, string $url, ?array $payload = nul
         $ch = curl_init();
         curl_setopt($ch, CURLOPT_URL, $url);
         curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
-        curl_setopt($ch, CURLOPT_CONNECTTIMEOUT_MS, 500);
-        curl_setopt($ch, CURLOPT_TIMEOUT_MS, 1500);
+        curl_setopt($ch, CURLOPT_CONNECTTIMEOUT_MS, 1500);
+        curl_setopt($ch, CURLOPT_TIMEOUT_MS, 4000);
         curl_setopt($ch, CURLOPT_CUSTOMREQUEST, $method);
 
         $headers = [
