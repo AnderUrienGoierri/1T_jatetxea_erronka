@@ -85,15 +85,6 @@ object ProductImageLoader {
 
     fun resolveAssetPath(context: Context, plateraId: Int, izena: String, kategoria: String): String? {
         ensureIndex(context)
-        val sharedKey = when (izena) {
-            "Freskagarria (Kola, Laranja, Limoia 33cl)" -> "platerak/freskagarria.jpg"
-            "Etxeko Sagar Zuku Ekologikoa (25cl)" -> "platerak/sagar-zukua.jpg"
-            "Tonika Premium (20cl)" -> "platerak/tonika.jpg"
-            "Limonada Etxekoa Menta Freskoarekin" -> "platerak/limonada-menta.jpg"
-            "Mosto Gorria (20cl)" -> "platerak/mosto-gorria.jpg"
-            else -> null
-        }
-        if (sharedKey != null) return "images/shared/$sharedKey"
         val pFiles = platerakFiles.orEmpty()
         val kFiles = kategoriakFiles.orEmpty()
 
@@ -156,7 +147,13 @@ object ProductImageLoader {
                         }
                     }
                     val data = bytes.toByteArray()
-                    val bitmap = BitmapFactory.decodeByteArray(data, 0, data.size)
+                    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                    BitmapFactory.decodeByteArray(data, 0, data.size, bounds)
+                    var sample = 1
+                    val maxDim = maxOf(bounds.outWidth, bounds.outHeight)
+                    while (maxDim / sample > 512) sample *= 2
+                    val decodeOpts = BitmapFactory.Options().apply { inSampleSize = sample }
+                    val bitmap = BitmapFactory.decodeByteArray(data, 0, data.size, decodeOpts)
                         ?: throw IOException("Ezin da irudia deskodetu")
                     bitmap.asImageBitmap().also { bitmapCache.put(cacheKey, it) }
                 }
