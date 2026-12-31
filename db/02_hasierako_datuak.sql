@@ -105,9 +105,9 @@ INSERT INTO platerak (izena, deskribapena, kategoria, prezioa, alergenoak, irudi
 ('Gildak eta Antxoak Olio Epelekin', 'Kantauriko antxoak, Ibarrako piparrak eta oliba berdeak', 'Sarrerakoa', 9.50, 'Arraina', NULL),
 -- Lehen Platerak (4)
 ('Tolosako Babarrunak', 'Sakramentu guztiekin', 'Lehena', 14.00, NULL, NULL),
-('Porrusalda Bakailao Miguekin', 'Tradizionala baratze-puerroekin eta bakailao mamitsuarekin', 'Lehena', 10.50, 'Arraina', NULL),
+('Porrusalda Bakailuarekin', 'Tradizionala baratze-puerroekin eta bakailao mamitsuarekin', 'Lehena', 10.50, 'Arraina', NULL),
 ('Sasoiko Barazki Menestra', 'Goierriko barazki freskoak birjina olioarekin erregosiak', 'Lehena', 12.50, NULL, NULL),
-('Onddo eta Idiazabal Risotto Kremozua', 'Boletus edulis onddoak eta Idiazabal gazta urtua', 'Lehena', 15.00, 'Laktosa', NULL),
+('Onddo eta Idiazabal Risottoa', 'Boletus edulis onddoak eta Idiazabal gazta urtua', 'Lehena', 15.00, 'Laktosa', NULL),
 -- Bigarren Platerak (6)
 ('Txuleta Errea (kg)', 'Euskal Okela plantxan gatz lodiarekin', 'Bigarrena', 45.00, NULL, NULL),
 ('Bakailaoa Bizkaitar Erara', 'Tradizionala piperrekin', 'Bigarrena', 18.50, 'Arraina', NULL),
@@ -204,17 +204,17 @@ UNION ALL SELECT p.id, l.id, 0.050 FROM platerak p, lehengaiak l WHERE p.izena =
 UNION ALL SELECT p.id, l.id, 0.080 FROM platerak p, lehengaiak l WHERE p.izena = 'Gildak eta Antxoak Olio Epelekin' AND l.izena = 'Antxoak Kantaurikoak'
 UNION ALL SELECT p.id, l.id, 0.060 FROM platerak p, lehengaiak l WHERE p.izena = 'Gildak eta Antxoak Olio Epelekin' AND l.izena = 'Piparrak eta Olibak'
 UNION ALL SELECT p.id, l.id, 0.030 FROM platerak p, lehengaiak l WHERE p.izena = 'Gildak eta Antxoak Olio Epelekin' AND l.izena = 'Oliba Olio Birjina'
-UNION ALL SELECT p.id, l.id, 0.200 FROM platerak p, lehengaiak l WHERE p.izena = 'Porrusalda Bakailao Miguekin' AND l.izena = 'Puerroak eta Barazkiak'
-UNION ALL SELECT p.id, l.id, 0.150 FROM platerak p, lehengaiak l WHERE p.izena = 'Porrusalda Bakailao Miguekin' AND l.izena = 'Patatak'
-UNION ALL SELECT p.id, l.id, 0.080 FROM platerak p, lehengaiak l WHERE p.izena = 'Porrusalda Bakailao Miguekin' AND l.izena = 'Bakailao Gazitua'
-UNION ALL SELECT p.id, l.id, 0.020 FROM platerak p, lehengaiak l WHERE p.izena = 'Porrusalda Bakailao Miguekin' AND l.izena = 'Oliba Olio Birjina'
+UNION ALL SELECT p.id, l.id, 0.200 FROM platerak p, lehengaiak l WHERE p.izena = 'Porrusalda Bakailuarekin' AND l.izena = 'Puerroak eta Barazkiak'
+UNION ALL SELECT p.id, l.id, 0.150 FROM platerak p, lehengaiak l WHERE p.izena = 'Porrusalda Bakailuarekin' AND l.izena = 'Patatak'
+UNION ALL SELECT p.id, l.id, 0.080 FROM platerak p, lehengaiak l WHERE p.izena = 'Porrusalda Bakailuarekin' AND l.izena = 'Bakailao Gazitua'
+UNION ALL SELECT p.id, l.id, 0.020 FROM platerak p, lehengaiak l WHERE p.izena = 'Porrusalda Bakailuarekin' AND l.izena = 'Oliba Olio Birjina'
 UNION ALL SELECT p.id, l.id, 0.350 FROM platerak p, lehengaiak l WHERE p.izena = 'Sasoiko Barazki Menestra' AND l.izena = 'Puerroak eta Barazkiak'
 UNION ALL SELECT p.id, l.id, 0.025 FROM platerak p, lehengaiak l WHERE p.izena = 'Sasoiko Barazki Menestra' AND l.izena = 'Oliba Olio Birjina'
-UNION ALL SELECT p.id, l.id, 0.120 FROM platerak p, lehengaiak l WHERE p.izena = 'Onddo eta Idiazabal Risotto Kremozua' AND l.izena = 'Arroza'
-UNION ALL SELECT p.id, l.id, 0.100 FROM platerak p, lehengaiak l WHERE p.izena = 'Onddo eta Idiazabal Risotto Kremozua' AND l.izena = 'Boletus Onddoak'
-UNION ALL SELECT p.id, l.id, 0.040 FROM platerak p, lehengaiak l WHERE p.izena = 'Onddo eta Idiazabal Risotto Kremozua' AND l.izena = 'Idiazabal Gazta'
-UNION ALL SELECT p.id, l.id, 0.250 FROM platerak p, lehengaiak l WHERE p.izena = 'Onddo eta Idiazabal Risotto Kremozua' AND l.izena = 'Barazki Salda'
-UNION ALL SELECT p.id, l.id, 0.020 FROM platerak p, lehengaiak l WHERE p.izena = 'Onddo eta Idiazabal Risotto Kremozua' AND l.izena = 'Oliba Olio Birjina'
+UNION ALL SELECT p.id, l.id, 0.120 FROM platerak p, lehengaiak l WHERE p.izena = 'Onddo eta Idiazabal Risottoa' AND l.izena = 'Arroza'
+UNION ALL SELECT p.id, l.id, 0.100 FROM platerak p, lehengaiak l WHERE p.izena = 'Onddo eta Idiazabal Risottoa' AND l.izena = 'Boletus Onddoak'
+UNION ALL SELECT p.id, l.id, 0.040 FROM platerak p, lehengaiak l WHERE p.izena = 'Onddo eta Idiazabal Risottoa' AND l.izena = 'Idiazabal Gazta'
+UNION ALL SELECT p.id, l.id, 0.250 FROM platerak p, lehengaiak l WHERE p.izena = 'Onddo eta Idiazabal Risottoa' AND l.izena = 'Barazki Salda'
+UNION ALL SELECT p.id, l.id, 0.020 FROM platerak p, lehengaiak l WHERE p.izena = 'Onddo eta Idiazabal Risottoa' AND l.izena = 'Oliba Olio Birjina'
 UNION ALL SELECT p.id, l.id, 0.350 FROM platerak p, lehengaiak l WHERE p.izena = 'Legatz Errea Orio Erara' AND l.izena = 'Legatza Freskoa'
 UNION ALL SELECT p.id, l.id, 0.020 FROM platerak p, lehengaiak l WHERE p.izena = 'Legatz Errea Orio Erara' AND l.izena = 'Baratxuria eta Gindilla'
 UNION ALL SELECT p.id, l.id, 0.015 FROM platerak p, lehengaiak l WHERE p.izena = 'Legatz Errea Orio Erara' AND l.izena = 'Sagardo Ozpina'
