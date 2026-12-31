@@ -22,8 +22,8 @@ jobs:
 
       - name: Isilpeko Datuen Eskaneatzea (Zero Secret Leakage)
         run: |
-          echo "Isilpeko datuen eskaneatze azkarra martxan..."
-          SUSPICIOUS=$(git grep -EIi '(password\s*=\s*["'\''][^"'\'']+["'\'']|api_key\s*=\s*["'\''][^"'\'']+["'\'']|BEGIN PRIVATE KEY)' -- ':!*.sample' ':!*.example' ':!*appsettings.json' ':!*.md' ':!.github/**' || true)
+          echo "Isilpeko datuen eskaneatze zorrotza martxan..."
+          SUSPICIOUS=$(git grep -EIi '(password\s*=\s*["'\''][^"'\'']+["'\'']|api_key\s*=\s*["'\''][^"'\'']+["'\'']|BEGIN PRIVATE KEY|admin_passwd\s*=\s*[^$[:space:]]|"-pw",\s*"[^"]+"|passwordfld",\s*"[^"]+"|1T_Jatetxea_GoierriEskola_JWT_Segurtasun_Gako|Errotagain169232|Jatetxea2026!|1Taldea1)' -- ':!*.sample' ':!*.example' ':!*.md' ':!.github/**' ':!*.mwb' ':!*.xml' ':!*.pdf' ':!*.docx' || true)
           if [ -n "$SUSPICIOUS" ]; then
             echo "KONTUZ: Isilpeko datu arriskutsuak detektatu dira kodean:"
             echo "$SUSPICIOUS"
@@ -62,7 +62,7 @@ jobs:
           dotnet build "01_aplikazioak/api/backend_rest_api_csharp/Jatetxea.Api.csproj" -c Release --no-restore
 
   admin-it-zentrala-check:
-    name: Admin IT Zentrala Zerbitzaria (.NET)
+    name: Admin IT Zentrala Zerbitzaria (.NET 10)
     runs-on: ubuntu-latest
     steps:
       - name: Kodea Eskuratu
@@ -71,7 +71,7 @@ jobs:
       - name: Ezarri .NET SDK
         uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: '11.0.x'
+          dotnet-version: '10.0.x'
 
       - name: Admin IT Zerbitzaria Konpilatu
         run: |
@@ -82,6 +82,35 @@ jobs:
         run: |
           test -f "01_aplikazioak/admin/admin_IT_zentrala/server/Jatetxea.AdminZentrala/wwwroot/index.html" || exit 1
           echo "wwwroot/index.html fitxategia existitzen da eta osorik dago."
+
+  admin-it-zentrala-rust-check:
+    name: Admin IT Zentrala (Rust)
+    runs-on: windows-latest
+    steps:
+      - name: Kodea Eskuratu
+        uses: actions/checkout@v4
+
+      - name: Cargo Check
+        shell: pwsh
+        run: |
+          cargo check --manifest-path "01_aplikazioak/admin/admin_IT_zentrala_rust/Cargo.toml"
+
+  txatzerb-check:
+    name: TxatZerb C# WIP (.NET 8)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Kodea Eskuratu
+        uses: actions/checkout@v4
+
+      - name: Ezarri .NET SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: TxatZerb Konpilatu
+        run: |
+          dotnet restore "TxatZerb/Taldea1_TxatZerbitzaria.csproj"
+          dotnet build "TxatZerb/Taldea1_TxatZerbitzaria.csproj" -c Release --no-restore
 
   admin-javafx-check:
     name: Admin JavaFX Kudeaketa Desktop (Java 21)
@@ -125,7 +154,7 @@ jobs:
           dotnet build "01_aplikazioak/zerbitzari_langileak/desktop_tpv_csharp/Jatetxea.Desktop.csproj" -c Release --no-restore
 
   javafx-kds-check:
-    name: Desktop JavaFX KDS (Java 21)
+    name: Desktop JavaFX KDS/BDS/Biltegia (Java 21)
     runs-on: ubuntu-latest
     steps:
       - name: Kodea Eskuratu
@@ -140,16 +169,12 @@ jobs:
       - name: Egiaztatu FXML Fitxategiak (XML Sintaxia)
         run: |
           echo "FXML fitxategiak baliozkotzen..."
-          for fxml in $(find 01_aplikazioak -name "*.fxml"); do
+          find 01_aplikazioak -name "*.fxml" -print0 | while IFS= read -r -d '' fxml; do
             echo "Baliozkotzen: $fxml"
-            xmlstarlet val "$fxml" 2>/dev/null || xmllint --noout "$fxml" 2>/dev/null || python3 -c "import xml.etree.ElementTree as ET; ET.parse('$fxml')"
+            xmlstarlet val "$fxml" 2>/dev/null || xmllint --noout "$fxml" 2>/dev/null || python3 -c "import sys, xml.etree.ElementTree as ET; ET.parse(sys.argv[1])" "$fxml"
           done
 
-      - name: TxatAplikazioa Instalatu (Maven Lokala)
-        run: |
-          mvn -B -f 01_aplikazioak/txat_java_app/TxatAplikazioa/pom.xml install -DskipTests
-
-      - name: Maven Konpilazioa (Multi-Modulua)
+      - name: Maven Konpilazioa (Multi-Modulua, TxatAplikazioa barne)
         run: |
           cd 01_aplikazioak/admin/komunak/desktop_javafx_parent
           mvn -B compile test-compile
@@ -169,3 +194,16 @@ jobs:
       - name: Lint PHP Fitxategiak
         run: |
           find 01_aplikazioak/bezeroak/web_php_bezeroak -name "*.php" -print0 | xargs -0 -n1 php -l
+
+  docker-compose-check:
+    name: Docker Compose Balidazioa
+    runs-on: ubuntu-latest
+    steps:
+      - name: Kodea Eskuratu
+        uses: actions/checkout@v4
+
+      - name: Compose Fitxategiak Egiaztatu
+        run: |
+          docker compose -f docker-compose.yml config -q
+          docker compose -f 03_laborategi_fisikoa/docker-compose.dmz.yml --project-directory . config -q
+          echo "Docker Compose fitxategi guztiak baliozkoak dira."

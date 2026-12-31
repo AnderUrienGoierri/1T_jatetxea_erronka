@@ -23,7 +23,7 @@ Agiri honek **1T Jatetxea Kudeaketa Sistema Integralerako** git komit-mezuak ida
    - Tonuak teknikoa, zehatza eta profesionala izan behar du beti.
 
 3. **Urrats Bakar Bakoitzeko Komit Atomiko Txikia (Derrigorrezkoa):**
-   - `gemini/IA_garapena.pdf` metodologiari jarraituz, aldaketak **beti komit txikietan banatu behar dira**, pauso txiki eta zehatz bakoitza bereiziz (adibidez: aktiboak/irudiak gehitzea, logika sortzea, UI integrazioa, dokumentazioa, konfigurazioa).
+   - `.gemini/IA_garapena.pdf` metodologiari jarraituz, aldaketak **beti komit txikietan banatu behar dira**, pauso txiki eta zehatz bakoitza bereiziz (adibidez: aktiboak/irudiak gehitzea, logika sortzea, UI integrazioa, dokumentazioa, konfigurazioa).
    - Ez metatu hainbat aplikazio, modulu edo pauso ezberdinetako aldaketak komit bakar batean.
    - Pantaila, osagai edo konponketa txiki bakoitza egiaztatu bezain laster bere komit atomikoa sortuko da.
 
@@ -50,17 +50,16 @@ Agiri honek **1T Jatetxea Kudeaketa Sistema Integralerako** git komit-mezuak ida
 Esparruak komitak eragiten dion azpisistema edo osagaia adierazten du:
 
 - `api`: ASP.NET Core REST API (5050 ataka, kontroladoreak, DTOak).
-- `admin`: Admin IT Zentrala panela eta kudeaketa zerbitzaria (5000 ataka).
+- `admin`: Admin IT Zentrala panela (Rust `:5001` ofiziala / .NET 10 `:5000`).
 - `desktop-csharp`: C# Windows Forms TPV mahaigaineko bezeroa.
-- `kds-javafx`: JavaFX Sukaldea KDS mahaigaineko panela (FXML, CSS, Controller).
-- `web-php`: Web PHP Frontend publikoa (8085 ataka).
-- `mobile-client`: Flutter bezeroen mugikor-aplikazioa.
-- `mobile-waiter`: Flutter zerbitzarien mugikor-aplikazioa.
+- `kds-javafx`: JavaFX Sukaldea KDS / Barra BDS / Biltegia mahaigaineko panelak (FXML, CSS, Controller).
+- `txat-java`: Barneko Java NDJSON TCP txat zerbitzari kanonikoa eta bezeroa (`:5555`).
+- `web-php`: Web PHP 8.4 Frontend publikoa (`:8085` / `:80`).
 - `android-komandera`: Android Jetpack Compose zerbitzarien komandera aplikazioa.
 - `tv`: Android TV Sukaldea KDS aplikazioa.
 - `github`: `.github` arauak, txantiloiak eta automatizazioak.
 - `config`: Sare-profilak eta ingurune-konfigurazioak.
-- `db`: MySQL 8.0 datu-basea, eskema, migrazioak eta prozedurak.
+- `db`: MySQL 8.4 datu-basea, eskema, migrazioak eta prozedurak.
 - `docker`: Docker Compose zerbitzuak eta edukiontziak.
 - `opnsense`: OPNsense suebakia, NAT arauak eta routing-a.
 - `cisco`: Cisco 2960 laborategi fisikoko kommutazioa eta VLANak.
