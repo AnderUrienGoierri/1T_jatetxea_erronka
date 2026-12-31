@@ -298,7 +298,7 @@ public static class AplikazioMonitoreZerbitzua
 
         string? detektatutakoErab = !string.IsNullOrWhiteSpace(erabiltzailea)
             ? erabiltzailea.Trim()
-            : app.LortuErabiltzaileAktiboak(300).FirstOrDefault();
+            : null;
 
         string lekua = DetektatuLekua();
 
