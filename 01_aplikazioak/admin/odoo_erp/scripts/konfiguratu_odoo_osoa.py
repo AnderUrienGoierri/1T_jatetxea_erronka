@@ -1026,7 +1026,8 @@ for emp_id, info in EMP_DATA.items():
 print("=== [7/7] Fitxaketak (hr.attendance) eta Oporrak/Bajak (hr.leave) sortzen ===")
 
 # Idempotent attendances for Nov 23-26, 2026 (realistic restaurant & IT shifts)
-env["hr.attendance"].search([]).unlink()
+if os.environ.get("ODOO_RESET_ATTENDANCE") == "true":
+    env["hr.attendance"].search([]).unlink()
 attendance_rows = [
     # IT Team & Management (Mon-Thu: Nov 23, 24, 25, 26)
     (22, "2026-11-23 08:30:00", "2026-11-23 16:45:00"),
