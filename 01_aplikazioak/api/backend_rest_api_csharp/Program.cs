@@ -243,13 +243,18 @@ app.Use(async (context, next) =>
                 erabiltzailea = auVal.ToString();
         }
 
+        string? clientHost = context.Request.Headers["X-Client-Host"].FirstOrDefault();
+        string? clientUser = context.Request.Headers["X-Client-User"].FirstOrDefault();
+
         AplikazioMonitoreZerbitzua.ErregistratuEskaera(
             appId,
             ip,
             $"{context.Request.Method} {path}",
             erabiltzailea,
             context.Response.StatusCode,
-            sw.ElapsedMilliseconds);
+            sw.ElapsedMilliseconds,
+            clientHost,
+            clientUser);
     }
 });
 

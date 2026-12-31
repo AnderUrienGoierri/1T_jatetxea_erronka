@@ -286,13 +286,29 @@ public static class AplikazioMonitoreZerbitzua
     /// <summary>
     /// Eskaera berria erregistratzen du eta kontsolan zein log zerrendan denbora errealeko mezua gordetzen du.
     /// </summary>
+    private static string NormalizatuMakinaIzena(string? raw)
+    {
+        if (string.IsNullOrWhiteSpace(raw)) return string.Empty;
+        string h = GarbituLogTestua(raw).Trim();
+        string lower = h.ToLowerInvariant();
+        if (lower.Contains("win-u1cn1h8s33s") || lower.Contains("winserv") || lower.Contains("server2025"))
+            return "WinServ2025";
+        if (lower.Contains("windows11") || lower.Contains("win11"))
+            return "Win11Pro";
+        if (lower.Contains("ubuntu") || lower.Contains("1taldea-dmz") || lower.Contains("dmz"))
+            return "Ubuntu-DMZ";
+        return h.Length > 14 ? h[..14] : h;
+    }
+
     public static void ErregistratuEskaera(
         string appId,
         string ipHelbidea,
         string eskaeraBidea,
         string? erabiltzailea = null,
         int egoeraKodea = 200,
-        long iraupenaMs = 0)
+        long iraupenaMs = 0,
+        string? clientHost = null,
+        string? clientUser = null)
     {
         if (string.IsNullOrWhiteSpace(appId)) return;
 
@@ -374,7 +390,12 @@ public static class AplikazioMonitoreZerbitzua
         while (EskaeraLogak.Count > MaxLogKopurua && EskaeraLogak.TryDequeue(out _)) { }
 
         string erabLog = !string.IsNullOrWhiteSpace(detektatutakoErab) ? $" [Erabiltzailea: {safeErab}]" : "";
-        Console.WriteLine($"[{dataStr} {ordua}] [{egoeraKodea}] [APP: {appIzena}]{erabLog} -> {cleanEskaera} ({iraupenaMs}ms, {lekua}, IP: {cleanIp})");
+        string normHost = NormalizatuMakinaIzena(clientHost);
+        string safeWinUser = string.IsNullOrWhiteSpace(clientUser) ? "-" : GarbituLogTestua(clientUser).Trim();
+        string hostLog = (!string.IsNullOrWhiteSpace(normHost) || safeWinUser != "-")
+            ? $" [Host: {(string.IsNullOrWhiteSpace(normHost) ? "-" : normHost)} | Win: {safeWinUser}]"
+            : "";
+        Console.WriteLine($"[{dataStr} {ordua}] [{egoeraKodea}] [APP: {appIzena}]{erabLog}{hostLog} -> {cleanEskaera} ({iraupenaMs}ms, {lekua}, IP: {cleanIp})");
 
         if (!DaZarataPolling(metodoa, bidea))
         {
