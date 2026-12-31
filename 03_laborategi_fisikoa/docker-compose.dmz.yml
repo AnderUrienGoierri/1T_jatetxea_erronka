@@ -42,6 +42,8 @@ services:
       - ./01_aplikazioak/bezeroak/web_php_bezeroak:/var/www/html
     environment:
       - API_BASE_URL=http://jatetxea-api:5000/api/v1
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     depends_on:
       - jatetxea-api
     networks:
