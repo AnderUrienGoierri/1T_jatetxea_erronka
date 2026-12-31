@@ -9,9 +9,9 @@ import java_fx.txataplikazioa.protocol.PacketType;
 import java_fx.txataplikazioa.util.AvatarUtil;
 import java_fx.txataplikazioa.util.ValidationUtil;
 
-import java.io.BufferedReader;
+import java.io.BufferedInputStream;
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
-import java.io.InputStreamReader;
 import java.io.OutputStreamWriter;
 import java.io.PrintWriter;
 import java.net.Socket;
@@ -20,18 +20,24 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
+import java.util.regex.Pattern;
 
 /**
  * Bezero bakoitzeko TCP socket kudeatzailea (bere hari propioan exekutatzen den Runnable).
  */
 public class ClientHandler implements Runnable {
+    private static final int SOCKET_READ_TIMEOUT_MS = 300_000;
+    private static final int MAX_LINE_BYTES = 64 * 1024;
+    private static final Pattern HEX_COLOR_PATTERN = Pattern.compile("^#[0-9A-Fa-f]{6}$");
+
     private final Socket socket;
     private final RoomManager roomManager;
     private final Object writeLock = new Object();
 
     private PrintWriter out;
-    private BufferedReader in;
+    private BufferedInputStream in;
     private volatile boolean running = true;
 
     private AppMode mode;
@@ -47,11 +53,12 @@ public class ClientHandler implements Runnable {
     public void run() {
         try {
             socket.setTcpNoDelay(true);
-            in = new BufferedReader(new InputStreamReader(socket.getInputStream(), StandardCharsets.UTF_8));
+            socket.setSoTimeout(SOCKET_READ_TIMEOUT_MS);
+            in = new BufferedInputStream(socket.getInputStream());
             out = new PrintWriter(new OutputStreamWriter(socket.getOutputStream(), StandardCharsets.UTF_8), true);
 
             String line;
-            while (running && (line = in.readLine()) != null) {
+            while (running && (line = readBoundedLine(in, MAX_LINE_BYTES)) != null) {
                 Packet packet = JsonCodec.decode(line);
                 if (packet == null || packet.getType() == null) {
                     continue;
@@ -59,10 +66,38 @@ public class ClientHandler implements Runnable {
                 handlePacket(packet);
             }
         } catch (IOException ignored) {
-            // Bezeroa deskonektatu da
+            // Bezeroa deskonektatu da edo lerro/denbora muga gainditu da
         } finally {
             cleanup();
         }
+    }
+
+    private static String readBoundedLine(BufferedInputStream input, int maxBytes) throws IOException {
+        ByteArrayOutputStream buffer = new ByteArrayOutputStream(Math.min(256, maxBytes));
+        int b;
+        boolean readAny = false;
+        while ((b = input.read()) != -1) {
+            readAny = true;
+            if (b == '\n') {
+                break;
+            }
+            if (b == '\r') {
+                input.mark(1);
+                int next = input.read();
+                if (next != '\n' && next != -1) {
+                    input.reset();
+                }
+                break;
+            }
+            if (buffer.size() >= maxBytes) {
+                throw new IOException("Paketeak gehienezko tamaina gainditu du (" + maxBytes + " byte).");
+            }
+            buffer.write(b);
+        }
+        if (!readAny) {
+            return null;
+        }
+        return buffer.toString(StandardCharsets.UTF_8);
     }
 
     private void handlePacket(Packet packet) {
@@ -136,8 +171,9 @@ public class ClientHandler implements Runnable {
         }
         String normalizedPhone = ValidationUtil.normalizePhone(rawPhone);
         String displayName = (name == null || name.isBlank()) ? normalizedPhone : name.trim();
-        String color = (packet.getAvatarColor() != null && !packet.getAvatarColor().isBlank())
-                ? packet.getAvatarColor()
+        String rawColor = packet.getAvatarColor();
+        String color = (rawColor != null && HEX_COLOR_PATTERN.matcher(rawColor.trim()).matches())
+                ? rawColor.trim()
                 : AvatarUtil.colorForKey(normalizedPhone);
 
         this.mode = AppMode.OPEN;
@@ -180,17 +216,21 @@ public class ClientHandler implements Runnable {
     }
 
     public boolean hasRoomAccess(String roomId) {
-        if (roomId == null) {
+        if (roomId == null || roomId.isBlank() || user == null || user.getId() == null) {
             return false;
         }
-        if (roomId.startsWith("DM:")) {
-            return true;
+        String trimmed = roomId.trim();
+        if (trimmed.startsWith("DM:")) {
+            String[] parts = trimmed.split(":", -1);
+            if (parts.length != 3) {
+                return false;
+            }
+            String currentId = user.getId().trim().toLowerCase(Locale.ROOT);
+            String userA = parts[1].trim().toLowerCase(Locale.ROOT);
+            String userB = parts[2].trim().toLowerCase(Locale.ROOT);
+            return !currentId.isEmpty() && (currentId.equals(userA) || currentId.equals(userB));
         }
-        if (mode == AppMode.JATETXEA_1T) {
-            Department dept = Department.fromCode(roomId);
-            return dept != null && dept != Department.PUBLIKOA;
-        }
-        return allowedRooms.contains(roomId);
+        return allowedRooms.contains(trimmed) || allowedRooms.contains(trimmed.toUpperCase(Locale.ROOT));
     }
 
     public AppMode getMode() {

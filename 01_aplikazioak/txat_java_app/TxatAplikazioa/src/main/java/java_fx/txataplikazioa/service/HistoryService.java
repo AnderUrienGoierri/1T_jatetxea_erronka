@@ -45,9 +45,11 @@ public class HistoryService {
         }
         String key = buildStoreKey(mode, msg.getRoomId());
         List<ChatMessage> list = memoryStore.computeIfAbsent(key, k -> new CopyOnWriteArrayList<>());
-        list.add(msg);
-        while (list.size() > MAX_MESSAGES_PER_ROOM) {
-            list.remove(0);
+        synchronized (list) {
+            list.add(msg);
+            while (list.size() > MAX_MESSAGES_PER_ROOM) {
+                list.remove(0);
+            }
         }
 
         if (mode == AppMode.JATETXEA_1T && senderDbId > 0) {
@@ -113,7 +115,8 @@ public class HistoryService {
                 while (rs.next()) {
                     String fullName = (rs.getString("izena") + " " +
                             (rs.getString("abizena") != null ? rs.getString("abizena") : "")).trim();
-                    String ts = rs.getTimestamp("sortze_data").toLocalDateTime().toString();
+                    java.sql.Timestamp sortzeData = rs.getTimestamp("sortze_data");
+                    String ts = sortzeData != null ? sortzeData.toLocalDateTime().toString() : "";
                     boolean isPrivate = roomId.startsWith("DM:");
                     ChatMessage cm = new ChatMessage(
                             "db-" + rs.getInt("id"),

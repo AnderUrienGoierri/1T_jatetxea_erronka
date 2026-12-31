@@ -220,6 +220,9 @@ public class RoomManager {
     }
 
     public void sendHistory(ClientHandler requester, String roomId) {
+        if (!requester.hasRoomAccess(roomId)) {
+            return;
+        }
         List<ChatMessage> history = historyService.getHistory(requester.getMode(), roomId);
         Packet res = new Packet(PacketType.HISTORY_RES);
         res.setMode(requester.getMode());
