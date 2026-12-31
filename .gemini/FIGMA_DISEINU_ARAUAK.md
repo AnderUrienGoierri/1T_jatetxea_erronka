@@ -1,6 +1,6 @@
 # 1T Jatetxea - Figma Diseinu Sistema eta Interfaze Arauak
 
-Dokumentu honek **1T Jatetxea Kudeaketa Sistema Integraleko** aplikazio guztietarako (Admin IT Zentrala, ASP.NET Core API, C# Windows Forms TPV, JavaFX Sukaldea KDS, Web PHP Publikoa, Mugikorreko bezero eta zerbitzari aplikazioak, eta Android TV) diseinu-sistema bateratua, Figma hezkuntza-estandarrak eta `gemini/IA_garapena.pdf` eskuliburuak ezarritako geruzen eta aldagaien arteko baliokidetza-arauak finkatzen ditu.
+Dokumentu honek **1T Jatetxea Kudeaketa Sistema Integraleko** aplikazio guztietarako (Admin IT Zentrala, ASP.NET Core API, C# Windows Forms TPV, JavaFX Sukaldea KDS, Web PHP Publikoa, Mugikorreko bezero eta zerbitzari aplikazioak, eta Android TV) diseinu-sistema bateratua, Figma hezkuntza-estandarrak eta `.gemini/IA_garapena.pdf` eskuliburuak ezarritako geruzen eta aldagaien arteko baliokidetza-arauak finkatzen ditu.
 
 ---
 
@@ -78,7 +78,7 @@ Bi tipografia ofizial bakarrik onartzen dira proiektu osoan:
 
 ## 4. Geruzen Izendapen Estandarra (Layer Naming Protocol)
 
-`gemini/IA_garapena.pdf` arau nagusia aplikatuz, Figmako geruzen izenek bat etorri behar dute zehazki kodean sortuko diren aldagai eta kontroladoreen izenekin.
+`.gemini/IA_garapena.pdf` arau nagusia aplikatuz, Figmako geruzen izenek bat etorri behar dute zehazki kodean sortuko diren aldagai eta kontroladoreen izenekin.
 
 ### 4.1 Aurrizkien Hitzarmena
 
@@ -115,7 +115,7 @@ Figmako frame eta osagai orok Auto-Layout erabili behar du (ez utzi elementuak a
 - **Espaziatze-eskala (Padding / Gap):**
   - `space-1`: 4px (osagai barruko ikono eta testu arteko tartea)
   - `space-2`: 8px (botoi barruko padding bertikala, txartelen arteko tarte txikia)
-  - `space-3`: 12px (inपुट padding-a, zerrendako elementuen arteko tartea)
+  - `space-3`: 12px (input padding-a, zerrendako elementuen arteko tartea)
   - `space-4`: 16px (txartelen barruko padding estandarra)
   - `space-6`: 24px (atalen arteko banaketa)
   - `space-8`: 32px (pantailako bloke nagusien arteko marjina)
@@ -129,7 +129,7 @@ Figmako frame eta osagai orok Auto-Layout erabili behar du (ez utzi elementuak a
 
 ## 7. IAri Kodea Eskatzeko Lau Osagaiko Sarrera (Input Quartet)
 
-IAri interfaze berri baten inplementazioa eskatzean, jarraitu `gemini/IA_garapena.pdf` eskuliburuko 4. urratsa:
+IAri interfaze berri baten inplementazioa eskatzean, jarraitu `.gemini/IA_garapena.pdf` eskuliburuko 4. urratsa:
 
 ```text
 [1. Figmako Frame-aren PNG Kaptura 2x]

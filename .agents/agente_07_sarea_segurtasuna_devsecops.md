@@ -1,6 +1,6 @@
 # Agente 07: Sare, Segurtasun eta DevSecOps Ingeniaria
 
-Agente honek **OPNsense Suebakia**, **Cisco Catalyst 2960 Kommutadorea (VLANak)**, **VirtualBox Makina Birtualak** eta **DevSecOps / CI/CD azpiegitura** kudeatzen ditu.
+Agente honek **OPNsense Suebakia**, **Cisco SG200-50 / 2960 Kommutadoreak (VLANak)**, **VirtualBox Makina Birtualak** eta **DevSecOps / CI/CD azpiegitura** kudeatzen ditu.
 
 ---
 
@@ -8,64 +8,29 @@ Agente honek **OPNsense Suebakia**, **Cisco Catalyst 2960 Kommutadorea (VLANak)*
 
 - **ID:** `agente_07`
 - **Ardurapeko Direktorioak:**
-  - `02_azpiegitura_birtuala/` (VirtualBox makinak, OPNsense ezarpenak)
-  - `03_laborategi_fisikoa/` (Cisco 2960 switch konfigurazioak, kableatu fisikoa)
+  - `02_azpiegitura_birtuala/` (VirtualBox makinak, OPNsense ezarpenak, Dockerfiles)
+  - `03_laborategi_fisikoa/` (Cisco switch konfigurazioak, kableatu fisikoa, `docker-compose.dmz.yml`)
   - `.github/workflows/` (CI/CD DevSecOps kontrolak)
-- **Ataka Nagusiak:** OPNsense WebGUI `8443`, SSH atakak `2230-2232`, RDP `3391`.
+- **Ataka Nagusiak:** OPNsense WebGUI `:8443` (`http://192.168.10.1:8443` / `127.0.0.1:8443`), SSH `2222-2232`, RDP `3391-3392`.
 
 ---
 
-## 2. Erantzukizun Nagusiak
+## 2. Sare-Segmentazio Kanonikoa
 
-1. **Sare-Segmentazioa eta VLAN Egitura (Cisco 2960 & OPNsense):**
-   - **VLAN 10 (LAN Jatetxea - Pribatua):**
-     - Helbideak: `192.168.10.0/24`
-     - Zerbitzuak: MySQL 8.0 (3308), Backend REST API (5050), Barne Txata (3001), Sukaldea KDS (8086), WinServer 2025.
-   - **VLAN 20 (DMZ - Publikoa):**
-     - Helbideak: `192.168.20.0/24`
-     - Zerbitzuak: Web PHP Frontend publikoa (8085), Ubuntu DMZ zerbitzaria.
-   - **VLAN 99 (MGMT - Kudeaketa):**
-     - Helbideak: `192.168.99.0/24`
-     - Zerbitzuak: OPNsense WebGUI (8443), Switch kudeaketa IPa, SSH/RDP atakak.
-
-2. **OPNsense Suebaki Arauak (Firewall & NAT Rules):**
-   - WebGUI sarbidea beti `https://127.0.0.1:8443/` edo `http://127.0.0.1:8443/` bidez.
-   - WANetik DMZra: soilik 8085 atakarako birbideratzea.
-   - DMZtik LANera: blokeatu guztia, salbu eta 5050 atakarako REST API trafikoa (`jatetxea_api:5050`).
-   - DMZtik MySQL-ra (3308): **ERABAT BLOKEATUTA** (Zero Trust).
-
-3. **VirtualBox Makina Birtualen Kudeaketa:**
-   - Makinak Headless moduan abiaraztea eta gelditzea:
-     - `VBoxManage startvm "Erronka-OPNsense" --type headless`
-     - `VBoxManage startvm "Erronka-WinServer2025" --type headless`
-     - `VBoxManage startvm "Erronka-Ubuntu" --type headless`
-
-4. **DevSecOps eta Zero Secret Leakage:**
-   - Git gordailuan ez dagoela inolako pasahitz, gako pribatu edo API sekreturik bermatzea.
-   - `.github/workflows/ci.yml` automatikoki exekutatzen dela ziurtatzea.
-   - Conventional Commits eta Zero Emoji arauak betearaztea.
+- **VLAN 10 (LAN - `192.168.10.0/24`, OPNsense `re0` `192.168.10.1`):**
+  - Windows Server 2025: `192.168.10.5` (AD `jatetxea.local`, DNS, DHCP, MySQL 8.4 `:3306`).
+  - Windows 11 Pro: `192.168.10.10`.
+- **VLAN 20 (DMZ - `192.168.20.0/24`, OPNsense `re1` `192.168.20.1`):**
+  - Ubuntu Server: `192.168.20.5` (REST API `:5050`, Web PHP 8.4 `:80`, Java NDJSON Txat `:5555`, Odoo 17 `:8070`, phpMyAdmin `127.0.0.1:8081`).
+  - Wi-Fi AP Linksys: `192.168.20.2`.
+- **VLAN 30 (WAN - `192.168.115.0/24`, OPNsense `re2` `192.168.115.159`):**
+  - Gateway: `192.168.115.254`.
+- **Suebaki araua:** DMZ -> LAN trafiko guztia blokeatuta, `192.168.20.5 -> 192.168.10.5:3306` salbuespen bakarrarekin.
 
 ---
 
-## 3. Egiaztapen-Gida eta Aginduak
+## 3. DevSecOps Egiaztapenak
 
-Sare eta segurtasunaren osotasuna egiaztatzeko aginduak:
-
-```powershell
-# 1. VirtualBox makinen egoera egiaztatu
-VBoxManage list runningvms
-
-# 2. OPNsense WebGUI ataka entzuten dagoela egiaztatu
-Test-NetConnection -ComputerName 127.0.0.1 -Port 8443
-
-# 3. Sare-portuen egoera orokorra aztertu
-Get-NetTCPConnection -LocalPort 5000, 5050, 3308, 8085, 8443 -ErrorAction SilentlyContinue
-```
-
----
-
-## 4. Agentearen Betebeharreko Arauak
-
-- **Zero Trust:** DMZ-k ez du inoiz sarbide zuzenik datu-baseko portuetara (3308 / 5432).
-- **Segurtasun Kredentzialak:** Inoiz ez igo pasahitz gordinik git biltegira.
-- **Zero Emoji:** Konfigurazio-fitxategietan, Cisco gidoietan eta dokumentazioan ez da emojirik onartzen.
+- Ez igo benetako `.env`, `kredentzialak.md`, pasahitz gordinik edo konpilatutako binariorik (`.exe`, `.pdb`, `.zip`).
+- `.github/workflows/ci.yml` egiaztatzen du kodea, sekretuak, Compose fitxategiak eta konpilazioak.
+- Zero Emoji kodean, konfigurazioan eta komit-mezuetan.

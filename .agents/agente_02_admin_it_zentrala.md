@@ -7,14 +7,13 @@ Agente honek **Admin IT Zentrala** kudeaketa-panela, Docker edukiontzien orkestr
 ## 1. Agentearen Identitatea eta Esparrua
 
 - **ID:** `agente_02`
-- **Ardurapeko Proiektuak:** 
-  - `Admin_IT_Zentrala.exe` (Erroko abiarazlea eta hasierako konfigurazio morroia)
-  - `01_aplikazioak/admin/admin_IT_zentrala` (Zerbitzaria, portua: 5000)
+- **Ardurapeko Proiektuak:**
+  - `01_aplikazioak/admin/admin_IT_zentrala_rust` (Ofiziala, Rust `egui`/`eframe` + `axum`, ataka: `5001`)
+  - `01_aplikazioak/admin/admin_IT_zentrala/server/Jatetxea.AdminZentrala` (Web / `.NET 10`, ataka: `5000`)
   - `01_aplikazioak/admin/admin_desktop_java` (Admin JavaFX kudeaketa-panela: fakturak, langileak, karta)
-  - `01_aplikazioak/admin/odoo_erp` (Odoo 17 ERP integrazioa)
+  - `01_aplikazioak/admin/odoo_erp` (Odoo 17 ERP integrazioa, `:8070`)
   - `01_aplikazioak/admin/admin_IT_zentrala/mobile_android` (Admin mugikorreko aplikazioa)
-- **Interfazea:** `wwwroot/index.html` (Sistema-ingeniaritzako panel iluna) eta `Admin_IT_Zentrala.exe` GUI morroia
-- **Ataka Finko Bakarra:** `5000` (debekatuta dago APIaren 5050 atakarekin nahastea).
+- **Ataka Finkoak:** `5001` (Rust ofiziala) eta `5000` (.NET 10 web); ez nahastu APIaren `5050` atakarekin.
 - **Orkestrazio Baliabideak:** Docker CLI / Engine, VirtualBox VBoxManage CLI, Sare-profilak.
 
 ---
@@ -35,7 +34,7 @@ Agente honek **Admin IT Zentrala** kudeaketa-panela, Docker edukiontzien orkestr
 
 2. **Fluxu Koordinatuaren Orkestrazioa (Hasi / Gelditu):**
    - **1. Fasea - Datu-Baseak:** `jatetxea_mysql` eta `db-odoo` abiarazi; osasuna egiaztatu.
-   - **2. Fasea - Backend & Logika:** `jatetxea_api` (.NET 10, 5050 atakan) eta `jatetxea-chat`.
+   - **2. Fasea - Backend & Logika:** `jatetxea_api` (.NET 10, `:5050`) eta `jatetxea_chat` (Java NDJSON `:5555`).
    - **3. Fasea - Frontend & Pantailak:** `jatetxea-web` (8085), `jatetxea-kds-tv` (8086), eta Odoo ERP (8070).
 
 3. **Aplikazioen Exekuzio Zuzena (One-Click Launch):**

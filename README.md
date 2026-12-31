@@ -23,7 +23,7 @@
     </td>
     <td width="33%" valign="top">
       <strong>Sistemak eta IT administrazioa</strong><br><br>
-      ASP.NET Core REST API nagusia (81 endpoint, NHibernate, JWT), Odoo 17 HR ERP, Rust IT Kontrol Zentrala, Docker Compose, OPNsense eta Windows Server 2025 (AD / DNS / DHCP / MySQL 8.4).
+      ASP.NET Core REST API nagusia (90 ibilbide, NHibernate, JWT), Odoo 17 HR ERP, Rust IT Kontrol Zentrala (`:5001`), Docker Compose, OPNsense eta Windows Server 2025 (AD / DNS / DHCP / MySQL 8.4).
     </td>
   </tr>
 </table>
@@ -41,7 +41,7 @@ Ondoko diagramak ekosistemaren geruza nagusiak, sare-segmentazioa eta haien arte
 flowchart TB
     subgraph CLIENTS["01 · Erabiltzaileen eta Langileen Aplikazioak"]
         direction LR
-        WEB["Web Publikoa<br/>PHP 8.2 · Apache"]
+        WEB["Web Publikoa<br/>PHP 8.4 · Apache"]
         TPV["TPV & Komandera<br/>C# WinForms · Kotlin Android"]
         KDS["Sukaldea, Barra & Biltegia<br/>JavaFX · Android TV"]
         TXAT_APP["Barne Txata<br/>JavaFX Bezeroa"]
@@ -50,15 +50,15 @@ flowchart TB
 
     subgraph SERVICES["02 · Zerbitzu Zentralak"]
         direction LR
-        API["REST API Nagusia<br/>ASP.NET Core (.NET 10) · NHibernate<br/>81 ibilbide · JWT · :5050"]
-        CHAT["TCP Txat Zerbitzaria<br/>C# (.NET) TxatZerb<br/>:5555"]
+        API["REST API Nagusia<br/>ASP.NET Core (.NET 10) · NHibernate<br/>90 ibilbide · JWT · :5050"]
+        CHAT["TCP Txat Zerbitzaria<br/>Java NDJSON (TxatAplikazioa)<br/>:5555"]
         ODOO["Odoo 17 ERP<br/>Giza Baliabideak · HR<br/>:8069 / :8070"]
-        IT["IT Kontrol Zentrala<br/>Rust (egui / axum) :5001<br/>ASP.NET Core :5000"]
+        IT["IT Kontrol Zentrala<br/>Rust (egui / axum) :5001<br/>ASP.NET Core (.NET 10) :5000"]
     end
 
     subgraph DATA["03 · Datu-baseak"]
         direction LR
-        MYSQL[("MySQL 8.4<br/>jatetxea_db · 18 taula<br/>:3306 / :3308")]
+        MYSQL[("MySQL 8.4<br/>jatetxea_db · 14 taula + 3 bista<br/>:3306 / :3308")]
         PG[("PostgreSQL 15<br/>Odoo DB · :5432")]
     end
 
@@ -89,7 +89,7 @@ flowchart TB
 ```
 
 > [!NOTE]
-> **Datu-fluxu nagusia:** aplikazio guztiek `ASP.NET Core REST API` zentrala kontsumitzen dute (`NHibernate` ORM eta `JWT` autentifikazioarekin), `MySQL 8.4` (`jatetxea_db`) datu-basearekin komunikatuz. `TxatZerb` TCP zerbitzariak (`:5555`) denbora errealeko mezuak eta talde-txatak kudeatzen ditu, `Odoo 17 ERP`-k `PostgreSQL 15` darabil, eta `IT Kontrol Zentrala` (Rust) laborategi fisiko zein birtual osoa monitorizatzen du.
+> **Datu-fluxu nagusia:** aplikazio guztiek `ASP.NET Core REST API` zentrala kontsumitzen dute (`NHibernate` ORM eta `JWT` autentifikazioarekin), `MySQL 8.4` (`jatetxea_db`) datu-basearekin komunikatuz. Barneko txat zerbitzari kanonikoa **Java NDJSON** (`TxatAplikazioa :5555`) da; `TxatZerb/` (C#) etorkizuneko WIP gisa gordeta dago. `Odoo 17 ERP`-k `PostgreSQL 15` darabil, eta `IT Kontrol Zentrala` (Rust `:5001`) da kontrol-panel ofiziala.
 
 ---
 
@@ -97,15 +97,15 @@ flowchart TB
 
 | Eremua                        | Osagaia                             | Teknologia                         | Ataka / Helbidea  | Dokumentazioa                                                                                                                                                                                               |
 | :---------------------------- | :---------------------------------- | :--------------------------------- | :---------------: | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Bezeroak**                  | Web publikoa                        | PHP 8.2, Apache                    |  `:80` / `:8085`  | [Webaren gida](01_aplikazioak/bezeroak/web_php_bezeroak/README.md)                                                                                                                                          |
+| **Bezeroak**                  | Web publikoa                        | PHP 8.4, Apache                    |  `:80` / `:8085`  | [Webaren gida](01_aplikazioak/bezeroak/web_php_bezeroak/README.md)                                                                                                                                          |
 | **Jantokia eta barra**        | TPV mahaigaina                      | C#, .NET WinForms                  |    API `:5050`    | [TPV dokumentazioa](01_aplikazioak/zerbitzari_langileak/desktop_tpv_csharp/docs/README.md)                                                                                                                  |
 | **Jantokia eta barra**        | Android komandera                   | Kotlin, Jetpack Compose            |    API `:5050`    | [Komanderaren gida](01_aplikazioak/zerbitzari_langileak/zerbitzaria_komandera_android/README.md)                                                                                                            |
 | **Sukaldea**                  | KDS telebista                       | Kotlin, Android TV                 |    API `:5050`    | [Android TV gida](01_aplikazioak/sukalde_langileak/sukaldea_kds_android_tv/README.md)                                                                                                                       |
 | **Sukaldea, barra, biltegia** | Mahaigaineko aplikazioak            | JavaFX, Maven                      |    API `:5050`    | [Sukaldea](01_aplikazioak/sukalde_langileak/desktop_sukaldea_kds/) · [Barra](01_aplikazioak/zerbitzari_langileak/desktop_barra_bds/) · [Biltegia](01_aplikazioak/biltegi_langileak/desktop_biltegia_stock/) |
-| **Komunikazioa**              | Barne Txata (Bezeroa + Zerbitzaria) | JavaFX · C# TCP (`TxatZerb`)       |      `:5555`      | [Txat dokumentazioa](01_aplikazioak/txat_java_app/TxatAplikazioa/doc/TXAT_APLIKAZIOA_DOKUMENTAZIOA.md) · [TxatZerb](TxatZerb/)                                                                              |
+| **Komunikazioa**              | Barne Txata (Java NDJSON kanonikoa) | JavaFX · Java TCP (`TxatAplikazioa`) |    `:5555`      | [Txat dokumentazioa](01_aplikazioak/txat_java_app/TxatAplikazioa/doc/TXAT_APLIKAZIOA_DOKUMENTAZIOA.md) · `TxatZerb/` (WIP)                                                                                |
 | **Administrazioa**            | Kudeaketa mahaigaina                | JavaFX, Maven                      |    API `:5050`    | [Java kudeaketa gida](01_aplikazioak/admin/admin_desktop_java/README.md)                                                                                                                                    |
-| **Administrazioa**            | IT Kontrol Zentrala (Rust)          | Rust (`egui` / `eframe` / `axum`)  |      `:5001`      | [Rust IT Zentrala gida](01_aplikazioak/admin/admin_IT_zentrala_rust/README.md)                                                                                                                              |
-| **Administrazioa**            | IT Kontrol Zentrala (Web / .NET)    | ASP.NET Core, Web UI               |      `:5000`      | [.NET Kontrol-panelaren gida](01_aplikazioak/admin/admin_IT_zentrala/README.md)                                                                                                                             |
+| **Administrazioa**            | IT Kontrol Zentrala (Rust, ofiziala) | Rust (`egui` / `eframe` / `axum`)  |      `:5001`      | [Rust IT Zentrala gida](01_aplikazioak/admin/admin_IT_zentrala_rust/README.md)                                                                                                                              |
+| **Administrazioa**            | IT Kontrol Zentrala (Web / .NET 10) | ASP.NET Core (`.NET 10`), Web UI   |      `:5000`      | [.NET Kontrol-panelaren gida](01_aplikazioak/admin/admin_IT_zentrala/README.md)                                                                                                                             |
 | **Administrazioa**            | Odoo 17 ERP (`jatetxea_hr`)         | Odoo 17, PostgreSQL 15             | `:8069` / `:8070` | [Odoo gida](01_aplikazioak/admin/odoo_erp/README.md)                                                                                                                                                        |
 | **Zerbitzuak**                | REST API nagusia                    | ASP.NET Core (.NET 10), NHibernate |      `:5050`      | [API bilduma eta probak](postman/README.md)                                                                                                                                                                 |
 
@@ -206,9 +206,13 @@ docker compose ps
 
 Lehen abioan irudiak eraiki eta datu-baseak hasieratu behar dira; prozesu honek minutu batzuk har ditzake. Egoera egiaztatzeko erabili `docker compose logs -f`, eta zerbitzuak gelditzeko `docker compose down` (datu-bolumenak mantenduz).
 
-### 2. IT Kontrol Zentrala (Rust Edizioa — Windows)
+### 2. IT Kontrol Zentrala (Rust Edizioa — Ofiziala `:5001`)
 
-Erroko [`Admin_IT_Zentrala.exe`](Admin_IT_Zentrala.exe) abiarazle natiboak (`egui` / `eframe` + `axum`) **eskolako laborategi fisikoa** eta **VirtualBox laborategi birtuala** aldi berean kudeatzen ditu:
+`01_aplikazioak/admin/admin_IT_zentrala_rust/` aplikazio natiboak (`egui` / `eframe` + `axum`) **eskolako laborategi fisikoa** eta **VirtualBox laborategi birtuala** kudeatzen ditu. Release exekutagarria eraikitzeko (Git-en binariorik gorde gabe):
+
+```powershell
+.\01_aplikazioak\admin\admin_IT_zentrala_rust\build_release.ps1
+```
 
 - Aginte-panela bi bloketan banatuta (Fisikoa eta Birtuala + osagai partekatuak).
 - Laborategi Fisikoko eta Laborategi Birtualeko topologia-mapa interaktiboak (`SSH`, `RDP`, `WebGUI`, `Ping`).
@@ -222,16 +226,16 @@ Erroko [`Admin_IT_Zentrala.exe`](Admin_IT_Zentrala.exe) abiarazle natiboak (`egu
 
 | Zerbitzua                      | Helbidea (Lokala)                               |  Ataka (Docker / VM)  | Oharrak                                     |
 | :----------------------------- | :---------------------------------------------- | :-------------------: | :------------------------------------------ |
-| **IT Kontrol Zentrala (Rust)** | [http://localhost:5001](http://localhost:5001/) |      _Ostalaria_      | `Admin_IT_Zentrala.exe`                     |
-| **IT Kontrol Zentrala (.NET)** | [http://localhost:5000](http://localhost:5000/) |      _Ostalaria_      | Web / .NET bertsioa                         |
+| **IT Kontrol Zentrala (Rust)** | [http://127.0.0.1:5001](http://127.0.0.1:5001/) |      _Ostalaria_      | `build_release.ps1` (ofiziala)              |
+| **IT Kontrol Zentrala (.NET 10)** | [http://127.0.0.1:5000](http://127.0.0.1:5000/) |   _Ostalaria_      | Web / `.NET 10` bertsioa                    |
 | **REST API nagusia**           | [http://localhost:5050](http://localhost:5050/) | `5000` (`:5051` VBox) | ASP.NET Core (.NET 10) · Swagger `/swagger` |
-| **Web publikoa**               | [http://localhost:8085](http://localhost:8085/) |  `80` (`:8088` VBox)  | PHP 8.2 / Apache                            |
+| **Web publikoa**               | [http://localhost:8085](http://localhost:8085/) |  `80` (`:8088` VBox)  | PHP 8.4 / Apache                            |
 | **Odoo 17 ERP**                | [http://localhost:8070](http://localhost:8070/) |        `8069`         | HR ERP &amp; Web ataria                     |
 | **KDS Web (TV)**               | [http://localhost:8086](http://localhost:8086/) |         `80`          | Sukaldeko pantaila                          |
-| **Barne TCP Txata**            | `localhost:5555`                                |        `5555`         | C# `TxatZerb` socket zerbitzaria            |
-| **phpMyAdmin**                 | [http://localhost:8081](http://localhost:8081/) |         `80`          | MySQL 8.4 administrazioa                    |
-| **Adminer**                    | [http://localhost:8082](http://localhost:8082/) |        `8080`         | PostgreSQL 15 administrazioa                |
-| **MySQL / PostgreSQL**         | `localhost:3308` · `localhost:5432`             |    `3306` · `5432`    | Datu-baseen atakak                          |
+| **Barne TCP Txata**            | `localhost:5555`                                |        `5555`         | Java NDJSON (`TxatAplikazioa` kanonikoa)    |
+| **phpMyAdmin**                 | [http://127.0.0.1:8081](http://127.0.0.1:8081/) |         `80`          | MySQL 8.4 administrazioa (localhost)        |
+| **Adminer**                    | [http://127.0.0.1:8082](http://127.0.0.1:8082/) |        `8080`         | PostgreSQL 15 administrazioa (localhost)    |
+| **MySQL / PostgreSQL**         | `127.0.0.1:3308` · `127.0.0.1:5432`             |    `3306` · `5432`    | Datu-baseen atakak (localhost)              |
 
 > [!TIP]
 > `5001` (Rust) eta `5000` (.NET) atakak ostalarian **IT Kontrol Zentralarenak** dira; REST APIarena `5050` (edo `5051` VirtualBox NAT bidez). Android emuladoreetan `10.0.2.2:5050` (edo `:5051`) erabili behar da.
@@ -246,13 +250,14 @@ Erroko [`Admin_IT_Zentrala.exe`](Admin_IT_Zentrala.exe) abiarazle natiboak (`egu
 | [`02_azpiegitura_birtuala/`](02_azpiegitura_birtuala/)   | Docker fitxategiak, sare-profilak eta makina birtualen konfigurazioa                    |
 | [`03_laborategi_fisikoa/`](03_laborategi_fisikoa/)       | Hardware inbentarioa, kableatua, Cisco Packet Tracer eta sare fisikoa                   |
 | [`04_dokumentazioa/`](04_dokumentazioa/)                 | Espezifikazioak, klase/ER diagramak eta garapen-faseak                                  |
-| [`05_erronka_egin_beharrak/`](05_erronka_egin_beharrak/) | Ikasgaietako erronkak, mugarriak eta entrega indibidualak                               |
-| [`TxatZerb/`](TxatZerb/)                                 | C# TCP socket barne-txat zerbitzaria (`:5555`)                                          |
-| [`db/`](db/) · [`postman/`](postman/)                    | MySQL 8.4 eskema/hasierako datuak eta APIa probatzeko Postman bilduma                   |
+| [`TxatZerb/`](TxatZerb/)                                 | C# TCP socket txat zerbitzaria (etorkizuneko WIP; kanonikoa Java NDJSON `:5555`)       |
+| [`db/`](db/) · [`postman/`](postman/)                    | MySQL 8.4 eskema (14 taula + 3 bista), hasierako datuak eta API Postman bilduma         |
 
 ---
 
 ## Dokumentazioa
+
+- [Auditoria eta arkitektura bateratua (egia-iturri bakarra)](04_dokumentazioa/AUDITORIA_ETA_ARKITEKTURA_BATERATUA.md)
 
 - [Azpiegitura birtualaren gida](02_azpiegitura_birtuala/1T_Jatetxea_Entorno_Birtuala/README.md)
 - [Laborategi fisikoaren gida](03_laborategi_fisikoa/README.md)

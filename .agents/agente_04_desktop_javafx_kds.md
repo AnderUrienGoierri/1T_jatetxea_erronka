@@ -61,7 +61,7 @@ JavaFX KDS aplikazioaren osotasuna egiaztatzeko aginduak:
 
 ```powershell
 # 1. Maven konpilazioa eta probak
-cd "01_aplikazioak/komunak/desktop_javafx_parent"
+cd "01_aplikazioak/admin/komunak/desktop_javafx_parent"
 ./mvnw clean compile test-compile
 
 # 2. FXML sintaxia eta geruzen izenen egiaztapena

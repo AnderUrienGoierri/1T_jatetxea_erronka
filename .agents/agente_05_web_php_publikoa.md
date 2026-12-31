@@ -24,7 +24,7 @@ Agente honek **Web PHP Frontend Publikoa** (webgune nagusia, karta digitala eta 
 
 2. **Zero Direct DB Access (Arkitektura Arau Kritikoa):**
    - Web PHP aplikazioak **erabat debekatuta dauka MySQL datu-basera zuzenean konektatzea** (`mysqli` edo `PDO_MYSQL` bidez).
-   - Datu guztiak backend-eko REST APIaren bidez (`http://jatetxea_api:5050/api/v1/`) eskuratu eta bidali behar dira cURL bidez.
+   - Datu guztiak backend-eko REST APIaren bidez (`http://jatetxea-api:5000/api/v1` Docker barruan, `http://localhost:5050/api/v1` lokalean) eskuratu eta bidali behar dira cURL bidez.
    - Honek bermatzen du DMZ-ko zerbitzari publikoa konprometitua gertatuz gero, erasotzaileak ez duela barneko datu-baserako sarbide zuzenik lortzen.
 
 3. **Sarrerako Datuen Saneatze Zorrotza (Input Sanitization):**
