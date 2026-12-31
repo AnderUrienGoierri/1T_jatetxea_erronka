@@ -20,6 +20,14 @@ object NetworkProfiles {
     // Konexio-aukera hauek erabiltzaileak Ezarpenetan hauta ditzake, edo aplikazioak automatikoki iradoki.
     val PROFILAK = listOf(
         NetworkProfile(
+            id = "tailscale_dmz",
+            izena = "Tailscale VPN (DMZ Fisikoa)",
+            wifiSsid = null,
+            baseUrl = "http://100.123.223.123:5050/api/v1/",
+            kokapena = "Goierri Eskola (Tailscale 100.123.223.123)",
+            deskribapena = "100.123.223.123:5050 (Tailscale)"
+        ),
+        NetworkProfile(
             id = "taldea1_dmz",
             izena = "Taldea1 Wi-Fi (DMZ Laborategia)",
             wifiSsid = "Taldea1",
@@ -130,6 +138,30 @@ object NetworkProfiles {
         return null
     }
 
+    fun lortuTailscaleIp(): String? {
+        try {
+            val interfaces = java.net.NetworkInterface.getNetworkInterfaces()
+            while (interfaces.hasMoreElements()) {
+                val intf = interfaces.nextElement()
+                if (intf.isLoopback || !intf.isUp) continue
+                val addrs = intf.inetAddresses
+                while (addrs.hasMoreElements()) {
+                    val addr = addrs.nextElement()
+                    if (!addr.isLoopbackAddress && addr is java.net.Inet4Address) {
+                        val ip = addr.hostAddress ?: continue
+                        val parts = ip.split(".")
+                        val first = parts.getOrNull(0)?.toIntOrNull()
+                        val second = parts.getOrNull(1)?.toIntOrNull()
+                        if (first == 100 && second != null && second in 64..127) {
+                            return ip
+                        }
+                    }
+                }
+            }
+        } catch (_: Exception) {}
+        return null
+    }
+
     fun lortuIpLokala(): String? {
         try {
             val interfaces = java.net.NetworkInterface.getNetworkInterfaces()
@@ -170,6 +202,10 @@ object NetworkProfiles {
             wifiIzena?.contains("Taldea1", ignoreCase = true) == true
         ) {
             return PROFILAK.firstOrNull { it.id == "taldea1_dmz" } ?: PROFILAK.first()
+        }
+        // Tailscale VPN aktibo badago (100.64.0.0/10) -> Tailscale DMZ Fisikoa (100.123.223.123:5050)
+        if (lortuTailscaleIp() != null) {
+            return PROFILAK.firstOrNull { it.id == "tailscale_dmz" } ?: PROFILAK.first()
         }
         // Bestelako Wi-Fi sareetan: mDNS (ANDER-SGB5PRO.local)
         val mdnsProfila = PROFILAK.firstOrNull { it.id == "pc_mdns" }

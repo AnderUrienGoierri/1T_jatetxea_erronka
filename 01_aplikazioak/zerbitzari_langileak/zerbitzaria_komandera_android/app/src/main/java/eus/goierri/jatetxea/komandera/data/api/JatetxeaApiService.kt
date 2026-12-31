@@ -1,6 +1,7 @@
 package eus.goierri.jatetxea.komandera.data.api
 
 import eus.goierri.jatetxea.komandera.data.model.*
+import kotlinx.coroutines.isActive
 import okhttp3.OkHttpClient
 import okhttp3.logging.HttpLoggingInterceptor
 import org.json.JSONObject
@@ -108,11 +109,14 @@ object ApiClient {
     private const val PREFS_NAME = "komandera_prefs"
     private const val KEY_BASE_URL = "api_base_url"
 
-    // Lehenetsia: mDNS (ANDER-SGB5PRO.local:5050) — IP aldakorrik gabe
-    var baseUrl: String = "http://ANDER-SGB5PRO.local:5050/api/v1/"
+    // Lehenetsia: Tailscale DMZ Fisikoa (edo Taldea1 Wi-Fi detektatzean 192.168.20.5)
+    var baseUrl: String = "http://100.123.223.123:5050/api/v1/"
 
     @Volatile
     var authToken: String? = null
+
+    @Volatile
+    var currentUserName: String? = null
 
     fun isValidBaseUrl(url: String): Boolean {
         val trimmed = url.trim()
@@ -145,7 +149,8 @@ object ApiClient {
         )
         val daZaharkitua = savedUrl in zaharkitutakoUrlak ||
             (savedUrl == "http://10.0.2.2:5050/api/v1" && recommendedProfile.id != "emuladorea") ||
-            (recommendedProfile.id == "taldea1_dmz" && savedUrl != recommendedProfile.baseUrl.trimEnd('/'))
+            (recommendedProfile.id == "taldea1_dmz" && savedUrl != recommendedProfile.baseUrl.trimEnd('/')) ||
+            (recommendedProfile.id == "tailscale_dmz" && savedUrl == "http://ANDER-SGB5PRO.local:5050/api/v1")
 
         if (gordetakoUrl.isNullOrBlank() || !isValidBaseUrl(gordetakoUrl) || daZaharkitua) {
             baseUrl = recommendedProfile.baseUrl
@@ -182,10 +187,17 @@ object ApiClient {
 
     private val okHttpClient = OkHttpClient.Builder()
         .addInterceptor { chain ->
+            val deviceModel = android.os.Build.MODEL?.replace(Regex("[^A-Za-z0-9_-]"), "") ?: "Android"
+            val user = currentUserName?.trim()
             val builder = chain.request().newBuilder()
                 .header("X-App-Id", "android_komandera")
                 .header("X-App-Name", "Android Zerbitzaria (Komandera)")
+                .header("X-Client-Host", "Android-$deviceModel")
+                .header("X-Client-User", if (!user.isNullOrBlank()) user else "Android")
                 .header("User-Agent", "1T-Jatetxea-Android-Komandera/1.0 (Android; Jetpack Compose)")
+            if (!user.isNullOrBlank()) {
+                builder.header("X-User", user)
+            }
             val token = authToken
             if (!token.isNullOrBlank()) {
                 builder.header("Authorization", "Bearer $token")
@@ -196,6 +208,53 @@ object ApiClient {
         .connectTimeout(5, TimeUnit.SECONDS)
         .readTimeout(10, TimeUnit.SECONDS)
         .build()
+
+    private val sseClient = OkHttpClient.Builder()
+        .connectTimeout(6, TimeUnit.SECONDS)
+        .readTimeout(0, TimeUnit.SECONDS)
+        .build()
+
+    /**
+     * SSE gertaeren korrontea entzuten du (/api/v1/events/stream); aldaketa dagoenean soilik deitzen du onEvent().
+     */
+    suspend fun observeEvents(onEvent: suspend (String) -> Unit) {
+        while (kotlinx.coroutines.currentCoroutineContext().isActive) {
+            try {
+                val sseUrl = "${garbituUrl(baseUrl)}events/stream"
+                val deviceModel = android.os.Build.MODEL?.replace(Regex("[^A-Za-z0-9_-]"), "") ?: "Android"
+                val user = currentUserName?.trim()
+                val reqBuilder = okhttp3.Request.Builder()
+                    .url(sseUrl)
+                    .header("Accept", "text/event-stream")
+                    .header("X-App-Id", "android_komandera")
+                    .header("X-Client-Host", "Android-$deviceModel")
+                    .header("X-Client-User", if (!user.isNullOrBlank()) user else "Android")
+                if (!user.isNullOrBlank()) reqBuilder.header("X-User", user)
+                authToken?.takeIf { it.isNotBlank() }?.let { reqBuilder.header("Authorization", "Bearer $it") }
+
+                kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                    sseClient.newCall(reqBuilder.build()).execute().use { resp ->
+                        if (!resp.isSuccessful) return@use
+                        val source = resp.body?.charStream()?.buffered() ?: return@use
+                        while (kotlinx.coroutines.currentCoroutineContext().isActive) {
+                            val line = source.readLine() ?: break
+                            if (line.startsWith("data:")) {
+                                val payload = line.removePrefix("data:").trim()
+                                if (payload.isNotEmpty()) {
+                                    onEvent(payload)
+                                }
+                            }
+                        }
+                    }
+                }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                // Birkonexio isila 4 segundoren buruan
+            }
+            kotlinx.coroutines.delay(4000)
+        }
+    }
 
     @Volatile
     private var cachedUrl: String? = null
