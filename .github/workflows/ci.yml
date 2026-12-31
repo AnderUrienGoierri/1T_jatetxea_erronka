@@ -241,13 +241,25 @@ jobs:
       - name: Kodea Eskuratu
         uses: actions/checkout@v4
 
+      - name: Egiaztatu Flutter proiektua dagoen
+        id: check_flutter
+        run: |
+          if [ -f "01_aplikazioak/bezeroak/mobile_bezeroa_flutter/pubspec.yaml" ]; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+            echo "mobile_bezeroa_flutter .gitignore-n dago eta ez dago biltegian; Flutter azterketa saltatu da."
+          fi
+
       - name: Ezarri Flutter SDK
+        if: steps.check_flutter.outputs.exists == 'true'
         uses: subosito/flutter-action@v2
         with:
           channel: 'stable'
           cache: true
 
       - name: Flutter Analyze
+        if: steps.check_flutter.outputs.exists == 'true'
         working-directory: 01_aplikazioak/bezeroak/mobile_bezeroa_flutter
         run: |
           flutter pub get
