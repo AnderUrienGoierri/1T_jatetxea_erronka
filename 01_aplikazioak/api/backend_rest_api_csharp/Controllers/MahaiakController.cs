@@ -1,6 +1,7 @@
 using System.Data;
 using Jatetxea.Api.DTO;
 using Jatetxea.Api.Models;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using NHibernate;
 using NHibernate.Linq;
@@ -146,6 +147,7 @@ public class MahaiakController : BaseApiKontroladorea
     /// <summary>
     /// Mahai berria sortzen du.
     /// </summary>
+    [Authorize(Roles = "Admin,AdminIT,Kudeatzailea")]
     [HttpPost]
     public async Task<IActionResult> Sortu([FromBody] MahaiaSortuDto dto)
     {
@@ -195,6 +197,7 @@ public class MahaiakController : BaseApiKontroladorea
     /// <summary>
     /// Mahaiaren xehetasunak aldatzen ditu blokeo pesimistan (LockMode.Upgrade), mahaia libre eta erreserbarik gabe dagoenean.
     /// </summary>
+    [Authorize(Roles = "Admin,AdminIT,Kudeatzailea")]
     [HttpPut("{id:int}")]
     public async Task<IActionResult> Eguneratu(int id, [FromBody] MahaiaEguneratuDto dto)
     {
@@ -272,6 +275,7 @@ public class MahaiakController : BaseApiKontroladorea
     /// <summary>
     /// Mahaiaren egoera eguneratzen du (Libre, Okupatuta, Erreserbatuta, Garbitzen).
     /// </summary>
+    [Authorize]
     [HttpPut("{id:int}/egoera")]
     public async Task<IActionResult> EguneratuEgoera(int id, [FromBody] MahaiaEgoeraEguneratuDto dto)
     {
@@ -316,6 +320,7 @@ public class MahaiakController : BaseApiKontroladorea
     /// <summary>
     /// Mahaia ezabatzen du (Soft Delete lehenetsia, Hard Delete hard=true bidez).
     /// </summary>
+    [Authorize(Roles = "Admin,AdminIT,Kudeatzailea")]
     [HttpDelete("{id:int}")]
     public async Task<IActionResult> Ezabatu(int id, [FromQuery] bool hard = false)
     {
@@ -369,6 +374,7 @@ public class MahaiakController : BaseApiKontroladorea
     /// <summary>
     /// Desgaitutako mahaia berreskuratzen du (Restore).
     /// </summary>
+    [Authorize(Roles = "Admin,AdminIT,Kudeatzailea")]
     [HttpPut("{id:int}/restore")]
     public async Task<IActionResult> Berreskuratu(int id)
     {

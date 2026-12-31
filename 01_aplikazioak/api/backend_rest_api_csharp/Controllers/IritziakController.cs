@@ -1,6 +1,7 @@
 using Jatetxea.Api.DTO;
 using Jatetxea.Api.Models;
 using Jatetxea.Api.Repositories;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using NHibernate;
 
@@ -49,6 +50,7 @@ public class IritziakController : BaseApiKontroladorea
         return CreatedResult(emaitza, 201, "Iritzia egiaztatu eta arrakastaz gorde da.");
     }
 
+    [Authorize(Roles = "Admin,AdminIT,Kudeatzailea")]
     [HttpDelete("{id:int}")]
     public async Task<IActionResult> Ezabatu(int id, [FromQuery] bool hard = false)
     {

@@ -14,7 +14,7 @@ using Jatetxea.Api.Services;
 var builder = WebApplication.CreateBuilder(args);
 
 // Entzun sare-interfaze guztietan (0.0.0.0), mugikorrak Wi-Fi bidez konektatu ahal izateko
-builder.WebHost.UseUrls(Environment.GetEnvironmentVariable("ASPNETCORE_URLS") ?? "http://0.0.0.0:5000");
+builder.WebHost.UseUrls(Environment.GetEnvironmentVariable("ASPNETCORE_URLS") ?? "http://0.0.0.0:5050");
 
 // Zerbitzuak gehitu kontainerrean + [Required]/[Range] balidazio akatsak ApiError formatuan itzuli
 builder.Services.AddControllers()
@@ -82,14 +82,22 @@ builder.Services.AddScoped<LangileaRepository>();
 builder.Services.AddHostedService<DatuBaseaMonitorZerbitzua>();
 builder.Services.AddSingleton<SseEventHub>();
 
-// CORS baimentzea edozein jatorritatik (Web, WinForms eta JavaFX bezeroentzat)
+// CORS: CORS_ALLOWED_ORIGINS ezarrita badago horiek bakarrik baimendu; bestela edozein jatorri (lokaleko laborategirako)
+var corsOrigins = (Environment.GetEnvironmentVariable("CORS_ALLOWED_ORIGINS") ?? "")
+    .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("AllowAll", policy =>
     {
-        policy.AllowAnyOrigin()
-              .AllowAnyMethod()
-              .AllowAnyHeader();
+        if (corsOrigins.Length > 0)
+            policy.WithOrigins(corsOrigins)
+                  .AllowAnyMethod()
+                  .AllowAnyHeader();
+        else
+            policy.AllowAnyOrigin()
+                  .AllowAnyMethod()
+                  .AllowAnyHeader();
     });
 });
 
@@ -110,7 +118,7 @@ app.UseExceptionHandler(errorApp =>
             500,
             "SERVER_ERROR",
             "Espero ez zen akats bat gertatu da zerbitzarian.",
-            salbuespena?.Message));
+            app.Environment.IsDevelopment() ? salbuespena?.Message : null));
     });
 });
 
@@ -119,7 +127,6 @@ app.UseStatusCodePages(async ctx =>
 {
     var reqPath = ctx.HttpContext.Request.Path.Value ?? "";
     if (reqPath.StartsWith("/swagger", StringComparison.OrdinalIgnoreCase) ||
-        reqPath.StartsWith("/app", StringComparison.OrdinalIgnoreCase) ||
         reqPath.StartsWith("/media", StringComparison.OrdinalIgnoreCase))
     {
         return;
@@ -153,13 +160,22 @@ app.UseSwaggerUI(options =>
 app.UseCors("AllowAll");
 
 // Produktu-irudi publikoak bakarrik; langileen edo bezeroen argazkiak ez.
-var mediaPublicPath = builder.Configuration["MediaPublicPath"]
-    ?? Path.Combine(builder.Environment.ContentRootPath, "media", "public");
+var configuredMediaPath = builder.Configuration["MediaPublicPath"];
+var mediaPublicPath = string.IsNullOrWhiteSpace(configuredMediaPath)
+    ? Path.Combine(builder.Environment.ContentRootPath, "media", "public")
+    : (Path.IsPathRooted(configuredMediaPath)
+        ? configuredMediaPath
+        : Path.Combine(builder.Environment.ContentRootPath, configuredMediaPath));
+mediaPublicPath = Path.GetFullPath(mediaPublicPath);
 Directory.CreateDirectory(mediaPublicPath);
 app.UseStaticFiles(new StaticFileOptions
 {
-    FileProvider = new PhysicalFileProvider(Path.GetFullPath(mediaPublicPath)),
-    RequestPath = "/media/public"
+    FileProvider = new PhysicalFileProvider(mediaPublicPath),
+    RequestPath = "/media/public",
+    OnPrepareResponse = ctx =>
+    {
+        ctx.Context.Response.Headers["X-Content-Type-Options"] = "nosniff";
+    }
 });
 
 // Konektatutako bezeroak eta aplikazioak denbora errealean erregistratzeko middleware-a
@@ -181,20 +197,25 @@ app.Use(async (context, next) =>
         string ip = context.Connection.RemoteIpAddress?.ToString() ?? "127.0.0.1";
 
         string? erabiltzailea = null;
-        var headers = context.Request.Headers;
-        if (headers.TryGetValue("X-Langilea", out var lVal) && !string.IsNullOrWhiteSpace(lVal))
-            erabiltzailea = lVal.ToString();
-        else if (headers.TryGetValue("X-Erabiltzailea", out var eVal) && !string.IsNullOrWhiteSpace(eVal))
-            erabiltzailea = eVal.ToString();
-        else if (headers.TryGetValue("X-User-Name", out var unVal) && !string.IsNullOrWhiteSpace(unVal))
-            erabiltzailea = unVal.ToString();
-        else if (headers.TryGetValue("X-User", out var uVal) && !string.IsNullOrWhiteSpace(uVal))
-            erabiltzailea = uVal.ToString();
-        else if (headers.TryGetValue("X-Admin-User", out var auVal) && !string.IsNullOrWhiteSpace(auVal))
-            erabiltzailea = auVal.ToString();
-        else if (context.User?.Identity?.IsAuthenticated == true)
+        if (context.User?.Identity?.IsAuthenticated == true)
+        {
             erabiltzailea = context.User.FindFirst(System.Security.Claims.ClaimTypes.Name)?.Value
                 ?? context.User.Identity?.Name;
+        }
+        if (string.IsNullOrWhiteSpace(erabiltzailea))
+        {
+            var headers = context.Request.Headers;
+            if (headers.TryGetValue("X-Langilea", out var lVal) && !string.IsNullOrWhiteSpace(lVal))
+                erabiltzailea = lVal.ToString();
+            else if (headers.TryGetValue("X-Erabiltzailea", out var eVal) && !string.IsNullOrWhiteSpace(eVal))
+                erabiltzailea = eVal.ToString();
+            else if (headers.TryGetValue("X-User-Name", out var unVal) && !string.IsNullOrWhiteSpace(unVal))
+                erabiltzailea = unVal.ToString();
+            else if (headers.TryGetValue("X-User", out var uVal) && !string.IsNullOrWhiteSpace(uVal))
+                erabiltzailea = uVal.ToString();
+            else if (headers.TryGetValue("X-Admin-User", out var auVal) && !string.IsNullOrWhiteSpace(auVal))
+                erabiltzailea = auVal.ToString();
+        }
 
         AplikazioMonitoreZerbitzua.ErregistratuEskaera(
             appId,
@@ -206,7 +227,7 @@ app.Use(async (context, next) =>
     }
 });
 
-// Datu-baseko salbuespenen kudeaketa globala (503 Service Unavailable JSON garbian)
+// Datu-baseko konexio-salbuespenen kudeaketa globala (503 Service Unavailable JSON garbian)
 app.Use(async (context, next) =>
 {
     try
@@ -215,7 +236,23 @@ app.Use(async (context, next) =>
     }
     catch (Exception ex) when (ex is MySqlException || ex is GenericADOException || ex.InnerException is MySqlException)
     {
-        var mysqlEx = ex as MySqlException ?? ex.InnerException as MySqlException;
+        MySqlException? mysqlEx = null;
+        for (Exception? unekoa = ex; unekoa != null; unekoa = unekoa.InnerException)
+        {
+            if (unekoa is MySqlException found)
+            {
+                mysqlEx = found;
+                break;
+            }
+        }
+
+        bool konexioErrorea = mysqlEx != null && (
+            mysqlEx.IsTransient ||
+            mysqlEx.Number is 0 or 1042 or 1043 or 1045 or 2002 or 2003 or 2006 or 2013);
+
+        if (!konexioErrorea)
+            throw;
+
         context.Response.StatusCode = 503;
         context.Response.ContentType = "application/json";
         var errorea = new
@@ -223,28 +260,12 @@ app.Use(async (context, next) =>
             status = "error",
             code = 503,
             message = "Datu-basea ez dago erabilgarri une honetan.",
-            xehetasuna = mysqlEx?.Message ?? ex.Message,
+            xehetasuna = app.Environment.IsDevelopment() ? (mysqlEx?.Message ?? ex.Message) : null,
             soluzioa = "Egiaztatu Docker edukiontzia ('jatetxea_mysql') 3308 portuan martxan dagoela ('docker compose up -d')."
         };
         await context.Response.WriteAsJsonAsync(errorea);
     }
 });
-
-// Web aplikazioaren fitxategiak zerbitzatu /app bidean
-var webAppPath = Path.GetFullPath(Path.Combine(builder.Environment.ContentRootPath, "..", "bezeroak", "web_php_bezeroak"));
-if (!Directory.Exists(webAppPath))
-{
-    webAppPath = Path.GetFullPath(Path.Combine(builder.Environment.ContentRootPath, "..", "web_php"));
-}
-if (Directory.Exists(webAppPath))
-{
-    app.UseFileServer(new FileServerOptions
-    {
-        FileProvider = new PhysicalFileProvider(webAppPath),
-        RequestPath = "/app",
-        EnableDefaultFiles = true
-    });
-}
 
 app.UseAuthentication();
 app.UseAuthorization();
@@ -255,6 +276,95 @@ app.MapGet("/", () =>
     bool dbKonektatuta = DatuBaseaMonitorZerbitzua.IsKonektatuta;
     string dbOharra = DatuBaseaMonitorZerbitzua.ZerbitzariaOharra;
 
+    string[] endpoints =
+    {
+        // 1. Mahaiak (/api/v1/mahaiak)
+        "GET    /api/v1/mahaiak (?barneEzabatuak=false) - Mahai guztien egoera",
+        "GET    /api/v1/mahaiak/{id} - Mahai bakarra ID bidez",
+        "POST   /api/v1/mahaiak - Mahai berria sortu",
+        "PUT    /api/v1/mahaiak/{id}/egoera - Mahaiaren egoera eguneratu (Libre, Okupatuta, Erreserbatuta, Garbitzen)",
+        "DELETE /api/v1/mahaiak/{id} (?hard=false) - Mahaia ezabatu (Soft/Hard)",
+        "PUT    /api/v1/mahaiak/{id}/restore - Desgaitutako mahaia berreskuratu",
+
+        // 2. Hornitzaileak eta Lehengaiak (/api/v1/hornitzaileak, /api/v1/lehengaiak)
+        "GET    /api/v1/hornitzaileak - Hornitzaileen zerrenda (produktu mota eta BEZarekin)",
+        "GET    /api/v1/hornitzaileak/{id}/lehengaiak - Hornitzaile baten lehengaiak",
+        "POST   /api/v1/hornitzaileak - Hornitzaile berria sortu",
+        "GET    /api/v1/lehengaiak (?barneEzabatuak=false) - Lehengai guztien zerrenda eta uneko stocka",
+        "GET    /api/v1/lehengaiak/{id} - Lehengai bakarra ID bidez",
+        "GET    /api/v1/lehengaiak/alertak - Erosketa-zerrenda: gutxieneko stocketik behera dauden lehengaiak",
+        "POST   /api/v1/lehengaiak - Lehengai berria sortu",
+        "POST   /api/v1/lehengaiak/sarrera - Hornitzailearen albarana + stock igoera + erosketa-faktura automatikoa",
+        "DELETE /api/v1/lehengaiak/{id} (?hard=false) - Lehengaia ezabatu (Soft/Hard)",
+        "PUT    /api/v1/lehengaiak/{id}/restore - Desgaitutako lehengaia berreskuratu",
+
+        // 3. Platerak (/api/v1/platerak)
+        "GET    /api/v1/platerak (?kategoria=...&barneEzabatuak=false) - Platerak zerrendatu",
+        "GET    /api/v1/platerak/{id} - Plater bakarra ID bidez",
+        "GET    /api/v1/platerak/erabilgarritasuna - Plater bakoitzetik zenbat anoa prestatu daitezkeen kalkulatuta",
+        "GET    /api/v1/platerak/{id}/eskandalloa - Plater baten errezeta eta osagaien proportzioak",
+        "POST   /api/v1/platerak - Plater berria errezeta eta osagaiekin sortu",
+        "POST   /api/v1/platerak/{id}/irudia - Plater edo edari baten irudi publikoa igo (media/public/platerak)",
+        "DELETE /api/v1/platerak/{id}/irudia - Plater edo edari baten irudi pertsonalizatua kendu",
+        "DELETE /api/v1/platerak/{id} (?hard=false) - Platera ezabatu (Soft/Hard)",
+        "PUT    /api/v1/platerak/{id}/restore - Desgaitutako platera berreskuratu",
+
+        // 4. Erreserbak (/api/v1/erreserbak)
+        "GET    /api/v1/erreserbak (?data=YYYY-MM-DD&txanda=...&barneEzabatuak=false) - Erreserba zerrenda",
+        "GET    /api/v1/erreserbak/{id} - Erreserba bakarra ID bidez",
+        "POST   /api/v1/erreserbak (?itxaron=ms) - Erreserba transakzional pesimista FOR UPDATE bidez (1062 -> 409 Conflict)",
+        "DELETE /api/v1/erreserbak/{id} (?hard=false) - Erreserba ezeztatu edo ezabatu",
+        "PUT    /api/v1/erreserbak/{id}/restore - Ezeztatutako erreserba berreskuratu",
+
+        // 5. Eskaerak / Komandak (/api/v1/eskaerak)
+        "GET    /api/v1/eskaerak (?mahaiaId=...&egoera=...&barneEzabatuak=false) - Eskaerak zerrendatu",
+        "GET    /api/v1/eskaerak/{id} - Eskaera osoa lerroekin eta plateren xehetasunekin",
+        "POST   /api/v1/eskaerak - Komanda berria ireki mahaian",
+        "POST   /api/v1/eskaerak/{id}/lerroak - Platera gehitu komandara eta lehengaiak blokeatu/deskontatu FOR UPDATE transakzioan",
+        "PUT    /api/v1/eskaerak/{id}/egoera - Eskaeraren egoera eguneratu (Irekia, Sukaldean, Prestatua, Zerbitzatua, Kobratua)",
+        "PUT    /api/v1/eskaerak/lerroak/{lerroId}/egoera - KDS sukaldeko pantailarako lerroaren egoera eguneratu",
+        "DELETE /api/v1/eskaerak/{id} - Eskaera ezabatu",
+
+        // 6. Bezeroak (/api/v1/bezeroak)
+        "GET    /api/v1/bezeroak (?barneEzabatuak=false) - Bezero guztien zerrenda",
+        "GET    /api/v1/bezeroak/{id} - Bezero bakarra ID bidez",
+        "POST   /api/v1/bezeroak - Bezero berria sortu",
+        "PUT    /api/v1/bezeroak/{id} - Bezeroaren datuak eguneratu",
+        "DELETE /api/v1/bezeroak/{id} (?hard=false) - Bezeroa ezabatu",
+
+        // 7. Langileak (/api/v1/langileak)
+        "GET    /api/v1/langileak (?barneEzabatuak=false) - Langileen zerrenda",
+        "GET    /api/v1/langileak/{id} - Langile bakarra ID bidez",
+        "POST   /api/v1/langileak - Langile berria sortu",
+        "PUT    /api/v1/langileak/{id}/txata - Langilearen barne-txat baimena eguneratu",
+        "PUT    /api/v1/langileak/{id}/aktibo - Langilearen aktibo egoera eguneratu",
+        "POST   /api/v1/langileak/login - Langilearen saio-hasiera (PIN / erabiltzailea)",
+
+        // 8. Iritziak (/api/v1/iritziak)
+        "GET    /api/v1/iritziak (?barneEzabatuak=false) - Iritzi guztien zerrenda",
+        "GET    /api/v1/iritziak/estatistikak - Iritzien estatistika orokorrak eta batez besteko balorazioa",
+        "POST   /api/v1/iritziak - Bezeroaren iritzi berria (0-5 izar)",
+        "DELETE /api/v1/iritziak/{id} (?hard=false) - Iritzia ezabatu",
+
+        // 9. Fakturak eta Finantzak (/api/v1/fakturak)
+        "GET    /api/v1/fakturak (?mota=Salmenta|Erosketa&egoera=...) - Salmenta eta gastu fakturen zerrenda",
+        "GET    /api/v1/fakturak/laburpena - Finantza laburpena: diru-sarrerak, gastuak, mozkin garbia eta BEZa",
+        "GET    /api/v1/fakturak/{id} - Faktura bakarra ID bidez",
+        "POST   /api/v1/fakturak - Faktura berria erregistratu (salmenta edo hornitzaile gastua)",
+        "PUT    /api/v1/fakturak/{id}/egoera - Fakturaren egoera aldatu (Ordaindua, Zain, Ezeztatua)",
+        "DELETE /api/v1/fakturak/{id} - Faktura ezabatu",
+
+        // 10. Analitika, Paginazioa, Batch Transakzioak eta JWT Segurtasuna
+        "GET    /swagger - OpenAPI / Swagger UI dokumentazio interaktiboa",
+        "GET    /api/v1/langileak/nire-profila [JWT] - Autentifikatutako langilearen profila",
+        "GET    /api/v1/txostenak/laburpena (?hasiera=...&amaiera=...&top=5) - Analitika agregatua (Top platerak, ordainketak, langileak, biltegia)",
+        "GET    /api/v1/txostenak/platerak-bilatu (?search=...&kategoria=...&minPrezioa=...&maxPrezioa=...&sortBy=...&page=1&pageSize=10) - Bilaketa eta paginazio dinamikoa",
+        "GET    /api/v1/txostenak/auditoria-segurua [JWT: Admin/AdminIT/Kudeatzailea] - Rol bidez babestutako auditoria",
+        "POST   /api/v1/eskaerak/komanda-osoa - Batch transakzio atomikoa (komanda + hainbat plater + stock deskontu metatua)",
+        "POST   /api/v1/fakturak/kobratu - Eskaera kobratu eta salmenta-faktura/tiketa sortu",
+        "POST   /api/v1/fakturak/kobratu-zatikatu - Ordainketa zatitua hainbat metodotan + faktura automatikoa transakzio bakarrean"
+    };
+
     return Results.Ok(new
     {
         mezua = "Jatetxea Kudeaketa Sistema - REST API martxan dago!",
@@ -264,15 +374,15 @@ app.MapGet("/", () =>
             ? "MySQL konexioa aktibo eta egonkorra dago. Eragiketa guztiak eskuragarri daude."
             : "ADI! Datu-basea deskonektatuta dago. APIa martxan dago baina datu-baseko kontsultak ezin dira burutu.",
         datuBasea = dbKonektatuta
-            ? $"MySQL 8.0 InnoDB ({dbOharra}) - KONEKTATUTA"
-            : $"MySQL 8.0 InnoDB ({dbOharra}) - DESKONEKTATUTA / ITZALITA",
+            ? $"MySQL 8.4 InnoDB ({dbOharra}) - KONEKTATUTA"
+            : $"MySQL 8.4 InnoDB ({dbOharra}) - DESKONEKTATUTA / ITZALITA",
         datuBaseaXehetasunak = DatuBaseaMonitorZerbitzua.AzkenEgoeraMezua,
         azkenEgiaztapena = DatuBaseaMonitorZerbitzua.AzkenEgiaztapena != DateTime.MinValue
             ? DatuBaseaMonitorZerbitzua.AzkenEgiaztapena.ToString("yyyy-MM-dd HH:mm:ss")
             : "Hasieratzen...",
         soluzioa = dbKonektatuta
             ? null
-            : "Datu-basea pizteko IT Kontrol Zentroa (http://localhost:5000) erabili edo kontsolan 'docker compose up -d jatetxea-db' exekutatu.",
+            : "Datu-basea pizteko Rust IT Kontrol Zentrala (http://localhost:5001) erabili edo kontsolan 'docker compose up -d jatetxea-db' exekutatu.",
         bertsioa = "v1",
         orm = "NHibernate 5.7 + FluentNHibernate 3.5 (MySQL8InnoDBDialect)",
         segurtasuna = "BCrypt PIN/Pasahitzak + JWT Bearer (HS256) + RBAC",
@@ -280,93 +390,8 @@ app.MapGet("/", () =>
         openapi = "/openapi/v1.json",
         arkitektura = "3-mailako arkitektura (Web PHP, Desktop C#, Desktop JavaFX, Android/TV Kotlin, Flutter)",
         transakzioak = "NHibernate ITransaction (IsolationLevel.ReadCommitted) + LockMode.Upgrade (SELECT ... FOR UPDATE) blokeo pesimistak",
-        endpointsGuztira = 38,
-        endpoints = new[]
-        {
-            // 1. Mahaiak (/api/v1/mahaiak)
-            "GET    /api/v1/mahaiak (?barneEzabatuak=false) - Mahai guztien egoera",
-            "GET    /api/v1/mahaiak/{id} - Mahai bakarra ID bidez",
-            "POST   /api/v1/mahaiak - Mahai berria sortu",
-            "PUT    /api/v1/mahaiak/{id}/egoera - Mahaiaren egoera eguneratu (Libre, Okupatuta, Erreserbatuta, Garbitzen)",
-            "DELETE /api/v1/mahaiak/{id} (?hard=false) - Mahaia ezabatu (Soft/Hard)",
-            "PUT    /api/v1/mahaiak/{id}/restore - Desgaitutako mahaia berreskuratu",
-
-            // 2. Hornitzaileak eta Lehengaiak (/api/v1/hornitzaileak, /api/v1/lehengaiak)
-            "GET    /api/v1/hornitzaileak - Hornitzaileen zerrenda (produktu mota eta BEZarekin)",
-            "GET    /api/v1/hornitzaileak/{id}/lehengaiak - Hornitzaile baten lehengaiak",
-            "POST   /api/v1/hornitzaileak - Hornitzaile berria sortu",
-            "GET    /api/v1/lehengaiak (?barneEzabatuak=false) - Lehengai guztien zerrenda eta uneko stocka",
-            "GET    /api/v1/lehengaiak/{id} - Lehengai bakarra ID bidez",
-            "GET    /api/v1/lehengaiak/alertak - Erosketa-zerrenda: gutxieneko stocketik behera dauden lehengaiak",
-            "POST   /api/v1/lehengaiak - Lehengai berria sortu",
-            "POST   /api/v1/lehengaiak/sarrera - Hornitzailearen albarana + stock igoera + erosketa-faktura automatikoa",
-            "DELETE /api/v1/lehengaiak/{id} (?hard=false) - Lehengaia ezabatu (Soft/Hard)",
-            "PUT    /api/v1/lehengaiak/{id}/restore - Desgaitutako lehengaia berreskuratu",
-
-            // 3. Platerak (/api/v1/platerak)
-            "GET    /api/v1/platerak (?kategoria=...&barneEzabatuak=false) - Platerak zerrendatu",
-            "GET    /api/v1/platerak/{id} - Plater bakarra ID bidez",
-            "GET    /api/v1/platerak/erabilgarritasuna - Plater bakoitzetik zenbat anoa prestatu daitezkeen kalkulatuta",
-            "GET    /api/v1/platerak/{id}/eskandalloa - Plater baten errezeta eta osagaien proportzioak",
-            "POST   /api/v1/platerak - Plater berria errezeta eta osagaiekin sortu",
-            "POST   /api/v1/platerak/{id}/irudia - Plater edo edari baten irudi publikoa igo (media/public/platerak)",
-            "DELETE /api/v1/platerak/{id}/irudia - Plater edo edari baten irudi pertsonalizatua kendu",
-            "DELETE /api/v1/platerak/{id} (?hard=false) - Platera ezabatu (Soft/Hard)",
-            "PUT    /api/v1/platerak/{id}/restore - Desgaitutako platera berreskuratu",
-
-            // 4. Erreserbak (/api/v1/erreserbak)
-            "GET    /api/v1/erreserbak (?data=YYYY-MM-DD&txanda=...&barneEzabatuak=false) - Erreserba zerrenda",
-            "GET    /api/v1/erreserbak/{id} - Erreserba bakarra ID bidez",
-            "POST   /api/v1/erreserbak (?itxaron=ms) - Erreserba transakzional pesimista FOR UPDATE bidez (1062 -> 409 Conflict)",
-            "DELETE /api/v1/erreserbak/{id} (?hard=false) - Erreserba ezeztatu edo ezabatu",
-            "PUT    /api/v1/erreserbak/{id}/restore - Ezeztatutako erreserba berreskuratu",
-
-            // 5. Eskaerak / Komandak (/api/v1/eskaerak)
-            "GET    /api/v1/eskaerak (?mahaiaId=...&egoera=...&barneEzabatuak=false) - Eskaerak zerrendatu",
-            "GET    /api/v1/eskaerak/{id} - Eskaera osoa lerroekin eta plateren xehetasunekin",
-            "POST   /api/v1/eskaerak - Komanda berria ireki mahaian",
-            "POST   /api/v1/eskaerak/{id}/lerroak - Platera gehitu komandara eta lehengaiak blokeatu/deskontatu FOR UPDATE transakzioan",
-            "PUT    /api/v1/eskaerak/{id}/egoera - Eskaeraren egoera eguneratu (Irekia, Sukaldean, Prestatua, Zerbitzatua, Kobratua)",
-            "PUT    /api/v1/eskaerak/lerroak/{lerroId}/egoera - KDS sukaldeko pantailarako lerroaren egoera eguneratu",
-            "DELETE /api/v1/eskaerak/{id} - Eskaera ezabatu",
-
-            // 6. Bezeroak (/api/v1/bezeroak)
-            "GET    /api/v1/bezeroak (?barneEzabatuak=false) - Bezero guztien zerrenda",
-            "GET    /api/v1/bezeroak/{id} - Bezero bakarra ID bidez",
-            "POST   /api/v1/bezeroak - Bezero berria sortu",
-            "PUT    /api/v1/bezeroak/{id} - Bezeroaren datuak eguneratu",
-            "DELETE /api/v1/bezeroak/{id} (?hard=false) - Bezeroa ezabatu",
-
-            // 7. Langileak (/api/v1/langileak)
-            "GET    /api/v1/langileak (?barneEzabatuak=false) - Langileen zerrenda",
-            "GET    /api/v1/langileak/{id} - Langile bakarra ID bidez",
-            "POST   /api/v1/langileak - Langile berria sortu",
-            "POST   /api/v1/langileak/login - Langilearen saio-hasiera (PIN / erabiltzailea)",
-
-            // 8. Iritziak (/api/v1/iritziak)
-            "GET    /api/v1/iritziak (?barneEzabatuak=false) - Iritzi guztien zerrenda",
-            "GET    /api/v1/iritziak/estatistikak - Iritzien estatistika orokorrak eta batez besteko balorazioa",
-            "POST   /api/v1/iritziak - Bezeroaren iritzi berria (0-5 izar)",
-            "DELETE /api/v1/iritziak/{id} (?hard=false) - Iritzia ezabatu",
-
-            // 9. Fakturak eta Finantzak (/api/v1/fakturak)
-            "GET    /api/v1/fakturak (?mota=Salmenta|Erosketa&egoera=...) - Salmenta eta gastu fakturen zerrenda",
-            "GET    /api/v1/fakturak/laburpena - Finantza laburpena: diru-sarrerak, gastuak, mozkin garbia eta BEZa",
-            "GET    /api/v1/fakturak/{id} - Faktura bakarra ID bidez",
-            "POST   /api/v1/fakturak - Faktura berria erregistratu (salmenta edo hornitzaile gastua)",
-            "PUT    /api/v1/fakturak/{id}/egoera - Fakturaren egoera aldatu (Ordaindua, Zain, Ezeztatua)",
-            "DELETE /api/v1/fakturak/{id} - Faktura ezabatu",
-
-            // 10. Analitika, Paginazioa, Batch Transakzioak eta JWT Segurtasuna
-            "GET    /swagger - OpenAPI / Swagger UI dokumentazio interaktiboa",
-            "GET    /api/v1/langileak/nire-profila [JWT] - Autentifikatutako langilearen profila",
-            "GET    /api/v1/txostenak/laburpena (?hasiera=...&amaiera=...&top=5) - Analitika agregatua (Top platerak, ordainketak, langileak, biltegia)",
-            "GET    /api/v1/txostenak/platerak-bilatu (?search=...&kategoria=...&minPrezioa=...&maxPrezioa=...&sortBy=...&page=1&pageSize=10) - Bilaketa eta paginazio dinamikoa",
-            "GET    /api/v1/txostenak/auditoria-segurua [JWT: Admin/AdminIT/Kudeatzailea] - Rol bidez babestutako auditoria",
-            "POST   /api/v1/eskaerak/komanda-osoa - Batch transakzio atomikoa (komanda + hainbat plater + stock deskontu metatua)",
-            "POST   /api/v1/fakturak/kobratu - Eskaera kobratu eta salmenta-faktura/tiketa sortu",
-            "POST   /api/v1/fakturak/kobratu-zatikatu - Ordainketa zatitua hainbat metodotan + faktura automatikoa transakzio bakarrean"
-        }
+        endpointsGuztira = endpoints.Length,
+        endpoints
     });
 });
 
@@ -383,7 +408,7 @@ var osasunEgiaztapena = () =>
             status = "Healthy",
             egoera = "Konektatuta",
             database = "Connected",
-            engine = "MySQL 8.0 InnoDB",
+            engine = "MySQL 8.4 InnoDB",
             server = dbOharra,
             azkenEgiaztapena = DatuBaseaMonitorZerbitzua.AzkenEgiaztapena != DateTime.MinValue
                 ? DatuBaseaMonitorZerbitzua.AzkenEgiaztapena.ToString("yyyy-MM-dd HH:mm:ss")
@@ -400,7 +425,7 @@ var osasunEgiaztapena = () =>
         exceptionType = DatuBaseaMonitorZerbitzua.AzkenSalbuespenMota,
         server = dbOharra,
         errorea = DatuBaseaMonitorZerbitzua.AzkenEgoeraMezua,
-        soluzioa = "Egiaztatu Docker-eko 'jatetxea_mysql' edukiontzia martxan dagoela ('docker compose up -d jatetxea-db') edo IT Kontrol Zentroan (http://localhost:5000) piztu.",
+        soluzioa = "Egiaztatu Docker-eko 'jatetxea_mysql' edukiontzia martxan dagoela ('docker compose up -d jatetxea-db') edo Rust IT Kontrol Zentrala (http://localhost:5001) erabili.",
         azkenEgiaztapena = DatuBaseaMonitorZerbitzua.AzkenEgiaztapena != DateTime.MinValue
             ? DatuBaseaMonitorZerbitzua.AzkenEgiaztapena.ToString("yyyy-MM-dd HH:mm:ss")
             : null,
@@ -419,14 +444,15 @@ app.MapGet("/api/v1", () => Results.Redirect("/")).ExcludeFromDescription();
 // Denbora errealean konektatutako aplikazioen zerrenda eta API eskaeren log-ak
 app.MapGet("/api/v1/aplikazioak-linean", () => Results.Ok(AplikazioMonitoreZerbitzua.LortuEgoeraLaburpena()));
 app.MapGet("/api/v1/api-logak", (int? limit) => Results.Ok(AplikazioMonitoreZerbitzua.LortuApiLogak(limit ?? 150)));
-app.MapGet("/api/v1/api-logak/fitxategiak", () => Results.Ok(AplikazioMonitoreZerbitzua.LortuLogFitxategiak()));
+app.MapGet("/api/v1/api-logak/fitxategiak", () => Results.Ok(AplikazioMonitoreZerbitzua.LortuLogFitxategiak()))
+    .RequireAuthorization(p => p.RequireRole("Admin", "AdminIT", "Kudeatzailea"));
 app.MapGet("/api/v1/api-logak/fitxategia", (string? data) =>
 {
     var (ok, izena, edukia) = AplikazioMonitoreZerbitzua.IrakurriLogFitxategia(data);
     return ok
         ? Results.Text(edukia, "text/plain; charset=utf-8")
         : Results.NotFound(new { status = "error", message = $"Ez da aurkitu {izena} log fitxategia." });
-});
+}).RequireAuthorization(p => p.RequireRole("Admin", "AdminIT", "Kudeatzailea"));
 
 app.Use(async (context, next) =>
 {
@@ -449,20 +475,25 @@ app.Use(async (context, next) =>
         else if (ua.Contains("Sukalde", StringComparison.OrdinalIgnoreCase)) raw = "SUKALDEA_KDS";
     }
     AppRequestContext.CurrentApp = raw;
+    bool succeeded = false;
     try
     {
         await next();
+        succeeded = true;
     }
     finally
     {
         var method = context.Request.Method;
         var path = context.Request.Path.Value ?? string.Empty;
-        if (context.Response.StatusCode >= 200 && context.Response.StatusCode < 300 &&
+        if (succeeded &&
+            context.Response.StatusCode >= 200 && context.Response.StatusCode < 300 &&
             (method == "POST" || method == "PUT" || method == "PATCH" || method == "DELETE") &&
             (path.StartsWith("/api/v1/eskaerak", StringComparison.OrdinalIgnoreCase) ||
              path.StartsWith("/api/v1/mahaiak", StringComparison.OrdinalIgnoreCase) ||
              path.StartsWith("/api/v1/erreserbak", StringComparison.OrdinalIgnoreCase) ||
-             path.StartsWith("/api/v1/platerak", StringComparison.OrdinalIgnoreCase)))
+             path.StartsWith("/api/v1/platerak", StringComparison.OrdinalIgnoreCase) ||
+             path.StartsWith("/api/v1/fakturak/kobratu", StringComparison.OrdinalIgnoreCase) ||
+             path.StartsWith("/api/v1/fakturak/kobratu-zatikatu", StringComparison.OrdinalIgnoreCase)))
         {
             var hub = context.RequestServices.GetService<SseEventHub>();
             hub?.Broadcast("aldatu");

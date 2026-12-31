@@ -1,6 +1,7 @@
 using Jatetxea.Api.DTO;
 using Jatetxea.Api.Models;
 using Jatetxea.Api.Repositories;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using NHibernate;
 
@@ -10,6 +11,10 @@ namespace Jatetxea.Api.Controllers;
 [Route("api/v1/fakturak")]
 public partial class FakturakController : BaseApiKontroladorea
 {
+    private static readonly string[] MotaBaliozkoak = { "Salmenta", "Erosketa" };
+    private static readonly string[] AzpimotaBaliozkoak = { "Sinplifikatua", "Osoa" };
+    private static readonly string[] EgoeraBaliozkoak = { "Ordaindua", "Zain", "Ezeztatua", "Itzulita" };
+
     private readonly FakturaRepository _repo;
 
     public FakturakController(ISessionFactory sessionFactory, FakturaRepository repo) : base(sessionFactory)
@@ -17,6 +22,7 @@ public partial class FakturakController : BaseApiKontroladorea
         _repo = repo;
     }
 
+    [Authorize(Roles = "Admin,AdminIT,Kudeatzailea")]
     [HttpGet]
     public async Task<IActionResult> LortuGuztiak(
         [FromQuery] string? mota = null,
@@ -28,6 +34,7 @@ public partial class FakturakController : BaseApiKontroladorea
         return SuccessList(zerrenda, 200, "Fakturak ondo berreskuratu dira.");
     }
 
+    [Authorize(Roles = "Admin,AdminIT,Kudeatzailea")]
     [HttpGet("laburpena")]
     public async Task<IActionResult> LortuFinantzaLaburpena()
     {
@@ -48,6 +55,7 @@ public partial class FakturakController : BaseApiKontroladorea
         return Success(laburpena, 200, "Finantza laburpena ondo kalkulatu da.");
     }
 
+    [Authorize(Roles = "Admin,AdminIT,Kudeatzailea")]
     [HttpGet("{id:int}")]
     public async Task<IActionResult> LortuIdBidez(int id)
     {
@@ -58,22 +66,32 @@ public partial class FakturakController : BaseApiKontroladorea
         return Success(MapFakturaDto(faktura), 200, "Faktura aurkitu da.");
     }
 
+    [Authorize(Roles = "Admin,AdminIT,Kudeatzailea")]
     [HttpPost]
     public async Task<IActionResult> Sortu([FromBody] FakturaSortuDto dto)
     {
         if (string.IsNullOrWhiteSpace(dto.Kontzeptua))
             return BadRequestError("Kontzeptua derrigorrezkoa da.");
+        if (!MotaBaliozkoak.Contains(dto.Mota, StringComparer.Ordinal))
+            return BadRequestError($"Faktura mota ez da baliozkoa. Balio onargarriak: {string.Join(", ", MotaBaliozkoak)}");
+        string azpimota = string.IsNullOrWhiteSpace(dto.Azpimota) ? "Sinplifikatua" : dto.Azpimota.Trim();
+        if (!AzpimotaBaliozkoak.Contains(azpimota, StringComparer.Ordinal))
+            return BadRequestError($"Azpimota ez da baliozkoa. Balio onargarriak: {string.Join(", ", AzpimotaBaliozkoak)}");
+        string egoera = string.IsNullOrWhiteSpace(dto.Egoera) ? "Ordaindua" : dto.Egoera.Trim();
+        if (!EgoeraBaliozkoak.Contains(egoera, StringComparer.Ordinal))
+            return BadRequestError($"Faktura egoera ez da baliozkoa. Balio onargarriak: {string.Join(", ", EgoeraBaliozkoak)}");
 
         decimal oinarria = Math.Max(0, dto.OinarriZergagarria);
-        decimal bezEhunekoa = dto.BezEhunekoa > 0 ? dto.BezEhunekoa : 10.00m;
+        decimal bezEhunekoa = dto.BezEhunekoa;
         decimal bezZenbatekoa = Math.Round(oinarria * (bezEhunekoa / 100m), 2);
         decimal guztira = dto.Guztira.HasValue && dto.Guztira.Value > 0
             ? dto.Guztira.Value
             : oinarria + bezZenbatekoa;
 
+        DateTime orain = DateTime.Now;
         string zenbakia = !string.IsNullOrWhiteSpace(dto.FakturaZenbakia)
             ? dto.FakturaZenbakia.Trim()
-            : $"F{DateTime.Now.Year}-{(dto.Mota == "Erosketa" ? "G" : "S")}{DateTimeOffset.UtcNow.ToUnixTimeSeconds() % 1000000:D6}";
+            : $"F{orain.Year}-{(dto.Mota == "Erosketa" ? "G" : "S")}{orain:MMddHHmmss}-{Guid.NewGuid().ToString("N")[..6].ToUpperInvariant()}";
 
         try
         {
@@ -93,7 +111,7 @@ public partial class FakturakController : BaseApiKontroladorea
             {
                 FakturaZenbakia = zenbakia,
                 Mota = dto.Mota,
-                Azpimota = dto.Azpimota,
+                Azpimota = azpimota,
                 Igorlea = igorlea,
                 Hartzailea = hartzailea,
                 Kontzeptua = dto.Kontzeptua.Trim(),
@@ -102,11 +120,11 @@ public partial class FakturakController : BaseApiKontroladorea
                 BezZenbatekoa = bezZenbatekoa,
                 Guztira = guztira,
                 OrdainketaMetodoa = dto.OrdainketaMetodoa ?? "Txartela",
-                Egoera = dto.Egoera ?? "Ordaindua",
-                Data = dto.Data ?? DateTime.Now,
+                Egoera = egoera,
+                Data = dto.Data ?? orain,
                 Oharrak = dto.Oharrak,
                 Ezabatua = false,
-                SortzeData = DateTime.Now
+                SortzeData = orain
             };
 
             await _repo.SortuFakturaAsync(
@@ -125,9 +143,13 @@ public partial class FakturakController : BaseApiKontroladorea
         }
     }
 
+    [Authorize(Roles = "Admin,AdminIT,Kudeatzailea")]
     [HttpPut("{id:int}/egoera")]
     public async Task<IActionResult> EguneratuEgoera(int id, [FromBody] FakturaEgoeraEguneratuDto dto)
     {
+        if (!EgoeraBaliozkoak.Contains(dto.Egoera, StringComparer.Ordinal))
+            return BadRequestError($"Faktura egoera ez da baliozkoa. Balio onargarriak: {string.Join(", ", EgoeraBaliozkoak)}");
+
         bool eguneratua = await _repo.EguneratuEgoeraAsync(id, dto.Egoera);
         if (!eguneratua)
             return NotFoundError($"Ez da aurkitu {id} ID-a duen faktura aktiborik.");
@@ -135,6 +157,7 @@ public partial class FakturakController : BaseApiKontroladorea
         return Success(new { id, egoera = dto.Egoera }, 200, "Fakturaren egoera eguneratu da.");
     }
 
+    [Authorize(Roles = "Admin,AdminIT,Kudeatzailea")]
     [HttpDelete("{id:int}")]
     public async Task<IActionResult> Ezabatu(int id, [FromQuery] bool hard = false)
     {

@@ -102,7 +102,43 @@ public static class AplikazioMonitoreZerbitzua
     private static long _logSekuentzia = 0;
     private static long _erroreakGuztira = 0;
     private const int MaxLogKopurua = 250;
+    private const int MaxAppsKopurua = 100;
+    private const int MaxErabiltzaileakPerApp = 50;
     private static readonly object LogFileLock = new();
+
+    private static string GarbituLogTestua(string? balioa)
+    {
+        if (string.IsNullOrEmpty(balioa)) return string.Empty;
+        var sb = new StringBuilder(balioa.Length);
+        foreach (char c in balioa)
+        {
+            sb.Append(c is '\r' or '\n' || char.IsControl(c) ? ' ' : c);
+        }
+        return sb.ToString();
+    }
+
+    private static void GehituErabiltzaileaMugatuta(KonektatutakoAppInfo app, string erabiltzailea)
+    {
+        string garbia = GarbituLogTestua(erabiltzailea).Trim();
+        if (string.IsNullOrWhiteSpace(garbia)) return;
+
+        var orain = DateTime.UtcNow;
+        if (!app.Erabiltzaileak.ContainsKey(garbia) && app.Erabiltzaileak.Count >= MaxErabiltzaileakPerApp)
+        {
+            var muga = orain.AddSeconds(-300);
+            foreach (var zaharra in app.Erabiltzaileak.Where(kv => kv.Value < muga).Select(kv => kv.Key).ToList())
+                app.Erabiltzaileak.TryRemove(zaharra, out _);
+
+            if (app.Erabiltzaileak.Count >= MaxErabiltzaileakPerApp)
+            {
+                var zaharrena = app.Erabiltzaileak.OrderBy(kv => kv.Value).Select(kv => kv.Key).FirstOrDefault();
+                if (zaharrena != null)
+                    app.Erabiltzaileak.TryRemove(zaharrena, out _);
+            }
+        }
+
+        app.Erabiltzaileak[garbia] = orain;
+    }
 
     private static readonly string[] RolakOrdena = 
     { 
@@ -181,7 +217,8 @@ public static class AplikazioMonitoreZerbitzua
             if (id.Contains("android_tv") || id.Contains("tv")) return "android_tv";
             if (id.Contains("web") || id.Contains("php")) return "web_php";
             if (id.Contains("admin")) return "admin_it";
-            return id;
+            string safeId = GarbituLogTestua(id).Trim();
+            return safeId.Length > 64 ? safeId[..64] : safeId;
         }
 
         // 2. X-App-Name goiburua
@@ -259,34 +296,52 @@ public static class AplikazioMonitoreZerbitzua
     {
         if (string.IsNullOrWhiteSpace(appId)) return;
 
-        var app = Apps.GetOrAdd(appId, id => new KonektatutakoAppInfo
+        string cleanAppId = GarbituLogTestua(appId).Trim();
+        if (cleanAppId.Length > 64) cleanAppId = cleanAppId[..64];
+        if (!Apps.ContainsKey(cleanAppId) && Apps.Count >= MaxAppsKopurua)
+            cleanAppId = "bezero_ezezaguna";
+
+        string cleanIp = GarbituLogTestua(ipHelbidea).Trim();
+        string cleanEskaera = GarbituLogTestua(eskaeraBidea).Trim();
+        string? cleanErab = string.IsNullOrWhiteSpace(erabiltzailea) ? null : GarbituLogTestua(erabiltzailea).Trim();
+
+        var app = Apps.GetOrAdd(cleanAppId, id => new KonektatutakoAppInfo
         {
             Id = id,
             Izena = FormatAppIzena(id),
             Mota = "Kanpoko Bezeroa",
             Rola = FormatAppRola(id),
-            IpHelbidea = ipHelbidea,
+            IpHelbidea = cleanIp,
             AzkenKonexioa = DateTime.UtcNow,
-            AzkenEskaera = eskaeraBidea,
-            EskaerakGuztira = 1
+            AzkenEskaera = cleanEskaera,
+            EskaerakGuztira = 0
         });
 
+        string? detektatutakoErab;
+        string appIzena;
+        string appRola;
         lock (app)
         {
-            app.IpHelbidea = ipHelbidea;
+            app.IpHelbidea = cleanIp;
             app.AzkenKonexioa = DateTime.UtcNow;
-            app.AzkenEskaera = eskaeraBidea;
+            app.AzkenEskaera = cleanEskaera;
             app.EskaerakGuztira++;
 
-            if (!string.IsNullOrWhiteSpace(erabiltzailea))
+            if (!string.IsNullOrWhiteSpace(cleanErab))
             {
-                app.Erabiltzaileak[erabiltzailea.Trim()] = DateTime.UtcNow;
+                GehituErabiltzaileaMugatuta(app, cleanErab);
             }
+
+            detektatutakoErab = !string.IsNullOrWhiteSpace(cleanErab)
+                ? cleanErab
+                : app.LortuErabiltzaileAktiboak(300).FirstOrDefault();
+            appIzena = GarbituLogTestua(app.Izena);
+            appRola = GarbituLogTestua(app.Rola);
         }
 
-        var parts = eskaeraBidea.Split(' ', 2, StringSplitOptions.RemoveEmptyEntries);
-        string metodoa = parts.Length > 0 ? parts[0] : "HTTP";
-        string bidea = parts.Length > 1 ? parts[1] : eskaeraBidea;
+        var parts = cleanEskaera.Split(' ', 2, StringSplitOptions.RemoveEmptyEntries);
+        string metodoa = parts.Length > 0 ? GarbituLogTestua(parts[0]) : "HTTP";
+        string bidea = parts.Length > 1 ? GarbituLogTestua(parts[1]) : cleanEskaera;
         var orain = Jatetxea.Api.Helpers.OrduHelper.EuskalHerriaNow;
         string dataStr = orain.ToString("yyyy-MM-dd");
         string ordua = orain.ToString("HH:mm:ss.fff");
@@ -296,11 +351,8 @@ public static class AplikazioMonitoreZerbitzua
             Interlocked.Increment(ref _erroreakGuztira);
         }
 
-        string? detektatutakoErab = !string.IsNullOrWhiteSpace(erabiltzailea)
-            ? erabiltzailea.Trim()
-            : app.LortuErabiltzaileAktiboak(300).FirstOrDefault();
-
-        string lekua = DetektatuLekua();
+        string safeErab = string.IsNullOrWhiteSpace(detektatutakoErab) ? "-" : GarbituLogTestua(detektatutakoErab);
+        string lekua = GarbituLogTestua(DetektatuLekua());
 
         EskaeraLogak.Enqueue(new ApiEskaeraLogEntry
         {
@@ -312,17 +364,17 @@ public static class AplikazioMonitoreZerbitzua
             EgoeraKodea = egoeraKodea,
             IraupenaMs = iraupenaMs,
             AppId = app.Id,
-            AppIzena = app.Izena,
-            Rola = app.Rola,
-            Ip = ipHelbidea,
-            Erabiltzailea = string.IsNullOrWhiteSpace(detektatutakoErab) ? "-" : detektatutakoErab,
+            AppIzena = appIzena,
+            Rola = appRola,
+            Ip = cleanIp,
+            Erabiltzailea = safeErab,
             Lekua = lekua
         });
 
         while (EskaeraLogak.Count > MaxLogKopurua && EskaeraLogak.TryDequeue(out _)) { }
 
-        string erabLog = !string.IsNullOrWhiteSpace(detektatutakoErab) ? $" [Erabiltzailea: {detektatutakoErab}]" : "";
-        Console.WriteLine($"[{dataStr} {ordua}] [{egoeraKodea}] [APP: {app.Izena}]{erabLog} -> {eskaeraBidea} ({iraupenaMs}ms, {lekua}, IP: {ipHelbidea})");
+        string erabLog = !string.IsNullOrWhiteSpace(detektatutakoErab) ? $" [Erabiltzailea: {safeErab}]" : "";
+        Console.WriteLine($"[{dataStr} {ordua}] [{egoeraKodea}] [APP: {appIzena}]{erabLog} -> {cleanEskaera} ({iraupenaMs}ms, {lekua}, IP: {cleanIp})");
 
         if (!DaZarataPolling(metodoa, bidea))
         {
@@ -330,11 +382,11 @@ public static class AplikazioMonitoreZerbitzua
                 dataStr,
                 ordua,
                 egoeraKodea,
-                app.Rola,
-                app.Izena,
-                string.IsNullOrWhiteSpace(detektatutakoErab) ? "-" : detektatutakoErab,
-                ipHelbidea,
-                eskaeraBidea,
+                appRola,
+                appIzena,
+                safeErab,
+                cleanIp,
+                cleanEskaera,
                 iraupenaMs,
                 lekua);
         }
@@ -390,7 +442,7 @@ public static class AplikazioMonitoreZerbitzua
         {
             string karpeta = LortuLogKarpeta();
             string fitxategia = Path.Combine(karpeta, $"jatetxea_{dataStr}.log");
-            string lerroa = $"[{dataStr} {ordua}] [{egoeraKodea}] [ROLA: {rola} | APP: {appIzena}] [ERAB: {erabiltzailea}] [IP: {ipHelbidea}] {eskaeraBidea} ({iraupenaMs}ms, {lekua}){Environment.NewLine}";
+            string lerroa = $"[{dataStr} {ordua}] [{egoeraKodea}] [ROLA: {GarbituLogTestua(rola)} | APP: {GarbituLogTestua(appIzena)}] [ERAB: {GarbituLogTestua(erabiltzailea)}] [IP: {GarbituLogTestua(ipHelbidea)}] {GarbituLogTestua(eskaeraBidea)} ({iraupenaMs}ms, {GarbituLogTestua(lekua)}){Environment.NewLine}";
             lock (LogFileLock)
             {
                 Directory.CreateDirectory(karpeta);
@@ -407,7 +459,7 @@ public static class AplikazioMonitoreZerbitzua
     {
         string karpeta = LortuLogKarpeta();
         if (!Directory.Exists(karpeta))
-            return new { karpeta, fitxategiak = Array.Empty<object>() };
+            return new { fitxategiak = Array.Empty<object>() };
 
         var fitxategiak = Directory.GetFiles(karpeta, "jatetxea_*.log")
             .Select(f => new FileInfo(f))
@@ -421,7 +473,7 @@ public static class AplikazioMonitoreZerbitzua
             })
             .ToList();
 
-        return new { karpeta, fitxategiak };
+        return new { fitxategiak };
     }
 
     public static (bool Badago, string FitxategiIzena, string Edukia) IrakurriLogFitxategia(string? data)
@@ -468,7 +520,10 @@ public static class AplikazioMonitoreZerbitzua
 
         if (Apps.TryGetValue(appId, out var app))
         {
-            app.Erabiltzaileak[erabiltzaileIzena.Trim()] = DateTime.UtcNow;
+            lock (app)
+            {
+                GehituErabiltzaileaMugatuta(app, erabiltzaileIzena);
+            }
         }
     }
 
@@ -507,25 +562,32 @@ public static class AplikazioMonitoreZerbitzua
         }
 
         var zerrenda = Apps.Values
-            .OrderBy(a => RolIndizea(a.Rola))
-            .ThenByDescending(a => a.AktiboDago)
-            .ThenBy(a => a.Izena)
-            .Select(a => new
+            .Select(a =>
             {
-                id = a.Id,
-                izena = a.Izena,
-                mota = a.Mota,
-                rola = a.Rola,
-                ip = a.IpHelbidea,
-                aktiboDago = a.AktiboDago,
-                egoera = a.Egoera,
-                azkenEskaera = a.AzkenEskaera,
-                azkenOrdua = a.AzkenOrduaFormatua,
-                eskaerakGuztira = a.EskaerakGuztira,
-                erabiltzaileak = a.LortuErabiltzaileAktiboak(),
-                erabiltzaileKopurua = a.LortuErabiltzaileAktiboak().Count,
-                erabiltzaileakTestua = a.FormatErabiltzaileakTestua()
+                lock (a)
+                {
+                    var erab = a.LortuErabiltzaileAktiboak();
+                    return new
+                    {
+                        id = a.Id,
+                        izena = a.Izena,
+                        mota = a.Mota,
+                        rola = a.Rola,
+                        ip = a.IpHelbidea,
+                        aktiboDago = a.AktiboDago,
+                        egoera = a.Egoera,
+                        azkenEskaera = a.AzkenEskaera,
+                        azkenOrdua = a.AzkenOrduaFormatua,
+                        eskaerakGuztira = a.EskaerakGuztira,
+                        erabiltzaileak = erab,
+                        erabiltzaileKopurua = erab.Count,
+                        erabiltzaileakTestua = a.FormatErabiltzaileakTestua()
+                    };
+                }
             })
+            .OrderBy(a => RolIndizea(a.rola))
+            .ThenByDescending(a => a.aktiboDago)
+            .ThenBy(a => a.izena)
             .ToList();
 
         int aktiboak = zerrenda.Count(a => a.aktiboDago);

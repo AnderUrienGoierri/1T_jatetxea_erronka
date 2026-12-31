@@ -10,22 +10,51 @@ namespace Jatetxea.Api.Services;
 public class DatuBaseaMonitorZerbitzua : BackgroundService
 {
     private readonly IConfiguration _config;
-    private readonly ILogger<DatuBaseaMonitorZerbitzua> _logger;
     private string _connStr = string.Empty;
+
+    private static readonly object StatusLock = new();
+    private static bool _isKonektatuta = false;
+    private static string _azkenEgoeraMezua = "Konexioa hasieratzen...";
+    private static string? _azkenSalbuespenMota;
+    private static DateTime _azkenEgiaztapena = DateTime.MinValue;
+    private static string _zerbitzariaOharra = "jatetxea_mysql:3308";
 
     /// <summary>
     /// Uneko egoera orokorra (beste kontroladore edo endpoint-ek kontsultatu ahal izateko)
     /// </summary>
-    public static bool IsKonektatuta { get; private set; } = false;
-    public static string AzkenEgoeraMezua { get; private set; } = "Konexioa hasieratzen...";
-    public static string? AzkenSalbuespenMota { get; private set; }
-    public static DateTime AzkenEgiaztapena { get; private set; } = DateTime.MinValue;
-    public static string ZerbitzariaOharra { get; private set; } = "jatetxea_mysql:3308";
+    public static bool IsKonektatuta
+    {
+        get { lock (StatusLock) return _isKonektatuta; }
+        private set { lock (StatusLock) _isKonektatuta = value; }
+    }
 
-    public DatuBaseaMonitorZerbitzua(IConfiguration config, ILogger<DatuBaseaMonitorZerbitzua> logger)
+    public static string AzkenEgoeraMezua
+    {
+        get { lock (StatusLock) return _azkenEgoeraMezua; }
+        private set { lock (StatusLock) _azkenEgoeraMezua = value; }
+    }
+
+    public static string? AzkenSalbuespenMota
+    {
+        get { lock (StatusLock) return _azkenSalbuespenMota; }
+        private set { lock (StatusLock) _azkenSalbuespenMota = value; }
+    }
+
+    public static DateTime AzkenEgiaztapena
+    {
+        get { lock (StatusLock) return _azkenEgiaztapena; }
+        private set { lock (StatusLock) _azkenEgiaztapena = value; }
+    }
+
+    public static string ZerbitzariaOharra
+    {
+        get { lock (StatusLock) return _zerbitzariaOharra; }
+        private set { lock (StatusLock) _zerbitzariaOharra = value; }
+    }
+
+    public DatuBaseaMonitorZerbitzua(IConfiguration config)
     {
         _config = config;
-        _logger = logger;
     }
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)

@@ -1,5 +1,6 @@
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
+using System.Security.Cryptography;
 using System.Text;
 using Jatetxea.Api.Models;
 using Microsoft.IdentityModel.Tokens;
@@ -12,9 +13,14 @@ namespace Jatetxea.Api.Helpers;
 /// </summary>
 public static class JwtHelper
 {
-    private const string DefaultSecret = "1T_Jatetxea_GoierriEskola_JWT_Segurtasun_Gako_2026_SuperSecret!";
     private const string DefaultIssuer = "1T_Jatetxea_Api";
     private const string DefaultAudience = "1T_Jatetxea_Bezeroak";
+
+    private static readonly Lazy<string> DevEphemeralSecret = new(() =>
+    {
+        Console.WriteLine("[WARN] JWT_SECRET_KEY ez dago konfiguratuta; Development ingurunerako gako iragankorra (CSPRNG) sortu da.");
+        return Convert.ToBase64String(RandomNumberGenerator.GetBytes(48));
+    });
 
     public static string LortuGakoa(IConfiguration config)
     {
@@ -23,9 +29,15 @@ public static class JwtHelper
             return envKey;
 
         string? cfgKey = config["Jwt:SecretKey"];
-        return !string.IsNullOrWhiteSpace(cfgKey) && cfgKey.Length >= 32
-            ? cfgKey
-            : DefaultSecret;
+        if (!string.IsNullOrWhiteSpace(cfgKey) && cfgKey.Length >= 32)
+            return cfgKey;
+
+        string? envName = Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT");
+        if (string.Equals(envName, "Development", StringComparison.OrdinalIgnoreCase))
+            return DevEphemeralSecret.Value;
+
+        throw new InvalidOperationException(
+            "JWT sinadura-gakoa ez dago konfiguratuta edo motzegia da. Ezarri JWT_SECRET_KEY ingurune-aldagaia (gutxienez 32 karaktere).");
     }
 
     public static string LortuIssuer(IConfiguration config)
@@ -45,6 +57,7 @@ public static class JwtHelper
             ValidAudience = LortuAudience(config),
             ValidateIssuerSigningKey = true,
             IssuerSigningKey = new SymmetricSecurityKey(keyBytes),
+            ValidAlgorithms = new[] { SecurityAlgorithms.HmacSha256 },
             ValidateLifetime = true,
             ClockSkew = TimeSpan.FromMinutes(1),
             RoleClaimType = ClaimTypes.Role,
