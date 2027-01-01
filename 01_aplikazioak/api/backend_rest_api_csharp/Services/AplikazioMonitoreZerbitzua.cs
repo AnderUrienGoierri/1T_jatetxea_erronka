@@ -323,6 +323,11 @@ public static class AplikazioMonitoreZerbitzua
         string cleanEskaera = GarbituLogTestua(eskaeraBidea).Trim();
         string? cleanErab = string.IsNullOrWhiteSpace(erabiltzailea) ? null : GarbituLogTestua(erabiltzailea).Trim();
 
+        var parts = cleanEskaera.Split(' ', 2, StringSplitOptions.RemoveEmptyEntries);
+        string metodoa = parts.Length > 0 ? GarbituLogTestua(parts[0]) : "HTTP";
+        string bidea = parts.Length > 1 ? GarbituLogTestua(parts[1]) : cleanEskaera;
+        bool daHealth = DaHealthKontsulta(bidea);
+
         var app = Apps.GetOrAdd(cleanAppId, id => new KonektatutakoAppInfo
         {
             Id = id,
@@ -331,7 +336,7 @@ public static class AplikazioMonitoreZerbitzua
             Rola = FormatAppRola(id),
             IpHelbidea = cleanIp,
             AzkenKonexioa = DateTime.UtcNow,
-            AzkenEskaera = cleanEskaera,
+            AzkenEskaera = daHealth ? "-" : cleanEskaera,
             EskaerakGuztira = 0
         });
 
@@ -342,8 +347,12 @@ public static class AplikazioMonitoreZerbitzua
         {
             app.IpHelbidea = cleanIp;
             app.AzkenKonexioa = DateTime.UtcNow;
-            app.AzkenEskaera = cleanEskaera;
-            app.EskaerakGuztira++;
+
+            if (!daHealth)
+            {
+                app.AzkenEskaera = cleanEskaera;
+                app.EskaerakGuztira++;
+            }
 
             if (!string.IsNullOrWhiteSpace(cleanErab))
             {
@@ -357,9 +366,13 @@ public static class AplikazioMonitoreZerbitzua
             appRola = GarbituLogTestua(app.Rola);
         }
 
-        var parts = cleanEskaera.Split(' ', 2, StringSplitOptions.RemoveEmptyEntries);
-        string metodoa = parts.Length > 0 ? GarbituLogTestua(parts[0]) : "HTTP";
-        string bidea = parts.Length > 1 ? GarbituLogTestua(parts[1]) : cleanEskaera;
+        // /health dei arruntak (200 OK) ez dira eskaera-kontagailuan edo log zerrendan pilatzen,
+        // benetako API trafikoa soilik zenbatzeko (erroreak >= 400 bai erregistratzen dira).
+        if (daHealth && egoeraKodea < 400)
+        {
+            return;
+        }
+
         var orain = Jatetxea.Api.Helpers.OrduHelper.EuskalHerriaNow;
         string dataStr = orain.ToString("yyyy-MM-dd");
         string ordua = orain.ToString("HH:mm:ss.fff");
@@ -437,6 +450,12 @@ public static class AplikazioMonitoreZerbitzua
         }
 
         return Path.Combine(Directory.GetCurrentDirectory(), "logs");
+    }
+
+    private static bool DaHealthKontsulta(string? bidea)
+    {
+        string p = (bidea ?? string.Empty).Split('?', 2)[0].Trim().ToLowerInvariant();
+        return p is "/health" or "/osasuna" or "/api/v1/health" or "/api/v1/osasuna";
     }
 
     private static bool DaZarataPolling(string metodoa, string bidea)
