@@ -3,6 +3,7 @@ package eus.goierri.jatetxea.admin.api;
 import eus.goierri.jatetxea.admin.model.Faktura;
 import eus.goierri.jatetxea.admin.model.FinantzaLaburpena;
 import eus.goierri.jatetxea.admin.model.KudeatzaileErabiltzailea;
+import eus.goierri.jatetxea.admin.model.Langilea;
 import eus.goierri.jatetxea.admin.model.Platera;
 import eus.goierri.jatetxea.admin.model.TxatEgoera;
 import eus.goierri.jatetxea.admin.model.TxatMezua;
@@ -38,6 +39,14 @@ public interface ApiKontratua {
     Platera igoPlaterIrudia(int plateraId, Path fitxategia) throws IOException, InterruptedException;
 
     Platera ezabatuPlaterIrudia(int plateraId) throws IOException, InterruptedException;
+
+    default Langilea igoLangileIrudia(int langileaId, Path fitxategia) throws IOException, InterruptedException {
+        throw new UnsupportedOperationException("igoLangileIrudia ez dago inplementatuta");
+    }
+
+    default Langilea ezabatuLangileIrudia(int langileaId) throws IOException, InterruptedException {
+        throw new UnsupportedOperationException("ezabatuLangileIrudia ez dago inplementatuta");
+    }
 
     List<Faktura> lortuFakturak(String mota) throws IOException, InterruptedException;
 

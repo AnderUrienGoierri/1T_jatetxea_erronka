@@ -16,7 +16,12 @@ import javafx.scene.control.PasswordField;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
+import javafx.scene.image.Image;
+import javafx.scene.image.ImageView;
+import javafx.scene.shape.Circle;
+import javafx.stage.FileChooser;
 
+import java.io.File;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
@@ -45,6 +50,11 @@ public final class LangileakKontrolagailua extends BaseAdminKontrolagailua {
     @FXML private Button toggleActiveButton;
     @FXML private Button deactivateButton;
     @FXML private Label staffMessage;
+    @FXML private ImageView avatarPreview;
+    @FXML private Label avatarFallbackLabel;
+    @FXML private Label avatarStatusLabel;
+    @FXML private Button uploadAvatarButton;
+    @FXML private Button removeAvatarButton;
     private int editingEmployeeId;
 
     public LangileakKontrolagailua() {
@@ -80,9 +90,17 @@ public final class LangileakKontrolagailua extends BaseAdminKontrolagailua {
                 "Kudeatzailea", "AdminIT", "Admin"));
         roleCombo.getSelectionModel().selectFirst();
         staffTable.getSelectionModel().selectedItemProperty().addListener(
-                (observable, oldValue, selected) -> eguneratuHautapenBotoiak());
+                (observable, oldValue, selected) -> {
+                    eguneratuHautapenBotoiak();
+                    eguneratuAvatarAurrebista(selected);
+                });
+        if (avatarPreview != null) {
+            Circle clip = new Circle(32, 32, 32);
+            avatarPreview.setClip(clip);
+        }
         hasiLangileBerria();
         eguneratuHautapenBotoiak();
+        eguneratuAvatarAurrebista(null);
         if (apiPrestDago()) {
             freskatu();
         }
@@ -282,6 +300,119 @@ public final class LangileakKontrolagailua extends BaseAdminKontrolagailua {
                 });
     }
 
+    @FXML
+    private void igoLangileIrudia() {
+        Langilea target = lortuAvatarHelburuLangilea();
+        if (target == null) {
+            ezarriMezua(staffMessage, "Hautatu langile bat irudia aldatzeko.", "status-warning");
+            return;
+        }
+        FileChooser chooser = new FileChooser();
+        chooser.setTitle("Hautatu langilearen irudia");
+        chooser.getExtensionFilters().add(
+                new FileChooser.ExtensionFilter("Irudiak (PNG, JPG, WEBP)", "*.png", "*.jpg", "*.jpeg", "*.webp"));
+        File file = chooser.showOpenDialog(staffTable.getScene().getWindow());
+        if (file == null) {
+            return;
+        }
+        if (uploadAvatarButton != null) uploadAvatarButton.setDisable(true);
+        if (removeAvatarButton != null) removeAvatarButton.setDisable(true);
+        ezarriMezua(staffMessage, "Langilearen irudia igotzen...", null);
+        EkintzaAsinkronoak.exekutatu(() -> apiClient.igoLangileIrudia(target.id, file.toPath()),
+                updated -> {
+                    target.irudiErreferentzia = updated.irudiErreferentzia;
+                    eguneratuAvatarAurrebista(target);
+                    ezarriMezua(staffMessage, target.izena + " langilearen irudia eguneratu da.", "status-ok");
+                    eguneratuHautapenBotoiak();
+                    freskatu();
+                },
+                error -> {
+                    ezarriMezua(staffMessage, "Ezin izan da irudia igo: " + error.getMessage(), "status-error");
+                    eguneratuHautapenBotoiak();
+                });
+    }
+
+    @FXML
+    private void kenduLangileIrudia() {
+        Langilea target = lortuAvatarHelburuLangilea();
+        if (target == null) {
+            ezarriMezua(staffMessage, "Hautatu langile bat irudia kentzeko.", "status-warning");
+            return;
+        }
+        if (uploadAvatarButton != null) uploadAvatarButton.setDisable(true);
+        if (removeAvatarButton != null) removeAvatarButton.setDisable(true);
+        ezarriMezua(staffMessage, "Langilearen irudia kentzen...", null);
+        EkintzaAsinkronoak.exekutatu(() -> apiClient.ezabatuLangileIrudia(target.id),
+                updated -> {
+                    target.irudiErreferentzia = null;
+                    eguneratuAvatarAurrebista(target);
+                    ezarriMezua(staffMessage, target.izena + " langilearen irudia kendu da.", "status-ok");
+                    eguneratuHautapenBotoiak();
+                    freskatu();
+                },
+                error -> {
+                    ezarriMezua(staffMessage, "Ezin izan da irudia kendu: " + error.getMessage(), "status-error");
+                    eguneratuHautapenBotoiak();
+                });
+    }
+
+    private Langilea lortuAvatarHelburuLangilea() {
+        if (editingEmployeeId > 0) {
+            for (Langilea l : employees) {
+                if (l.id == editingEmployeeId) return l;
+            }
+        }
+        return staffTable.getSelectionModel().getSelectedItem();
+    }
+
+    private void eguneratuAvatarAurrebista(Langilea langilea) {
+        if (avatarPreview == null || avatarFallbackLabel == null || avatarStatusLabel == null) {
+            return;
+        }
+        if (langilea == null) {
+            avatarPreview.setImage(null);
+            avatarPreview.setVisible(false);
+            avatarFallbackLabel.setText("T1");
+            avatarFallbackLabel.setVisible(true);
+            avatarStatusLabel.setText("Hautatu langilea irudia ikusteko edo aldatzeko");
+            if (uploadAvatarButton != null) uploadAvatarButton.setDisable(true);
+            if (removeAvatarButton != null) removeAvatarButton.setDisable(true);
+            return;
+        }
+
+        String initials = "";
+        if (langilea.izena != null && !langilea.izena.isBlank()) initials += langilea.izena.trim().substring(0, 1).toUpperCase();
+        if (langilea.abizena != null && !langilea.abizena.isBlank()) initials += langilea.abizena.trim().substring(0, 1).toUpperCase();
+        if (initials.isBlank()) initials = "T1";
+        avatarFallbackLabel.setText(initials);
+
+        String url = apiPrestDago() ? apiClient.lortuMediaUrla(langilea.irudiErreferentzia) : null;
+        if (url != null && !url.isBlank()) {
+            String cacheBusted = url + (url.contains("?") ? "&" : "?") + "t=" + System.currentTimeMillis();
+            Image img = new Image(cacheBusted, 128, 128, false, true, true);
+            avatarPreview.setImage(img);
+            avatarPreview.setVisible(true);
+            avatarFallbackLabel.setVisible(false);
+            img.errorProperty().addListener((obs, oldErr, hasErr) -> {
+                if (Boolean.TRUE.equals(hasErr)) {
+                    avatarPreview.setVisible(false);
+                    avatarFallbackLabel.setVisible(true);
+                }
+            });
+            avatarStatusLabel.setText(langilea.izena + " · " + langilea.irudiErreferentzia);
+        } else {
+            avatarPreview.setImage(null);
+            avatarPreview.setVisible(false);
+            avatarFallbackLabel.setVisible(true);
+            avatarStatusLabel.setText(langilea.izena + " · Irudirik ez");
+        }
+        boolean canEdit = session != null;
+        if (uploadAvatarButton != null) uploadAvatarButton.setDisable(!canEdit);
+        if (removeAvatarButton != null) {
+            removeAvatarButton.setDisable(!canEdit || langilea.irudiErreferentzia == null || langilea.irudiErreferentzia.isBlank());
+        }
+    }
+
     private void eguneratuHautapenBotoiak() {
         Langilea selected = staffTable.getSelectionModel().getSelectedItem();
         boolean hasSelection = selected != null;
@@ -290,6 +421,10 @@ public final class LangileakKontrolagailua extends BaseAdminKontrolagailua {
         toggleChatButton.setDisable(!enabled);
         toggleActiveButton.setDisable(!enabled);
         deactivateButton.setDisable(!enabled);
+        if (uploadAvatarButton != null) uploadAvatarButton.setDisable(!enabled);
+        if (removeAvatarButton != null) {
+            removeAvatarButton.setDisable(!enabled || selected.irudiErreferentzia == null || selected.irudiErreferentzia.isBlank());
+        }
         if (hasSelection) {
             toggleChatButton.setText(selected.txataAktibo ? "Txata desaktibatu" : "Txata aktibatu");
             toggleActiveButton.setText(selected.aktibo ? "Desaktibatu (TPV)" : "Aktibatu (TPV)");

@@ -8,6 +8,7 @@ public final class Langilea {
     public String nanDni;
     public String emaila;
     public String rola;
+    public String irudiErreferentzia;
     public boolean aktibo;
     public boolean txataAktibo = true;
     public boolean ezabatua;

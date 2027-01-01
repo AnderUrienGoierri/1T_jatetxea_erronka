@@ -8,8 +8,11 @@
 <?import javafx.scene.control.TableView?>
 <?import javafx.scene.control.TableColumn?>
 <?import javafx.scene.control.TextField?>
+<?import javafx.scene.image.ImageView?>
 <?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.StackPane?>
 <?import javafx.scene.layout.VBox?>
+<?import javafx.scene.shape.Circle?>
 
 <VBox xmlns="http://javafx.com/javafx/21"
       xmlns:fx="http://javafx.com/fxml/1"
@@ -50,8 +53,22 @@
             </HBox>
             <Label fx:id="staffMessage" text="Langileak kargatzen..." wrapText="true" styleClass="inline-message"/>
         </VBox>
-        <VBox prefWidth="340" spacing="9" styleClass="card">
+        <VBox prefWidth="360" spacing="9" styleClass="card">
             <Label fx:id="formTitle" text="Langile berria" styleClass="section-title"/>
+            <HBox alignment="CENTER_LEFT" spacing="12" style="-fx-padding: 4 0 4 0;">
+                <StackPane minWidth="68" maxWidth="68" minHeight="68" maxHeight="68">
+                    <Circle fx:id="avatarRing" radius="34" fill="#f3efe8" stroke="#d4a359" strokeWidth="2.0"/>
+                    <ImageView fx:id="avatarPreview" fitWidth="64" fitHeight="64" preserveRatio="false" smooth="true"/>
+                    <Label fx:id="avatarFallbackLabel" text="T1" style="-fx-font-size: 16px; -fx-font-weight: bold; -fx-text-fill: #881337;"/>
+                </StackPane>
+                <VBox spacing="5" HBox.hgrow="ALWAYS">
+                    <Label fx:id="avatarStatusLabel" text="Hautatu langilea irudia ikusteko" wrapText="true" styleClass="muted-text"/>
+                    <HBox spacing="6">
+                        <Button fx:id="uploadAvatarButton" text="Irudia aldatu..." onAction="#igoLangileIrudia" styleClass="secondary-button"/>
+                        <Button fx:id="removeAvatarButton" text="Kendu" onAction="#kenduLangileIrudia" styleClass="danger-button"/>
+                    </HBox>
+                </VBox>
+            </HBox>
             <Label text="PINa APIak BCrypt hash bidez gordetzen du; editatzean hutsik utzi daiteke mantentzeko."
                    wrapText="true" styleClass="muted-text"/>
             <VBox spacing="5">

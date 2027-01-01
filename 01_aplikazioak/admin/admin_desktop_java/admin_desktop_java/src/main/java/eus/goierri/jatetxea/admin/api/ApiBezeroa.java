@@ -349,6 +349,70 @@ public final class ApiBezeroa implements ApiKontratua {
     }
 
     @Override
+    public Langilea igoLangileIrudia(int langileaId, Path fitxategia) throws IOException, InterruptedException {
+        if (fitxategia == null || !Files.isRegularFile(fitxategia)) {
+            throw new IOException("Irudi-fitxategia ez da aurkitu.");
+        }
+        long fileSize = Files.size(fitxategia);
+        if (fileSize > MAX_IMAGE_UPLOAD_BYTES) {
+            throw new IOException("Irudi-fitxategia handiegia da (gehienez 5 MB).");
+        }
+        byte[] fileBytes = Files.readAllBytes(fitxategia);
+        String fileName = fitxategia.getFileName().toString()
+                .replace("\"", "")
+                .replace("\r", "")
+                .replace("\n", "");
+        String lowerName = fileName.toLowerCase(Locale.ROOT);
+        String contentType = lowerName.endsWith(".png") ? "image/png"
+                : lowerName.endsWith(".webp") ? "image/webp"
+                : "image/jpeg";
+
+        String boundary = "----JatetxeaBoundary" + UUID.randomUUID().toString().replace("-", "");
+        ByteArrayOutputStream payload = new ByteArrayOutputStream();
+        payload.write(("--" + boundary + "\r\n").getBytes(StandardCharsets.UTF_8));
+        payload.write(("Content-Disposition: form-data; name=\"fitxategia\"; filename=\"" + fileName + "\"\r\n")
+                .getBytes(StandardCharsets.UTF_8));
+        payload.write(("Content-Type: " + contentType + "\r\n\r\n").getBytes(StandardCharsets.UTF_8));
+        payload.write(fileBytes);
+        payload.write(("\r\n--" + boundary + "--\r\n").getBytes(StandardCharsets.UTF_8));
+
+        HttpRequest.Builder requestBuilder = HttpRequest.newBuilder()
+                .uri(URI.create(baseUrl + "/langileak/" + langileaId + "/irudia"))
+                .timeout(Duration.ofSeconds(20))
+                .header("Accept", "application/json")
+                .header("Content-Type", "multipart/form-data; boundary=" + boundary)
+                .header("X-App-Id", "kudeaketa_desktop_java")
+                .header("X-App-Name", "T1 Jatetxea Kudeaketa Desktop")
+                .header("X-Client-Host", lortuMakinaIzena())
+                .header("X-Client-User", System.getProperty("user.name", "-"));
+        String token = this.jwtToken;
+        if (token != null && !token.isBlank()) {
+            requestBuilder.header("Authorization", "Bearer " + token);
+        }
+        HttpRequest request = requestBuilder
+                .POST(HttpRequest.BodyPublishers.ofByteArray(payload.toByteArray()))
+                .build();
+
+        HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
+        JsonObject json = balidatuErantzuna(response);
+        JsonElement data = json.get("data");
+        if (data == null || !data.isJsonObject()) {
+            throw new IOException("APIaren erantzunak ez du langilearen daturik irudia igotzean.");
+        }
+        return gson.fromJson(data, Langilea.class);
+    }
+
+    @Override
+    public Langilea ezabatuLangileIrudia(int langileaId) throws IOException, InterruptedException {
+        JsonObject response = bidali("DELETE", "/langileak/" + langileaId + "/irudia", null);
+        JsonElement data = response.get("data");
+        if (data == null || !data.isJsonObject()) {
+            throw new IOException("APIaren erantzunak ez du langilearen daturik irudia kentzean.");
+        }
+        return gson.fromJson(data, Langilea.class);
+    }
+
+    @Override
     public List<Faktura> lortuFakturak(String mota) throws IOException, InterruptedException {
         String path = "/fakturak";
         if (mota != null && !mota.isBlank() && !"Guztiak".equalsIgnoreCase(mota)) {

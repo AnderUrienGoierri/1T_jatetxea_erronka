@@ -6,16 +6,21 @@
 }
 
 .login-screen {
-    -fx-background-color: linear-gradient(to bottom right, #faf8f5, #f1ece4);
+    -fx-background-color: #140f11;
+    -fx-background-image: url("../img/hero_jangela.jpg");
+    -fx-background-size: cover;
+    -fx-background-position: center center;
+    -fx-background-repeat: no-repeat;
     -fx-padding: 42px;
 }
 
 .login-card {
     -fx-background-color: #ffffff;
     -fx-background-radius: 18px;
-    -fx-border-color: #e7dfd5;
+    -fx-border-color: #d4a359;
+    -fx-border-width: 1.5px;
     -fx-border-radius: 18px;
-    -fx-effect: dropshadow(gaussian, rgba(45, 24, 28, 0.14), 30, 0.14, 0, 12);
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.48), 36, 0.22, 0, 14);
 }
 
 .login-brand-panel {
