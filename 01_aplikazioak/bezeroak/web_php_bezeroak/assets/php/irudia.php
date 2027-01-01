@@ -9,20 +9,44 @@ if (!is_string($key) || !preg_match('~\A(?:platerak/[a-zA-Z0-9_-]+\.(?:jpg|jpeg|
 
 $apiRoot = preg_replace('~/api/v1/?$~', '', $api_base_url);
 $url = $apiRoot . '/media/public/' . $key;
+
+$candidateUrls = [$url];
+if (strpos($url, 'jatetxea-api:5050') !== false) {
+    $candidateUrls[] = str_replace('jatetxea-api:5050', 'jatetxea-api:5000', $url);
+    $candidateUrls[] = str_replace('jatetxea-api:5050', 'host.docker.internal:5050', $url);
+} elseif (strpos($url, 'jatetxea-api:5000') !== false) {
+    $candidateUrls[] = str_replace('jatetxea-api:5000', 'jatetxea-api:5050', $url);
+    $candidateUrls[] = str_replace('jatetxea-api:5000', 'host.docker.internal:5050', $url);
+}
+
 $context = stream_context_create(['http' => [
     'timeout' => 5,
     'ignore_errors' => true,
     'follow_location' => 0,
 ]]);
-$content = @file_get_contents($url, false, $context);
-$statusLine = $http_response_header[0] ?? '';
-if (($content === false || !preg_match('~^HTTP/\S+ 200\b~', $statusLine)) && strpos($url, 'jatetxea-api:5000') !== false) {
-    $fallbackUrl = str_replace('jatetxea-api:5000', 'host.docker.internal:5050', $url);
+
+$content = false;
+$ok = false;
+foreach ($candidateUrls as $tryUrl) {
     $http_response_header = [];
-    $content = @file_get_contents($fallbackUrl, false, $context);
+    $resBody = @file_get_contents($tryUrl, false, $context);
     $statusLine = $http_response_header[0] ?? '';
+    if ($resBody !== false && preg_match('~^HTTP/\S+ 200\b~', $statusLine)) {
+        $content = $resBody;
+        $ok = true;
+        break;
+    }
 }
-if ($content === false || !preg_match('~^HTTP/\S+ 200\b~', $statusLine)) {
+
+if (!$ok && str_starts_with($key, 'platerak/')) {
+    $localFile = __DIR__ . '/../img/' . $key;
+    if (is_file($localFile)) {
+        $content = @file_get_contents($localFile);
+        $ok = ($content !== false);
+    }
+}
+
+if (!$ok || $content === false) {
     error_log('Ezin izan da irudia APItik berreskuratu: ' . $key);
     http_response_code(502);
     exit('Irudia ez dago erabilgarri.');
