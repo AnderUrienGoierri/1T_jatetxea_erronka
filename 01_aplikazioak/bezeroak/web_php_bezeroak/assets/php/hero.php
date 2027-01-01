@@ -1,5 +1,10 @@
     <!-- HERO ATALA -->
     <section class="hero">
+        <div class="hero-bg-slideshow" aria-hidden="true">
+            <div class="hero-bg-slide hero-bg-slide-1"></div>
+            <div class="hero-bg-slide hero-bg-slide-2"></div>
+            <div class="hero-bg-overlay"></div>
+        </div>
         <div class="hero-content">
             <span class="hero-tag" data-i18n="hero.tag">Bi tradizio, artisautza bakarra</span>
             <h2 class="hero-title">

@@ -347,19 +347,75 @@ nav a.active {
 }
 
 /* ==========================================================================
-   HERO ATALA (Evening Espresso & Chianti Editorial)
+   HERO ATALA (Evening Espresso & Chianti Editorial + T1 Interior Slideshow)
    ========================================================================== */
 .hero {
-    background: radial-gradient(circle at 50% 20%, rgba(136, 19, 55, 0.92) 0%, rgba(76, 5, 25, 0.96) 52%, #0f0d0e 100%);
+    background: #0f0d0e;
     color: #faf7f2;
-    padding: 5.5rem 1.5rem 5rem;
+    padding: 6.5rem 1.5rem 6rem;
     text-align: center;
     position: relative;
+    overflow: hidden;
     border-bottom: 2px solid var(--kolore-gold);
-    box-shadow: inset 0 -12px 24px rgba(15, 13, 14, 0.35);
+    box-shadow: inset 0 -12px 24px rgba(15, 13, 14, 0.45);
+}
+
+.hero-bg-slideshow {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+}
+
+.hero-bg-slide {
+    position: absolute;
+    inset: 0;
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+    transform: scale(1.03);
+    will-change: opacity, transform;
+}
+
+.hero-bg-slide-1 {
+    background-image: url("../img/hero/hero_jangela.jpg");
+    animation: heroFade1 16s ease-in-out infinite;
+}
+
+.hero-bg-slide-2 {
+    background-image: url("../img/hero/hero_barra.jpg");
+    opacity: 0;
+    animation: heroFade2 16s ease-in-out infinite;
+}
+
+@keyframes heroFade1 {
+    0%, 42% { opacity: 1; transform: scale(1.02); }
+    50%, 92% { opacity: 0; transform: scale(1.07); }
+    100% { opacity: 1; transform: scale(1.02); }
+}
+
+@keyframes heroFade2 {
+    0%, 42% { opacity: 0; transform: scale(1.07); }
+    50%, 92% { opacity: 1; transform: scale(1.02); }
+    100% { opacity: 0; transform: scale(1.07); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .hero-bg-slide-1 { animation: none; opacity: 1; transform: none; }
+    .hero-bg-slide-2 { animation: none; opacity: 0; }
+}
+
+.hero-bg-overlay {
+    position: absolute;
+    inset: 0;
+    background:
+        radial-gradient(circle at 50% 42%, rgba(20, 12, 16, 0.46) 0%, rgba(15, 11, 13, 0.72) 68%, rgba(12, 9, 11, 0.86) 100%),
+        linear-gradient(180deg, rgba(76, 5, 25, 0.34) 0%, rgba(15, 13, 14, 0.52) 100%);
 }
 
 .hero-content {
+    position: relative;
+    z-index: 1;
     max-width: 840px;
     margin: 0 auto;
 }
