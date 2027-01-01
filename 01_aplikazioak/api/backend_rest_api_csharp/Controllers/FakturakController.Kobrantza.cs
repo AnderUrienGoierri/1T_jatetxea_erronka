@@ -213,7 +213,7 @@ public partial class FakturakController
                                  && !e2.Ezabatua
                                  && !itxitakoak.Contains(e2.Egoera));
 
-                if (!badiraBesteak)
+                if (!badiraBesteak && mahaia.Zenbakia != 99)
                 {
                     mahaia.Egoera = "Garbitzen";
                     await session.UpdateAsync(mahaia);
@@ -539,7 +539,7 @@ public partial class FakturakController
                                  && e2.Id != dto.EskaeraId
                                  && !e2.Ezabatua
                                  && !itxitakoak.Contains(e2.Egoera));
-                if (!badiraBesteak)
+                if (!badiraBesteak && mahaia.Zenbakia != 99)
                 {
                     mahaia.Egoera = "Garbitzen";
                     await session.UpdateAsync(mahaia);

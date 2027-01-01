@@ -182,9 +182,12 @@ public class EskaerakController : BaseApiKontroladorea
                 return NotFoundError($"Ez da aurkitu {dto.LangileaId} ID-a duen langile aktiborik.");
             }
 
-            // 3. Mahaiaren egoera 'Okupatuta'-ra pasa
-            mahaia.Egoera = "Okupatuta";
-            await session.UpdateAsync(mahaia);
+            // 3. Mahaiaren egoera 'Okupatuta'-ra pasa (Barra Mostradorea 99 beti Libre)
+            if (mahaia.Zenbakia != 99)
+            {
+                mahaia.Egoera = "Okupatuta";
+                await session.UpdateAsync(mahaia);
+            }
 
             // 4. Eskaera sortu
             var eskaera = new Eskaera
@@ -321,9 +324,12 @@ public class EskaerakController : BaseApiKontroladorea
                 blokeatutakoLehengaiak[lehengaiaId] = lehengaia;
             }
 
-            // 5. Mahaia 'Okupatuta' jarri eta Eskaera sortu
-            mahaia.Egoera = "Okupatuta";
-            await session.UpdateAsync(mahaia);
+            // 5. Mahaia 'Okupatuta' jarri eta Eskaera sortu (Barra Mostradorea 99 beti Libre)
+            if (mahaia.Zenbakia != 99)
+            {
+                mahaia.Egoera = "Okupatuta";
+                await session.UpdateAsync(mahaia);
+            }
 
             bool baduSukaldekoPlaterik = dto.Lerroak.Any(l => !DaEdaria(platerMapa[l.PlateraId].Kategoria));
             string hasierakoEgoera = (dto.BidaliSukaldera && baduSukaldekoPlaterik) ? "Sukaldean" : "Irekia";
@@ -675,7 +681,7 @@ public class EskaerakController : BaseApiKontroladorea
                                  && !e2.Ezabatua
                                  && !itxitakoak.Contains(e2.Egoera));
 
-                if (!badiraBesteak && mahaia != null)
+                if (!badiraBesteak && mahaia != null && mahaia.Zenbakia != 99)
                 {
                     mahaia.Egoera = "Garbitzen";
                     await session.UpdateAsync(mahaia);

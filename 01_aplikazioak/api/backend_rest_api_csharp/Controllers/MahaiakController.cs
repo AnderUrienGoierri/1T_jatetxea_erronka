@@ -82,7 +82,7 @@ public class MahaiakController : BaseApiKontroladorea
             .ToListAsync();
 
         var query = session.Query<Mahaia>()
-            .Where(m => !m.Ezabatua);
+            .Where(m => !m.Ezabatua && m.Zenbakia != 99);
 
         if (okupatutakoMahaiIdak.Count > 0)
             query = query.Where(m => !okupatutakoMahaiIdak.Contains(m.Id));
