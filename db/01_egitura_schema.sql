@@ -60,13 +60,13 @@ CREATE TABLE lehengaiak (
     INDEX idx_lehengai_hornitzailea (hornitzailea_id)
 ) ENGINE=InnoDB;
 
--- 1.2 PLATERAK ETA EDARIAK (KARTA / MENUA - 14 KATEGORIA)
+-- 1.2 PLATERAK ETA EDARIAK (KARTA / MENUA - 15 KATEGORIA)
 CREATE TABLE platerak (
     id INT AUTO_INCREMENT PRIMARY KEY,
     izena VARCHAR(100) NOT NULL UNIQUE,
     deskribapena TEXT NULL,
     kategoria ENUM(
-        'Sarrerakoa', 'Lehena', 'Bigarrena', 'Postrea',
+        'Sarrerakoa', 'Lehena', 'Pastak', 'Bigarrena', 'Postrea',
         'Urak', 'Freskagarriak', 'Garagardoak', 'Sagardoak', 'Ardoak',
         'Kafeak', 'Infusioak', 'Likoreak', 'Konbinatuak', 'Koktailak'
     ) NOT NULL,

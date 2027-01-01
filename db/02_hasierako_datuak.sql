@@ -20,7 +20,8 @@ INSERT INTO hornitzaileak (id, izena, cif, produktu_mota, bez_ehunekoa, telefono
 (6, 'Euskal Upeltegiak & Edariak', 'B20778899', 'Ardoak, Sagardoa eta Likoreak', 21.00, '943112206', 'upeltegia@euskalupeltegiak.eus', 'Ardo Etorbidea 22, Tolosa'),
 (7, 'Alzola eta Edari Banatzailea S.L.', 'B20889900', 'Urak, Garagardoak eta Freskagarriak', 21.00, '943112207', 'logistik@alzolaedariak.eus', 'Urola Kalea 18, Elgoibar'),
 (8, 'Baque Kafeak eta Infusioak S.A.', 'A48112233', 'Kafea eta Infusioak', 10.00, '944112208', 'horniketa@baquekafeak.eus', 'Ibaizabal 9, Durango'),
-(9, 'Iberdrola Energia', 'A48010615', 'Energia eta Hornidurak', 21.00, '900225235', 'enpresak@iberdrola.es', 'Plaza Euskadi 5, Bilbo');
+(9, 'Iberdrola Energia', 'A48010615', 'Energia eta Hornidurak', 21.00, '900225235', 'enpresak@iberdrola.es', 'Plaza Euskadi 5, Bilbo'),
+(10, 'Pastificio Toscano & Italia Artisauak S.L.', 'B20991122', 'Pasta Freskoak eta Gazta Italiarrak', 10.00, '943112210', 'ordini@pastificiotoscano.eus', 'Via Emilia 42 / Donostia Logistika');
 
 -- =====================================================================
 -- 1. LEHENGAIAK (65 OSAGAI: SUKALDEA + BARRAKO EDARIAK — 3NF hornitzailea_id FK)
@@ -92,7 +93,18 @@ INSERT INTO lehengaiak (izena, unitatea, uneko_stocka, gutxieneko_stocka, kostu_
 ('Aperol Botila', 'l', 12.000, 3.000, 13.50, 6),
 ('Ginebra Premium eta Vermut', 'l', 14.000, 4.000, 22.00, 6),
 ('Ron Zuria eta Zaharra Botila', 'l', 12.000, 3.000, 16.00, 6),
-('Whisky eta Vodka Botila', 'l', 12.000, 3.000, 18.50, 6);
+('Whisky eta Vodka Botila', 'l', 12.000, 3.000, 18.50, 6),
+-- Pasta fresko eta italiar lehengaiak
+('Tagliatelle Pasta Freskoa', 'kg', 14.000, 4.000, 7.80, 10),
+('Spaghetti Brontze-Moldekoa', 'kg', 16.000, 5.000, 4.90, 10),
+('Pappardelle Pasta Freskoa', 'kg', 12.000, 4.000, 8.20, 10),
+('Ravioli Ricotta eta Espinaka', 'kg', 12.000, 4.000, 10.50, 10),
+('Guanciale Erromatarra', 'kg', 6.000, 2.000, 22.00, 10),
+('Parmigiano Reggiano 24h', 'kg', 8.000, 2.500, 26.50, 10),
+('Pecorino Romano D.O.P.', 'kg', 6.000, 2.000, 24.00, 10),
+('Trufa Beltz Krema eta Olioa', 'kg', 2.500, 0.500, 68.00, 10),
+('Txahal-Masaila', 'kg', 12.000, 4.000, 15.50, 1),
+('Gurina eta Salbia Freskoa', 'kg', 8.000, 2.000, 9.20, 4);
 
 -- =====================================================================
 -- 2. PLATERAK ETA EDARIAK (64 AUKERA — 14 KATEGORIA ZEHATZ)
@@ -175,7 +187,12 @@ INSERT INTO platerak (izena, deskribapena, kategoria, prezioa, alergenoak, irudi
 ('Aperol Spritz Italiarra', 'Prosecco, Aperol, soda eta laranja xerra', 'Koktailak', 7.50, 'Sulfitoak', NULL),
 ('Negroni Klasikoa', 'Ginebra, Campari/Aperol eta vermut gorria', 'Koktailak', 8.50, 'Sulfitoak', NULL),
 ('Mojito Klasikoa', 'Ron zuria, lima, menta freskoa eta soda', 'Koktailak', 8.00, NULL, NULL),
-('Espresso Martini', 'Vodka, espresso italiarra eta kafe likorea', 'Koktailak', 9.50, NULL, NULL);
+('Espresso Martini', 'Vodka, espresso italiarra eta kafe likorea', 'Koktailak', 9.50, NULL, NULL),
+-- Pastak (4 — ID 65..68)
+('Tagliatelle freskoak onddo eta trufarekin', 'Etxean egindako tagliatelle freskoak, garaiko onddo salteatuak, Parmigiano Reggiano 24 hilabeteko krema eta trufa beltz olioa', 'Pastak', 16.50, 'Glutena, Arrautza, Laktosa', NULL),
+('Spaghetti alla Carbonara tradizionala', 'Brontzezko moldean egindako spaghettiak, guanciale kurruskaria, baserriko gorringoa, Pecorino Romano eta piperbeltz ehoa', 'Pastak', 15.00, 'Glutena, Arrautza, Laktosa', NULL),
+('Pappardelle txahal-masail ragu-arekin', 'Pappardelle zabalak, su motelean ardo beltzez gisaturiko Euskal Herriko txahal-masailen raguarekin eta gazta birrinduarekin', 'Pastak', 18.50, 'Glutena, Arrautza, Laktosa, Sulfitoak', NULL),
+('Ravioli ricotta eta espinakekin', 'Artisau ravioliak ricotta krematsuz eta espinaka freskoz beteak, gurin txigortua, salbia hostoak eta intxaur xehatuak', 'Pastak', 16.00, 'Glutena, Arrautza, Laktosa, Fruitu lehorrak', NULL);
 
 -- =====================================================================
 -- 3. ERREZETAK / ESKANDALLOAK (PLATER_OSAGAIAK)
@@ -240,7 +257,24 @@ UNION ALL SELECT p.id, l.id, 0.180 FROM platerak p, lehengaiak l WHERE p.izena =
 UNION ALL SELECT p.id, l.id, 0.030 FROM platerak p, lehengaiak l WHERE p.izena = 'Etxeko Mamia Intxaur eta Eztiarekin' AND l.izena = 'Intxaurrak'
 UNION ALL SELECT p.id, l.id, 0.030 FROM platerak p, lehengaiak l WHERE p.izena = 'Etxeko Mamia Intxaur eta Eztiarekin' AND l.izena = 'Eztia'
 UNION ALL SELECT p.id, l.id, 0.050 FROM platerak p, lehengaiak l WHERE p.izena = 'Arroz-esnea Kanelarekin' AND l.izena = 'Arroza'
-UNION ALL SELECT p.id, l.id, 0.200 FROM platerak p, lehengaiak l WHERE p.izena = 'Arroz-esnea Kanelarekin' AND l.izena = 'Esnea';
+UNION ALL SELECT p.id, l.id, 0.200 FROM platerak p, lehengaiak l WHERE p.izena = 'Arroz-esnea Kanelarekin' AND l.izena = 'Esnea'
+-- Pastak (4 errezeta)
+UNION ALL SELECT p.id, l.id, 0.160 FROM platerak p, lehengaiak l WHERE p.izena = 'Tagliatelle freskoak onddo eta trufarekin' AND l.izena = 'Tagliatelle Pasta Freskoa'
+UNION ALL SELECT p.id, l.id, 0.080 FROM platerak p, lehengaiak l WHERE p.izena = 'Tagliatelle freskoak onddo eta trufarekin' AND l.izena = 'Boletus Onddoak'
+UNION ALL SELECT p.id, l.id, 0.035 FROM platerak p, lehengaiak l WHERE p.izena = 'Tagliatelle freskoak onddo eta trufarekin' AND l.izena = 'Parmigiano Reggiano 24h'
+UNION ALL SELECT p.id, l.id, 0.015 FROM platerak p, lehengaiak l WHERE p.izena = 'Tagliatelle freskoak onddo eta trufarekin' AND l.izena = 'Trufa Beltz Krema eta Olioa'
+UNION ALL SELECT p.id, l.id, 0.150 FROM platerak p, lehengaiak l WHERE p.izena = 'Spaghetti alla Carbonara tradizionala' AND l.izena = 'Spaghetti Brontze-Moldekoa'
+UNION ALL SELECT p.id, l.id, 0.060 FROM platerak p, lehengaiak l WHERE p.izena = 'Spaghetti alla Carbonara tradizionala' AND l.izena = 'Guanciale Erromatarra'
+UNION ALL SELECT p.id, l.id, 0.050 FROM platerak p, lehengaiak l WHERE p.izena = 'Spaghetti alla Carbonara tradizionala' AND l.izena = 'Arrautzak'
+UNION ALL SELECT p.id, l.id, 0.035 FROM platerak p, lehengaiak l WHERE p.izena = 'Spaghetti alla Carbonara tradizionala' AND l.izena = 'Pecorino Romano D.O.P.'
+UNION ALL SELECT p.id, l.id, 0.160 FROM platerak p, lehengaiak l WHERE p.izena = 'Pappardelle txahal-masail ragu-arekin' AND l.izena = 'Pappardelle Pasta Freskoa'
+UNION ALL SELECT p.id, l.id, 0.140 FROM platerak p, lehengaiak l WHERE p.izena = 'Pappardelle txahal-masail ragu-arekin' AND l.izena = 'Txahal-Masaila'
+UNION ALL SELECT p.id, l.id, 0.040 FROM platerak p, lehengaiak l WHERE p.izena = 'Pappardelle txahal-masail ragu-arekin' AND l.izena = 'Tipula'
+UNION ALL SELECT p.id, l.id, 0.030 FROM platerak p, lehengaiak l WHERE p.izena = 'Pappardelle txahal-masail ragu-arekin' AND l.izena = 'Parmigiano Reggiano 24h'
+UNION ALL SELECT p.id, l.id, 0.180 FROM platerak p, lehengaiak l WHERE p.izena = 'Ravioli ricotta eta espinakekin' AND l.izena = 'Ravioli Ricotta eta Espinaka'
+UNION ALL SELECT p.id, l.id, 0.035 FROM platerak p, lehengaiak l WHERE p.izena = 'Ravioli ricotta eta espinakekin' AND l.izena = 'Gurina eta Salbia Freskoa'
+UNION ALL SELECT p.id, l.id, 0.025 FROM platerak p, lehengaiak l WHERE p.izena = 'Ravioli ricotta eta espinakekin' AND l.izena = 'Parmigiano Reggiano 24h'
+UNION ALL SELECT p.id, l.id, 0.015 FROM platerak p, lehengaiak l WHERE p.izena = 'Ravioli ricotta eta espinakekin' AND l.izena = 'Intxaurrak';
 
 -- Edarien errezetak (45 edari guztiak)
 INSERT INTO plater_osagaiak (platera_id, lehengaia_id, kantitatea)
