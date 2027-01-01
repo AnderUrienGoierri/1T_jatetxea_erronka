@@ -7,11 +7,11 @@
   const SUPPORTED_LANGS = ["eu", "es", "en", "it", "zh"];
 
   const LANG_META = {
-    eu: { code: "EU", label: "Euskara", htmlLang: "eu" },
-    es: { code: "ES", label: "Español", htmlLang: "es" },
-    en: { code: "EN", label: "English", htmlLang: "en" },
-    it: { code: "IT", label: "Italiano", htmlLang: "it" },
-    zh: { code: "中文", label: "中文 (简体)", htmlLang: "zh-CN" },
+    eu: { code: "EU", label: "Euskara", htmlLang: "eu", flag: "assets/img/flags/eu.svg" },
+    es: { code: "ES", label: "Español", htmlLang: "es", flag: "assets/img/flags/es.svg" },
+    en: { code: "EN", label: "English", htmlLang: "en", flag: "assets/img/flags/en.svg" },
+    it: { code: "IT", label: "Italiano", htmlLang: "it", flag: "assets/img/flags/it.svg" },
+    zh: { code: "中文", label: "中文 (简体)", htmlLang: "zh-CN", flag: "assets/img/flags/zh.svg" },
   };
 
   const TRANSLATIONS = {
@@ -762,9 +762,11 @@
       themeBtn.textContent = curTheme === "dark" ? t("theme.light", active) : t("theme.dark", active);
     }
 
-    // 6. Hizkuntza botoia eta menu aktiboa eguneratu
+    // 6. Hizkuntza botoia, bandera eta menu aktiboa eguneratu
     const codeBadge = document.getElementById("currentLangCode");
     if (codeBadge) codeBadge.textContent = meta.code;
+    const flagImg = document.getElementById("currentLangFlag");
+    if (flagImg && meta.flag) flagImg.src = meta.flag;
     document.querySelectorAll(".lang-option").forEach((btn) => {
       const isSelected = btn.getAttribute("data-lang") === active;
       btn.classList.toggle("active", isSelected);

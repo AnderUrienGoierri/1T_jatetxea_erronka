@@ -114,12 +114,7 @@ if (!empty($client_api_env)) {
             <div class="header-right">
                 <details class="lang-menu">
                     <summary class="lang-toggle" data-i18n-aria="lang.aria" aria-label="Hizkuntza aukeratu" title="Hizkuntza aukeratu">
-                        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                            <circle cx="12" cy="12" r="9.5"></circle>
-                            <path d="M2.5 12h19"></path>
-                            <path d="M12 2.5a14.5 14.5 0 0 1 0 19"></path>
-                            <path d="M12 2.5a14.5 14.5 0 0 0 0 19"></path>
-                        </svg>
+                        <img id="currentLangFlag" src="assets/img/flags/eu.svg" alt="" class="lang-flag-icon" width="20" height="15" aria-hidden="true">
                         <span id="currentLangCode" class="lang-code">EU</span>
                         <svg class="lang-chevron" viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                             <path d="M6 8l4 4 4-4"></path>
@@ -127,22 +122,27 @@ if (!empty($client_api_env)) {
                     </summary>
                     <div class="lang-panel" role="menu" aria-label="Hizkuntzak">
                         <button type="button" class="lang-option active" role="menuitemradio" aria-checked="true" data-lang="eu" onclick="setWebLanguage('eu')">
+                            <img src="assets/img/flags/eu.svg" alt="" class="lang-flag-icon" width="20" height="15" aria-hidden="true">
                             <span class="lang-opt-code">EU</span>
                             <span class="lang-opt-name">Euskara</span>
                         </button>
                         <button type="button" class="lang-option" role="menuitemradio" aria-checked="false" data-lang="es" onclick="setWebLanguage('es')">
+                            <img src="assets/img/flags/es.svg" alt="" class="lang-flag-icon" width="20" height="15" aria-hidden="true">
                             <span class="lang-opt-code">ES</span>
                             <span class="lang-opt-name">Español</span>
                         </button>
                         <button type="button" class="lang-option" role="menuitemradio" aria-checked="false" data-lang="en" onclick="setWebLanguage('en')">
+                            <img src="assets/img/flags/en.svg" alt="" class="lang-flag-icon" width="20" height="15" aria-hidden="true">
                             <span class="lang-opt-code">EN</span>
                             <span class="lang-opt-name">English</span>
                         </button>
                         <button type="button" class="lang-option" role="menuitemradio" aria-checked="false" data-lang="it" onclick="setWebLanguage('it')">
+                            <img src="assets/img/flags/it.svg" alt="" class="lang-flag-icon" width="20" height="15" aria-hidden="true">
                             <span class="lang-opt-code">IT</span>
                             <span class="lang-opt-name">Italiano</span>
                         </button>
                         <button type="button" class="lang-option" role="menuitemradio" aria-checked="false" data-lang="zh" onclick="setWebLanguage('zh')">
+                            <img src="assets/img/flags/zh.svg" alt="" class="lang-flag-icon" width="20" height="15" aria-hidden="true">
                             <span class="lang-opt-code">中文</span>
                             <span class="lang-opt-name">中文 (简体)</span>
                         </button>

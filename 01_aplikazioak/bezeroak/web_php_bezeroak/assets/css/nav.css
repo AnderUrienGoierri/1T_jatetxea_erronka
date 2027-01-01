@@ -165,11 +165,21 @@ nav a.active {
     transform: rotate(180deg);
 }
 
+.lang-flag-icon {
+    width: 20px;
+    height: 15px;
+    border-radius: 3px;
+    object-fit: cover;
+    display: block;
+    flex-shrink: 0;
+    box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.22);
+}
+
 .lang-panel {
     position: absolute;
     top: calc(100% + 0.55rem);
     right: 0;
-    min-width: 168px;
+    min-width: 196px;
     padding: 0.38rem;
     border: 1px solid rgba(212, 163, 89, 0.45);
     border-radius: 12px;
