@@ -21,6 +21,7 @@ public partial class EskaeraForm : BaseTpvForm
     private string _aukeratutakoEdariAzpikat = "Guztiak";
     private FlowLayoutPanel _pnlEdariAzpikategoriak = null!;
     private Button _btnKatLehena = null!;
+    private Button _btnKatPastak = null!;
 
     private static readonly string[] EdariAzpikategoriakLehenetsiak =
     {
@@ -92,12 +93,31 @@ public partial class EskaeraForm : BaseTpvForm
         pnlKategoriak.Controls.Add(_btnKatLehena);
         pnlKategoriak.Controls.SetChildIndex(_btnKatLehena, pnlKategoriak.Controls.GetChildIndex(btnKatHastekoak) + 1);
 
+        _btnKatPastak = new Button
+        {
+            BackColor = Color.White,
+            Cursor = Cursors.Hand,
+            FlatStyle = FlatStyle.Flat,
+            Font = btnKatHastekoak.Font,
+            ForeColor = btnKatHastekoak.ForeColor,
+            Margin = new Padding(0, 0, 10, 0),
+            Name = "btnKatPastak",
+            Padding = new Padding(12, 0, 12, 0),
+            Size = new Size(140, 48),
+            Text = "Pastak",
+            UseVisualStyleBackColor = false
+        };
+        _btnKatPastak.FlatAppearance.BorderSize = 0;
+        pnlKategoriak.Controls.Add(_btnKatPastak);
+        pnlKategoriak.Controls.SetChildIndex(_btnKatPastak, pnlKategoriak.Controls.GetChildIndex(_btnKatLehena) + 1);
+
         // Barrako langileen rol mugaketa: soilik edariak, kafeak eta barrako produktuak
         bool isBarrakoa = _langilea.Rola.Contains("Barra", StringComparison.OrdinalIgnoreCase);
         if (isBarrakoa)
         {
             btnKatHastekoak.Visible = false;
             _btnKatLehena.Visible = false;
+            _btnKatPastak.Visible = false;
             btnKatHaragiak.Visible = false;
             btnKatGuztiak.Visible = false;
             btnKatEdariak.Text = "Edariak";
@@ -117,6 +137,7 @@ public partial class EskaeraForm : BaseTpvForm
         btnKatEdariak.Click += (s, e) => AldatuKategoria("Edariak");
         btnKatHastekoak.Click += (s, e) => AldatuKategoria("Sarrerakoa");
         _btnKatLehena.Click += (s, e) => AldatuKategoria("Lehena");
+        _btnKatPastak.Click += (s, e) => AldatuKategoria("Pastak");
         btnKatHaragiak.Click += (s, e) => AldatuKategoria("Bigarrena");
         btnKatPostreak.Click += (s, e) => AldatuKategoria("Postrea");
         btnKatGuztiak.Click += (s, e) => AldatuKategoria("Guztiak");
@@ -248,7 +269,7 @@ public partial class EskaeraForm : BaseTpvForm
         lblZerbitzaria.Visible = ClientSize.Width >= 900;
         _pnlEdariAzpikategoriak.MaximumSize = new Size(Math.Max(300, splitMain.Panel1.ClientSize.Width - 24), 0);
 
-        Button[] katBtns = { btnKatEdariak, btnKatHastekoak, _btnKatLehena, btnKatHaragiak, btnKatPostreak, btnKatGuztiak };
+        Button[] katBtns = { btnKatEdariak, btnKatHastekoak, _btnKatLehena, _btnKatPastak, btnKatHaragiak, btnKatPostreak, btnKatGuztiak };
         int katH = Theme.S(this, 40);
         foreach (var b in katBtns)
         {
@@ -449,6 +470,7 @@ public partial class EskaeraForm : BaseTpvForm
             (btnKatEdariak, "Edariak"),
             (btnKatHastekoak, "Sarrerakoa"),
             (_btnKatLehena, "Lehena"),
+            (_btnKatPastak, "Pastak"),
             (btnKatHaragiak, "Bigarrena"),
             (btnKatPostreak, "Postrea"),
             (btnKatGuztiak, "Guztiak")
