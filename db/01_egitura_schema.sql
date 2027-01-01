@@ -143,6 +143,7 @@ CREATE TABLE langileak (
     rola ENUM('Zerbitzaria', 'Sukaldaria', 'Barrakoa', 'Biltegikoa', 'Kudeatzailea', 'AdminIT', 'Admin') NOT NULL DEFAULT 'Zerbitzaria',
     saila ENUM('Jantokia', 'Sukaldea', 'Barra', 'Biltegia', 'Sistemak_IT', 'Zuzendaritza') NOT NULL DEFAULT 'Jantokia',
     kargua VARCHAR(100) NOT NULL DEFAULT 'Langilea',
+    irudi_erreferentzia VARCHAR(255) NULL,
     odoo_employee_id INT NULL UNIQUE,
     aktibo TINYINT(1) NOT NULL DEFAULT 1,
     txata_aktibo TINYINT(1) NOT NULL DEFAULT 1,
