@@ -145,7 +145,7 @@ public partial class MahaiakForm : BaseTpvForm
                 NabigatuErreserbetara();
                 return;
             }
-            using var erreserbakForm = new ErreserbakForm(_langilea, _api, _mahaiak);
+            using var erreserbakForm = new ErreserbakForm(_langilea, _api, _mahaiak.Where(m => m.Zenbakia != 99).ToList());
             erreserbakForm.ShowDialog(this);
             _ = KargatuMahaiakAsync(isSilent: true, behartuEguneratzea: true);
         };
