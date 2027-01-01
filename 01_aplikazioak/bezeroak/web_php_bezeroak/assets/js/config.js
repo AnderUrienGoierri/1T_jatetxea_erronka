@@ -37,9 +37,13 @@ async function egiaztatuApiEgoera() {
 
   let res;
   try {
-    const healthUrl = API_BASE.replace("/api/v1", "/health");
+    const isHttps = window.location.protocol === "https:";
+    const healthUrl = isHttps
+      ? "assets/php/health.php"
+      : API_BASE.replace("/api/v1", "/health");
     res = await fetch(healthUrl, {
-      mode: "cors",
+      mode: isHttps ? "same-origin" : "cors",
+      cache: "no-store",
       headers: { "X-App-Id": "web_php" },
     });
   } catch (err) {
