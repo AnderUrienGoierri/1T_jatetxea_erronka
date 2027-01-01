@@ -122,7 +122,7 @@ fun MahaiakScreen(
 
     if (erreserbakIrekita) {
         ErreserbakDialog(
-            mahaiak = mahaiak,
+            mahaiak = mahaiak.filter { it.zenbakia != 99 },
             onDismiss = { erreserbakIrekita = false },
             onErreserbaSortua = { kargatuMahaiak(erakutsiKargatzen = false) }
         )
@@ -154,113 +154,123 @@ fun MahaiakScreenContent(
     modifier: Modifier = Modifier
 ) {
     val isDark = AppPreferences.isDarkTheme
-    val eremuak = listOf("Guztiak", "Jantoki Nagusia", "Barra", "Terraza", "VIP")
+    val benetakoMahaiak = remember(mahaiak) { mahaiak.filter { it.zenbakia != 99 } }
+    val barraMostradorea = remember(mahaiak) { mahaiak.firstOrNull { it.zenbakia == 99 } }
+    val eremuak = listOf("Barra", "Guztiak", "Jantoki Nagusia", "Barra-Mahaiak", "Terraza", "VIP")
     // Iragazkia APIko datuetatik eratortzen da, eta mahaiak edo hautatutako eremua aldatzean berrikalkulatzen da.
-    val filtratuak = remember(mahaiak, eremuFiltroa) {
-        if (eremuFiltroa == "Guztiak") mahaiak
-        else mahaiak.filter { it.kokapena.equals(eremuFiltroa, ignoreCase = true) }
+    val filtratuak = remember(benetakoMahaiak, eremuFiltroa) {
+        when (eremuFiltroa) {
+            "Guztiak" -> benetakoMahaiak
+            "Barra-Mahaiak" -> benetakoMahaiak.filter { it.kokapena.equals("Barra", ignoreCase = true) }
+            "Barra" -> emptyList()
+            else -> benetakoMahaiak.filter { it.kokapena.equals(eremuFiltroa, ignoreCase = true) }
+        }
     }
 
     Scaffold(
         topBar = {
             Surface(
                 color = MaterialTheme.colorScheme.surface,
-                shadowElevation = 0.dp
+                shadowElevation = 2.dp
             ) {
-                Column {
-                    TopAppBar(
-                        title = {
-                            Column {
-                                Text(
-                                    text = AppPreferences.tr("Aretoko Mahaiak", "Mesas de Sala", "Dining Tables"),
-                                    style = MaterialTheme.typography.titleLarge,
-                                    color = MaterialTheme.colorScheme.onSurface
-                                )
-                                Text(
-                                    text = "${zerbitzaria.izena} · ${zerbitzaria.rola}",
-                                    fontSize = 12.sp,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = MaterialTheme.colorScheme.secondary
-                                )
-                            }
-                        },
-                        navigationIcon = {
-                            Box(modifier = Modifier.padding(start = 12.dp, end = 4.dp)) {
-                                Surface(
-                                    onClick = onSaioaItxi,
-                                    shape = RoundedCornerShape(12.dp),
-                                    color = if (isDark) Color(0xFF2D1214) else StatusOccupiedLight
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.AutoMirrored.Filled.ExitToApp,
-                                        contentDescription = AppPreferences.tr("Saioa Itxi", "Cerrar Sesión", "Sign Out"),
-                                        tint = MaterialTheme.colorScheme.error,
-                                        modifier = Modifier.padding(9.dp).size(18.dp)
-                                    )
-                                }
-                            }
-                        },
-                        actions = {
-                            Row(
-                                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                modifier = Modifier.padding(end = 12.dp)
+                Column(modifier = Modifier.fillMaxWidth().statusBarsPadding()) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 14.dp, vertical = 14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Surface(
+                            onClick = onSaioaItxi,
+                            shape = RoundedCornerShape(12.dp),
+                            color = if (isDark) Color(0xFF2D1214) else StatusOccupiedLight
+                        ) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.ExitToApp,
+                                contentDescription = AppPreferences.tr("Saioa Itxi", "Cerrar Sesión", "Sign Out"),
+                                tint = MaterialTheme.colorScheme.error,
+                                modifier = Modifier.padding(10.dp).size(18.dp)
+                            )
+                        }
+
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(2.dp)
+                        ) {
+                            Text(
+                                text = AppPreferences.tr("Aretoko Mahaiak", "Mesas de Sala", "Dining Tables"),
+                                fontSize = 18.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Text(
+                                text = "${zerbitzaria.izena} · ${zerbitzaria.rola}",
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.secondary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Surface(
+                                onClick = onIrekiTxata,
+                                shape = RoundedCornerShape(11.dp),
+                                color = MaterialTheme.colorScheme.background,
+                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
                             ) {
-                                Surface(
-                                    onClick = onIrekiTxata,
-                                    shape = RoundedCornerShape(11.dp),
-                                    color = MaterialTheme.colorScheme.background,
-                                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.AutoMirrored.Filled.Chat,
-                                        contentDescription = AppPreferences.tr("Txata", "Chat", "Chat"),
-                                        tint = MaterialTheme.colorScheme.primary,
-                                        modifier = Modifier.padding(8.dp).size(18.dp)
-                                    )
-                                }
-                                Surface(
-                                    onClick = onIrekiErreserbak,
-                                    shape = RoundedCornerShape(11.dp),
-                                    color = MaterialTheme.colorScheme.background,
-                                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Default.CalendarMonth,
-                                        contentDescription = AppPreferences.tr("Erreserbak", "Reservas", "Reservations"),
-                                        tint = MaterialTheme.colorScheme.secondary,
-                                        modifier = Modifier.padding(8.dp).size(18.dp)
-                                    )
-                                }
-                                Surface(
-                                    onClick = onIrekiEzarpenak,
-                                    shape = RoundedCornerShape(11.dp),
-                                    color = MaterialTheme.colorScheme.background,
-                                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Default.Settings,
-                                        contentDescription = AppPreferences.tr("Ezarpenak", "Ajustes", "Settings"),
-                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        modifier = Modifier.padding(8.dp).size(18.dp)
-                                    )
-                                }
-                                Surface(
-                                    onClick = onFreskatu,
-                                    shape = RoundedCornerShape(11.dp),
-                                    color = MaterialTheme.colorScheme.background,
-                                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Default.Refresh,
-                                        contentDescription = AppPreferences.tr("Freskatu", "Actualizar", "Refresh"),
-                                        tint = MaterialTheme.colorScheme.primary,
-                                        modifier = Modifier.padding(8.dp).size(18.dp)
-                                    )
-                                }
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Filled.Chat,
+                                    contentDescription = AppPreferences.tr("Txata", "Chat", "Chat"),
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.padding(8.dp).size(18.dp)
+                                )
                             }
-                        },
-                        colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface)
-                    )
+                            Surface(
+                                onClick = onIrekiErreserbak,
+                                shape = RoundedCornerShape(11.dp),
+                                color = MaterialTheme.colorScheme.background,
+                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.CalendarMonth,
+                                    contentDescription = AppPreferences.tr("Erreserbak", "Reservas", "Reservations"),
+                                    tint = MaterialTheme.colorScheme.secondary,
+                                    modifier = Modifier.padding(8.dp).size(18.dp)
+                                )
+                            }
+                            Surface(
+                                onClick = onIrekiEzarpenak,
+                                shape = RoundedCornerShape(11.dp),
+                                color = MaterialTheme.colorScheme.background,
+                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Settings,
+                                    contentDescription = AppPreferences.tr("Ezarpenak", "Ajustes", "Settings"),
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.padding(8.dp).size(18.dp)
+                                )
+                            }
+                            Surface(
+                                onClick = onFreskatu,
+                                shape = RoundedCornerShape(11.dp),
+                                color = MaterialTheme.colorScheme.background,
+                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Refresh,
+                                    contentDescription = AppPreferences.tr("Freskatu", "Actualizar", "Refresh"),
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.padding(8.dp).size(18.dp)
+                                )
+                            }
+                        }
+                    }
                     HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.7f))
                 }
             }
@@ -314,10 +324,42 @@ fun MahaiakScreenContent(
             Spacer(modifier = Modifier.height(12.dp))
 
             // 4-zutabeko KPI Barra Modernoa (JetBrains Mono zenbakiekin)
-            val libreKop = mahaiak.count { it.egoera.equals("Libre", ignoreCase = true) }
-            val okupatuKop = mahaiak.count { it.egoera.equals("Okupatuta", ignoreCase = true) }
-            val erreserbaKop = mahaiak.count { it.egoera.equals("Erreserbatuta", ignoreCase = true) }
-            val garbitzenKop = mahaiak.count { it.egoera.equals("Garbitzen", ignoreCase = true) }
+            val libreKop = benetakoMahaiak.count { it.egoera.equals("Libre", ignoreCase = true) }
+            val okupatuKop = benetakoMahaiak.count { it.egoera.equals("Okupatuta", ignoreCase = true) }
+            val erreserbaKop = benetakoMahaiak.count { it.egoera.equals("Erreserbatuta", ignoreCase = true) }
+            val garbitzenKop = benetakoMahaiak.count { it.egoera.equals("Garbitzen", ignoreCase = true) }
+
+            if (eremuFiltroa == "Barra") {
+                Surface(
+                    onClick = { barraMostradorea?.let(onMahaiaAukeratua) },
+                    modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
+                    shape = RoundedCornerShape(16.dp),
+                    color = MaterialTheme.colorScheme.surface,
+                    border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.secondary)
+                ) {
+                    Column(
+                        modifier = Modifier.fillMaxWidth().padding(20.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text(
+                            text = AppPreferences.tr("+ Kontu Berria Barran", "+ Nueva Cuenta en Barra", "+ New Bar Counter Order"),
+                            fontSize = 17.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                        Text(
+                            text = AppPreferences.tr(
+                                "Mahairik aukeratu gabe: edariak, kafeak, infusioak eta koktailak",
+                                "Sin elegir mesa: bebidas, cafés, infusiones y cócteles",
+                                "No table needed: drinks, coffees, teas & cocktails"
+                            ),
+                            fontSize = 12.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+            }
 
             Surface(
                 modifier = Modifier.fillMaxWidth(),
