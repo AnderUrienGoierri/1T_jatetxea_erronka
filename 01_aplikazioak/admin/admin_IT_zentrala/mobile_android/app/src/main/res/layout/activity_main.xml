@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
@@ -9,13 +8,20 @@
     <!-- GOIKO AGINTE-BARRA -->
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="56dp"
+        android:layout_height="52dp"
         android:orientation="horizontal"
         android:gravity="center_vertical"
-        android:paddingHorizontal="16dp"
+        android:paddingHorizontal="12dp"
         android:background="@color/card_dark">
 
         <!-- LOGOA ETA IZENBURUA -->
+        <ImageView
+            android:layout_width="30dp"
+            android:layout_height="30dp"
+            android:src="@drawable/ic_launcher_t1"
+            android:contentDescription="T1"
+            android:layout_marginEnd="10dp" />
+
         <LinearLayout
             android:layout_width="0dp"
             android:layout_height="wrap_content"
@@ -25,20 +31,22 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="1T IT KONTROL ZENTRALA"
+                android:text="1T IT KONTROL · RUST"
                 android:textColor="@color/text_light"
-                android:textSize="14sp"
+                android:textSize="13sp"
                 android:textStyle="bold"
-                android:letterSpacing="0.05" />
+                android:letterSpacing="0.04" />
 
             <TextView
                 android:id="@+id/tvCurrentHost"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="http://localhost:5000"
+                android:text="Bilatzen..."
                 android:textColor="@color/text_muted"
-                android:textSize="11sp"
-                android:fontFamily="monospace" />
+                android:textSize="10.5sp"
+                android:fontFamily="monospace"
+                android:singleLine="true"
+                android:ellipsize="end" />
         </LinearLayout>
 
         <!-- EGOERA TXAPA -->
@@ -51,41 +59,41 @@
             android:paddingHorizontal="8dp"
             android:paddingVertical="4dp"
             android:background="@color/bg_dark"
-            android:layout_marginEnd="8dp">
+            android:layout_marginEnd="4dp">
 
             <View
                 android:id="@+id/dotStatus"
-                android:layout_width="8dp"
-                android:layout_height="8dp"
+                android:layout_width="7dp"
+                android:layout_height="7dp"
                 android:background="@color/status_green"
-                android:layout_marginEnd="6dp" />
+                android:layout_marginEnd="5dp" />
 
             <TextView
                 android:id="@+id/tvStatus"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="LINEAN"
-                android:textColor="@color/status_green"
-                android:textSize="10sp"
+                android:text="BILATZEN"
+                android:textColor="@color/accent"
+                android:textSize="9.5sp"
                 android:textStyle="bold" />
         </LinearLayout>
 
         <!-- AUKERAK / IP BOTOIA -->
         <ImageButton
             android:id="@+id/btnSettings"
-            android:layout_width="36dp"
-            android:layout_height="36dp"
+            android:layout_width="34dp"
+            android:layout_height="34dp"
             android:background="?attr/selectableItemBackgroundBorderless"
             android:src="@android:drawable/ic_menu_preferences"
-            android:contentDescription="Ezarpenak"
-            android:tint="@color/text_light"
-            android:layout_marginEnd="4dp" />
+            android:contentDescription="Zerbitzaria"
+            android:tint="@color/accent"
+            android:layout_marginEnd="2dp" />
 
         <!-- FRESKATU BOTOIA -->
         <ImageButton
             android:id="@+id/btnRefresh"
-            android:layout_width="36dp"
-            android:layout_height="36dp"
+            android:layout_width="34dp"
+            android:layout_height="34dp"
             android:background="?attr/selectableItemBackgroundBorderless"
             android:src="@android:drawable/ic_menu_rotate"
             android:contentDescription="Freskatu"
@@ -97,10 +105,10 @@
         android:id="@+id/progressBar"
         style="?android:attr/progressBarStyleHorizontal"
         android:layout_width="match_parent"
-        android:layout_height="3dp"
+        android:layout_height="2.5dp"
         android:indeterminate="false"
         android:max="100"
-        android:progressTint="@color/primary"
+        android:progressTint="@color/accent"
         android:visibility="gone" />
 
     <!-- EDUKIA / SWIPE REFRESH -->
@@ -120,69 +128,92 @@
                 android:layout_height="match_parent" />
 
             <!-- ERRORE-PANELA (KONEXIOIK EZ BADAGO) -->
-            <LinearLayout
+            <ScrollView
                 android:id="@+id/layoutError"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
-                android:orientation="vertical"
-                android:gravity="center"
-                android:padding="24dp"
                 android:background="@color/bg_dark"
+                android:fillViewport="true"
                 android:visibility="gone">
 
-                <ImageView
-                    android:layout_width="56dp"
-                    android:layout_height="56dp"
-                    android:src="@android:drawable/stat_notify_error"
-                    android:tint="@color/status_red"
-                    android:layout_marginBottom="16dp" />
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="Ezin izan da zerbitzariarekin konektatu"
-                    android:textColor="@color/text_light"
-                    android:textSize="16sp"
-                    android:textStyle="bold"
-                    android:textAlignment="center"
-                    android:layout_marginBottom="8dp" />
-
-                <TextView
-                    android:id="@+id/tvErrorDetail"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="Ziurtatu 'Jatetxea.AdminZentrala' martxan dagoela ordenagailuan (Portua: 5000) eta gailua USB bidez edo WiFi sare berean konektatuta dagoela."
-                    android:textColor="@color/text_muted"
-                    android:textSize="13sp"
-                    android:textAlignment="center"
-                    android:layout_marginBottom="24dp" />
-
-                <Button
-                    android:id="@+id/btnConnectUsb"
+                <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="USB Konexioa (localhost:5000)"
-                    android:backgroundTint="@color/primary"
-                    android:textColor="@color/text_light"
-                    android:layout_marginBottom="8dp" />
+                    android:orientation="vertical"
+                    android:gravity="center"
+                    android:padding="24dp">
 
-                <Button
-                    android:id="@+id/btnConnectWifi"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="WiFi Konexioa (192.168.1.129:5000)"
-                    android:backgroundTint="@color/card_dark"
-                    android:textColor="@color/text_light"
-                    android:layout_marginBottom="8dp" />
+                    <ImageView
+                        android:layout_width="64dp"
+                        android:layout_height="64dp"
+                        android:src="@drawable/ic_launcher_t1"
+                        android:layout_marginBottom="16dp" />
 
-                <Button
-                    android:id="@+id/btnRetry"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="Birkonektatu Orain"
-                    android:backgroundTint="#334155"
-                    android:textColor="@color/text_light" />
-            </LinearLayout>
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Ezin izan da Rust IT Zentralarekin konektatu"
+                        android:textColor="@color/text_light"
+                        android:textSize="16sp"
+                        android:textStyle="bold"
+                        android:textAlignment="center"
+                        android:layout_marginBottom="8dp" />
+
+                    <TextView
+                        android:id="@+id/tvErrorDetail"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/error_loading"
+                        android:textColor="@color/text_muted"
+                        android:textSize="13sp"
+                        android:textAlignment="center"
+                        android:layout_marginBottom="20dp" />
+
+                    <Button
+                        android:id="@+id/btnRetry"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="Auto-detektatu (USB / Tailscale / Wi-Fi)"
+                        android:backgroundTint="@color/primary"
+                        android:textColor="@color/text_light"
+                        android:layout_marginBottom="8dp" />
+
+                    <Button
+                        android:id="@+id/btnConnectUsb"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="@string/connection_usb"
+                        android:backgroundTint="@color/card_dark"
+                        android:textColor="@color/text_light"
+                        android:layout_marginBottom="8dp" />
+
+                    <Button
+                        android:id="@+id/btnConnectTailscale"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="@string/connection_tailscale"
+                        android:backgroundTint="@color/card_dark"
+                        android:textColor="@color/accent"
+                        android:layout_marginBottom="8dp" />
+
+                    <Button
+                        android:id="@+id/btnConnectWifi"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="@string/connection_wifi"
+                        android:backgroundTint="@color/card_dark"
+                        android:textColor="@color/text_light"
+                        android:layout_marginBottom="8dp" />
+
+                    <Button
+                        android:id="@+id/btnConnectCustom"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="@string/connection_custom"
+                        android:backgroundTint="#2B2227"
+                        android:textColor="@color/text_light" />
+                </LinearLayout>
+            </ScrollView>
         </FrameLayout>
     </androidx.swiperefreshlayout.widget.SwipeRefreshLayout>
 </LinearLayout>

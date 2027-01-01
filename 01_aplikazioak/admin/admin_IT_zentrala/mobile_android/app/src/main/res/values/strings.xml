@@ -1,12 +1,13 @@
 <resources>
     <string name="app_name">1T IT Kontrol</string>
-    <string name="server_url">http://localhost:5000</string>
-    <string name="title_activity_main">1T Jatetxea - IT Kontrol Zentrala</string>
-    <string name="connection_usb">USB Konexioa (localhost:5000)</string>
-    <string name="connection_wifi">WiFi Sarea (192.168.1.168:5000)</string>
+    <string name="server_url">http://127.0.0.1:5001</string>
+    <string name="title_activity_main">1T Jatetxea - IT Kontrol Zentrala (Rust)</string>
+    <string name="connection_usb">USB Kablea / ADB (127.0.0.1:5001)</string>
+    <string name="connection_tailscale">Tailscale VPN (100.75.27.73:5001)</string>
+    <string name="connection_wifi">Wi-Fi Sarea (192.168.1.128:5001)</string>
     <string name="connection_custom">IP Pertsonalizatua...</string>
-    <string name="connected">Linean</string>
-    <string name="disconnected">Deskonektatuta</string>
-    <string name="retry">Birkonektatu</string>
-    <string name="error_loading">Ezin izan da IT Kontrol Zentralarekin konektatu.\nZiurtatu zerbitzaria martxan dagoela ordenagailuan (portua 5000).</string>
+    <string name="connected">LINEAN</string>
+    <string name="disconnected">DESKONEKTATUTA</string>
+    <string name="retry">Auto-detektatu / Birkonektatu</string>
+    <string name="error_loading">Ezin izan da Rust IT Kontrol Zentralarekin konektatu.\nZiurtatu admin_it_zentrala_rust martxan dagoela ordenagailuan (5001 ataka) eta USB, Tailscale VPN edo Wi-Fi bidez konektatuta zaudela.</string>
 </resources>
