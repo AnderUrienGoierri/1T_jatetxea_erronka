@@ -521,10 +521,151 @@ public static class Theme
     /// <summary>
     /// Android `ic_t1_logo.xml` eta Figma-ko T1 monograma arkitektonikoa margotzen du.
     /// </summary>
+    private static Image? _plateraLogoCache;
+    private static bool _plateraLogoLoaded;
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, Image?> _avatarCache = new(StringComparer.OrdinalIgnoreCase);
+    private static readonly HttpClient _avatarHttp = new() { Timeout = TimeSpan.FromSeconds(5) };
+
+    public static async Task PreloadEmployeeAvatarsAsync(IEnumerable<Jatetxea.Desktop.Models.LangileaDto> langileak, string apiBaseUrl, Action? onUpdated = null)
+    {
+        string root = apiBaseUrl.TrimEnd('/');
+        if (root.EndsWith("/api/v1", StringComparison.OrdinalIgnoreCase))
+            root = root.Substring(0, root.Length - "/api/v1".Length);
+
+        bool anyUpdated = false;
+        foreach (var l in langileak)
+        {
+            if (string.IsNullOrWhiteSpace(l.Erabiltzailea) || string.IsNullOrWhiteSpace(l.IrudiErreferentzia))
+                continue;
+            string key = l.Erabiltzailea.Trim().ToLowerInvariant();
+            string cleanRef = l.IrudiErreferentzia.Trim().TrimStart('/');
+            try
+            {
+                byte[] bytes = await _avatarHttp.GetByteArrayAsync($"{root}/media/public/{cleanRef}");
+                using var ms = new MemoryStream(bytes);
+                using var tmp = Image.FromStream(ms);
+                _avatarCache[key] = new Bitmap(tmp);
+                anyUpdated = true;
+            }
+            catch { /* keep local fallback */ }
+        }
+        if (anyUpdated) onUpdated?.Invoke();
+    }
+
+    public static Image? GetEmployeeAvatar(string? erabiltzailea)
+    {
+        if (string.IsNullOrWhiteSpace(erabiltzailea)) return null;
+        string key = erabiltzailea.Trim().ToLowerInvariant();
+        if (_avatarCache.TryGetValue(key, out var cached)) return cached;
+
+        Image? img = null;
+        try
+        {
+            string path = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Assets", "Images", "Avatars", $"{key}.png");
+            if (File.Exists(path))
+            {
+                using var tmp = Image.FromFile(path);
+                img = new Bitmap(tmp);
+            }
+        }
+        catch { /* fallback to initials */ }
+
+        _avatarCache[key] = img;
+        return img;
+    }
+
+    public static void DrawEmployeeAvatar(
+        Graphics g,
+        RectangleF rect,
+        string? erabiltzailea,
+        string initials,
+        Color borderColor,
+        float borderWidth,
+        Color fallbackBg,
+        Color fallbackFg,
+        Font fallbackFont)
+    {
+        g.SmoothingMode = SmoothingMode.AntiAlias;
+        g.InterpolationMode = InterpolationMode.HighQualityBicubic;
+
+        var img = GetEmployeeAvatar(erabiltzailea);
+        if (img != null)
+        {
+            var state = g.Save();
+            using (var clipPath = new GraphicsPath())
+            {
+                clipPath.AddEllipse(rect);
+                g.SetClip(clipPath);
+                g.DrawImage(img, rect);
+            }
+            g.Restore(state);
+        }
+        else
+        {
+            using var bgBrush = new SolidBrush(fallbackBg);
+            g.FillEllipse(bgBrush, rect);
+            using var fgBrush = new SolidBrush(fallbackFg);
+            using var sf = new StringFormat
+            {
+                Alignment = StringAlignment.Center,
+                LineAlignment = StringAlignment.Center,
+                FormatFlags = StringFormatFlags.NoClip
+            };
+            g.DrawString(initials, fallbackFont, fgBrush, rect, sf);
+        }
+
+        using var pen = new Pen(borderColor, borderWidth);
+        g.DrawEllipse(pen, rect);
+    }
+
+    private static Image? GetPlateraLogo()
+    {
+        if (_plateraLogoLoaded) return _plateraLogoCache;
+        _plateraLogoLoaded = true;
+        try
+        {
+            string path = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Assets", "Images", "t1_logo_platera.png");
+            if (File.Exists(path))
+            {
+                using var tmp = Image.FromFile(path);
+                _plateraLogoCache = new Bitmap(tmp);
+            }
+        }
+        catch { /* fallback to vector logo */ }
+        return _plateraLogoCache;
+    }
+
+    public static void DrawCoverBackground(Graphics g, Image img, Rectangle bounds, int overlayAlpha = 110)
+    {
+        if (bounds.Width <= 0 || bounds.Height <= 0) return;
+        float scale = Math.Max((float)bounds.Width / img.Width, (float)bounds.Height / img.Height);
+        float drawW = img.Width * scale;
+        float drawH = img.Height * scale;
+        float drawX = bounds.X + (bounds.Width - drawW) / 2f;
+        float drawY = bounds.Y + (bounds.Height - drawH) / 2f;
+
+        g.InterpolationMode = InterpolationMode.HighQualityBicubic;
+        g.DrawImage(img, drawX, drawY, drawW, drawH);
+
+        using var overlay = new SolidBrush(Color.FromArgb(overlayAlpha, 15, 11, 13));
+        g.FillRectangle(overlay, bounds);
+    }
+
     public static void DrawT1Logo(Graphics g, Rectangle bounds)
     {
         g.SmoothingMode = SmoothingMode.AntiAlias;
+        g.InterpolationMode = InterpolationMode.HighQualityBicubic;
         g.TextRenderingHint = TextRenderingHint.ClearTypeGridFit;
+
+        var logoImg = GetPlateraLogo();
+        if (logoImg != null)
+        {
+            int size = Math.Min(bounds.Width, bounds.Height) - 2;
+            int x = bounds.X + (bounds.Width - size) / 2;
+            int y = bounds.Y + (bounds.Height - size) / 2;
+            g.DrawImage(logoImg, new Rectangle(x, y, size, size));
+            return;
+        }
 
         // Kanpoko urrezko kutxa biribildua (Warm Linen + Gold Border)
         var outerRect = new RectangleF(bounds.X + 1, bounds.Y + 1, bounds.Width - 2.5f, bounds.Height - 2.5f);
