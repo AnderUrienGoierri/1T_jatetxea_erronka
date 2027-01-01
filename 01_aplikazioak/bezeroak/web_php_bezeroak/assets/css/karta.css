@@ -77,7 +77,13 @@
     box-shadow: var(--itzala-arina);
     transition: var(--trantsizioa);
     position: relative;
-    overflow: hidden;
+    overflow: visible;
+    z-index: 1;
+}
+
+.plater-card:hover,
+.plater-card:focus-within {
+    z-index: 25;
 }
 
 .plater-img-wrap {
@@ -85,6 +91,7 @@
     width: 100%;
     aspect-ratio: 16 / 10;
     overflow: hidden;
+    border-radius: var(--erradioa-lg) var(--erradioa-lg) 0 0;
     background-color: var(--kolore-surface-variant);
     border-bottom: 1px solid var(--kolore-border);
     flex-shrink: 0;
@@ -140,8 +147,11 @@
     left: 0;
     right: 0;
     height: 3px;
+    border-radius: var(--erradioa-lg) var(--erradioa-lg) 0 0;
     background: transparent;
     transition: var(--trantsizioa);
+    z-index: 2;
+    pointer-events: none;
 }
 
 .plater-card:hover {
@@ -220,7 +230,8 @@
 .plater-alergenoak.ikurrak {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.4rem;
+    align-items: center;
+    gap: 0.45rem;
     padding: 0;
     background: none;
     border: 0;
@@ -231,42 +242,145 @@
     position: relative;
     align-items: center;
     justify-content: center;
-    min-width: 2rem;
-    height: 2rem;
-    padding: 0 0.3rem;
-    border: 1px solid var(--kolore-warning);
-    border-radius: 999px;
-    background: var(--kolore-warning-bg);
-    color: var(--kolore-warning-text);
-    font-size: 1.15rem;
-    font-weight: 700;
+    width: 2.05rem;
+    height: 2.05rem;
+    border: 1px solid rgba(212, 163, 89, 0.55);
+    border-radius: 50%;
+    background: var(--kolore-surface-variant);
+    color: var(--kolore-brand-text);
     cursor: help;
+    transition: transform 0.18s ease, background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease, box-shadow 0.18s ease;
 }
 
-.alergeno-ikurra:hover::after,
-.alergeno-ikurra:focus::after {
-    content: attr(data-izena);
-    position: absolute;
-    bottom: calc(100% + 0.3rem);
-    left: 0;
-    z-index: 1;
-    padding: 0.2rem 0.5rem;
-    border: 1px solid var(--kolore-border);
-    border-radius: 4px;
-    background: var(--kolore-bg-card);
-    color: var(--kolore-text-main);
-    font-size: 0.8rem;
-    white-space: nowrap;
-    box-shadow: var(--itzala-ertaina);
+.alergeno-svg {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    line-height: 0;
+}
+
+.alergeno-ikurra:hover,
+.alergeno-ikurra:focus-visible {
+    background: var(--kolore-brand-primary);
+    border-color: var(--kolore-gold);
+    color: #faf7f2;
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(136, 19, 55, 0.25);
+    z-index: 40;
 }
 
 .alergeno-ikurra:focus-visible {
-    outline: 2px solid var(--kolore-warning);
+    outline: 2px solid var(--kolore-gold);
     outline-offset: 2px;
 }
 
-.alergeno-ikurra.kimikoa {
-    font-size: 0.72rem;
+/* Tooltip aberatsa alergenoaren gainean pasatzean */
+.alergeno-tooltip {
+    position: absolute;
+    bottom: calc(100% + 0.6rem);
+    left: 50%;
+    transform: translate(-50%, 6px);
+    width: 248px;
+    padding: 0.72rem 0.85rem;
+    border-radius: 10px;
+    background: #1a1618;
+    color: #faf7f2;
+    border: 1px solid rgba(212, 163, 89, 0.5);
+    box-shadow: 0 14px 32px rgba(0, 0, 0, 0.42);
+    text-align: left;
+    pointer-events: none;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.18s ease, transform 0.18s ease, visibility 0.18s ease;
+    z-index: 60;
+}
+
+.alergeno-tooltip::after {
+    content: "";
+    position: absolute;
+    top: 100%;
+    left: 50%;
+    transform: translateX(-50%);
+    border: 6px solid transparent;
+    border-top-color: #1a1618;
+}
+
+.alergeno-ikurra.tooltip-align-left .alergeno-tooltip {
+    left: 0;
+    transform: translate(0, 6px);
+}
+
+.alergeno-ikurra.tooltip-align-left .alergeno-tooltip::after {
+    left: 16px;
+    transform: none;
+}
+
+.alergeno-ikurra.tooltip-align-right .alergeno-tooltip {
+    left: auto;
+    right: 0;
+    transform: translate(0, 6px);
+}
+
+.alergeno-ikurra.tooltip-align-right .alergeno-tooltip::after {
+    left: auto;
+    right: 16px;
+    transform: none;
+}
+
+.alergeno-ikurra:hover .alergeno-tooltip,
+.alergeno-ikurra:focus-visible .alergeno-tooltip,
+.alergeno-ikurra:focus .alergeno-tooltip {
+    opacity: 1;
+    visibility: visible;
+    transform: translate(-50%, 0);
+}
+
+.alergeno-ikurra.tooltip-align-left:hover .alergeno-tooltip,
+.alergeno-ikurra.tooltip-align-left:focus-visible .alergeno-tooltip,
+.alergeno-ikurra.tooltip-align-left:focus .alergeno-tooltip,
+.alergeno-ikurra.tooltip-align-right:hover .alergeno-tooltip,
+.alergeno-ikurra.tooltip-align-right:focus-visible .alergeno-tooltip,
+.alergeno-ikurra.tooltip-align-right:focus .alergeno-tooltip {
+    transform: translate(0, 0);
+}
+
+.alergeno-tooltip-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.45rem;
+    margin-bottom: 0.35rem;
+    padding-bottom: 0.35rem;
+    border-bottom: 1px solid rgba(212, 163, 89, 0.25);
+}
+
+.alergeno-tooltip-title {
+    font-family: var(--font-title);
+    font-size: 0.84rem;
+    font-weight: 700;
+    color: var(--kolore-gold);
+    letter-spacing: 0.3px;
+}
+
+.alergeno-tooltip-reg {
+    font-family: var(--font-mono);
+    font-size: 0.62rem;
+    font-weight: 600;
+    color: #d6d3d1;
+    background: rgba(212, 163, 89, 0.14);
+    border: 1px solid rgba(212, 163, 89, 0.3);
+    border-radius: 999px;
+    padding: 0.1rem 0.42rem;
+    white-space: nowrap;
+}
+
+.alergeno-tooltip-desc {
+    display: block;
+    font-family: var(--font-body);
+    font-size: 0.76rem;
+    font-weight: 400;
+    line-height: 1.48;
+    color: #e7e5e4;
 }
 
 .alergeno-ezezaguna {

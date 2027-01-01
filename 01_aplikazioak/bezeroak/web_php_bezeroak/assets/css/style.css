@@ -3,8 +3,8 @@
    Estilo-orri nagusia (Moduluka antolatuta)
    ========================================================================== */
 
-@import url("base.css");
-@import url("karta.css");
+@import url("base.css?v=20270101b");
+@import url("karta.css?v=20270101b");
 @import url("erreserbak.css");
 @import url("iritziak.css");
-@import url("kontaktua.css");
+@import url("kontaktua.css?v=20270101b");

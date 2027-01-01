@@ -256,7 +256,31 @@ footer {
 }
 
 .footer-brand {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
     margin-bottom: 1.25rem;
+}
+
+.footer-brand-link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 0.75rem;
+    transition: var(--trantsizioa);
+}
+
+.footer-logo-icon {
+    width: 54px;
+    height: 54px;
+    display: block;
+    object-fit: contain;
+    transition: var(--trantsizioa);
+}
+
+.footer-brand-link:hover .footer-logo-icon {
+    transform: scale(1.06);
+    filter: drop-shadow(0 0 12px rgba(212, 163, 89, 0.55));
 }
 
 .footer-title {

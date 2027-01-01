@@ -14,7 +14,7 @@
     border: 1px solid var(--kolore-border);
     border-top: 3.5px solid var(--kolore-brand-primary);
     border-radius: var(--erradioa);
-    padding: 2rem 1.5rem;
+    padding: 1.85rem 1.4rem;
     text-align: center;
     box-shadow: var(--itzala-arina);
     transition: var(--trantsizioa);
@@ -24,6 +24,26 @@
     transform: translateY(-3px);
     box-shadow: var(--itzala-sakona);
     border-top-color: var(--kolore-gold);
+}
+
+.kontaktua-ikonoa {
+    width: 44px;
+    height: 44px;
+    margin: 0 auto 0.85rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    background-color: var(--kolore-surface-variant);
+    border: 1px solid rgba(212, 163, 89, 0.45);
+    color: var(--kolore-brand-text);
+    transition: var(--trantsizioa);
+}
+
+.kontaktua-txartela:hover .kontaktua-ikonoa {
+    background-color: var(--kolore-brand-primary);
+    color: #faf7f2;
+    border-color: var(--kolore-gold);
 }
 
 .kontaktua-titulua {
@@ -46,4 +66,115 @@
     font-size: 0.82rem;
     display: inline-block;
     margin-top: 0.25rem;
+}
+
+/* ==========================================================================
+   MAPA INTERAKTIBOA (Kokapena)
+   ========================================================================== */
+.mapa-kaxa {
+    margin-top: 2rem;
+    background-color: var(--kolore-bg-card);
+    border: 1px solid var(--kolore-border);
+    border-top: 3.5px solid var(--kolore-gold);
+    border-radius: var(--erradioa-lg);
+    overflow: hidden;
+    box-shadow: var(--itzala-ertaina);
+}
+
+.mapa-goiburua {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 1rem;
+    padding: 1.1rem 1.5rem;
+    background: linear-gradient(135deg, #1a1618 0%, #3a0a1b 100%);
+    color: #faf7f2;
+    border-bottom: 1px solid rgba(212, 163, 89, 0.38);
+}
+
+.mapa-info {
+    display: flex;
+    align-items: center;
+    gap: 0.85rem;
+}
+
+.mapa-pin-badge {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(212, 163, 89, 0.16);
+    border: 1px solid rgba(212, 163, 89, 0.55);
+    color: var(--kolore-gold);
+    flex-shrink: 0;
+}
+
+.mapa-titulua {
+    display: block;
+    font-family: var(--font-title);
+    font-size: 1.02rem;
+    font-weight: 700;
+    letter-spacing: 0.6px;
+    color: var(--kolore-gold);
+}
+
+.mapa-helbidea {
+    display: block;
+    font-size: 0.84rem;
+    color: #e7e5e4;
+}
+
+.mapa-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.52rem 1.05rem;
+    border-radius: 999px;
+    background: rgba(212, 163, 89, 0.16);
+    border: 1px solid rgba(212, 163, 89, 0.65);
+    color: #faf7f2;
+    text-decoration: none;
+    font-family: var(--font-body);
+    font-size: 0.83rem;
+    font-weight: 700;
+    transition: var(--trantsizioa);
+    white-space: nowrap;
+}
+
+.mapa-btn:hover {
+    background: var(--kolore-gold);
+    color: #1c1917;
+    border-color: var(--kolore-gold);
+    transform: translateY(-1px);
+}
+
+.mapa-edukiontzia {
+    position: relative;
+    width: 100%;
+    height: 380px;
+    background-color: var(--kolore-surface-variant);
+}
+
+.mapa-iframe {
+    width: 100%;
+    height: 100%;
+    border: 0;
+    display: block;
+}
+
+[data-theme="dark"] .mapa-iframe {
+    filter: brightness(0.88) contrast(1.06);
+}
+
+@media (max-width: 768px) {
+    .mapa-goiburua {
+        padding: 1rem 1.1rem;
+    }
+
+    .mapa-edukiontzia {
+        height: 300px;
+    }
 }
