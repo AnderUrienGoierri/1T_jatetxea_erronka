@@ -14,6 +14,7 @@
 
     <!-- MODULARIZATUTAKO JAVASCRIPT FITXATEGIAK (Interaktibitate arina eta iragazkiak) -->
     <script src="assets/js/config.js?v=<?php echo filemtime(__DIR__ . '/../js/config.js'); ?>"></script>
+    <script src="assets/js/menu_translations.js?v=<?php echo filemtime(__DIR__ . '/../js/menu_translations.js'); ?>"></script>
     <script src="assets/js/i18n.js?v=<?php echo filemtime(__DIR__ . '/../js/i18n.js'); ?>"></script>
     <script src="assets/js/karta.js?v=<?php echo filemtime(__DIR__ . '/../js/karta.js'); ?>"></script>
     <script src="assets/js/iritziak.js?v=<?php echo filemtime(__DIR__ . '/../js/iritziak.js'); ?>"></script>

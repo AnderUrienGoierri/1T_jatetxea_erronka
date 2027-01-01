@@ -7,7 +7,7 @@
         <section id="kontaktua">
             <div class="section-header">
                 <h2 data-i18n="contact.title">Kokapena eta Harremana</h2>
-                <p data-i18n="contact.subtitle">Zure zain gaude Goierriko bihotzean · Osteria eta Parrilla esperientziaz gozatzeko</p>
+                <p data-i18n="contact.subtitle">Zure zain gaude Goierri Berrikuntza Gunean · Osteria eta Parrilla esperientziaz gozatzeko</p>
             </div>
             <div class="kontaktua-kaxa">
                 <div class="kontaktua-txartela">
@@ -18,7 +18,7 @@
                         </svg>
                     </div>
                     <h4 class="kontaktua-titulua" data-i18n="contact.addressTitle">Helbidea</h4>
-                    <p class="kontaktua-testua">Goierri Kalea 10, 20240 Ordizia, Gipuzkoa</p>
+                    <p class="kontaktua-testua" data-i18n="contact.addressText">Arranomendia Kalea 5 (Goierri Berrikuntza Gunea), 20240 Ordizia, Gipuzkoa</p>
                 </div>
                 <div class="kontaktua-txartela">
                     <div class="kontaktua-ikonoa" aria-hidden="true">
@@ -62,12 +62,12 @@
                             </svg>
                         </span>
                         <div>
-                            <strong class="mapa-titulua">T1 Jatetxea · Ordizia</strong>
-                            <span class="mapa-helbidea">Goierri Kalea 10, 20240 Ordizia, Gipuzkoa</span>
+                            <strong class="mapa-titulua" data-i18n="contact.mapTitle">T1 Jatetxea · Goierri Berrikuntza Gunea</strong>
+                            <span class="mapa-helbidea" data-i18n="contact.addressText">Arranomendia Kalea 5 (Goierri Berrikuntza Gunea), 20240 Ordizia, Gipuzkoa</span>
                         </div>
                     </div>
                     <div class="mapa-ekintzak">
-                        <a href="https://www.google.com/maps/search/?api=1&query=Goierri+Kalea+10,+20240+Ordizia,+Gipuzkoa"
+                        <a href="https://maps.app.goo.gl/LfeWPChzVAKtXpFaA"
                            target="_blank"
                            rel="noopener noreferrer"
                            class="mapa-btn">
@@ -81,8 +81,8 @@
                 <div class="mapa-edukiontzia">
                     <iframe
                         class="mapa-iframe"
-                        title="T1 Jatetxea - Goierri Kalea 10, Ordizia"
-                        src="https://maps.google.com/maps?q=Goierri+Kalea+10,+20240+Ordizia,+Gipuzkoa&amp;t=&amp;z=16&amp;ie=UTF8&amp;iwloc=&amp;output=embed"
+                        title="T1 Jatetxea - Goierri Berrikuntza Gunea, Ordizia"
+                        src="https://maps.google.com/maps?q=43.0474097,-2.1831381+(Goierri+Berrikuntza+Gunea)&amp;t=&amp;z=17&amp;ie=UTF8&amp;iwloc=B&amp;output=embed"
                         loading="lazy"
                         referrerpolicy="no-referrer-when-downgrade"
                         allowfullscreen>

@@ -104,7 +104,7 @@ foreach ($platerak as $pl) {
                                 $platerImgRel = $localFallbackRel;
                             }
                         ?>
-                        <div class="plater-card <?php echo $agortuta ? 'agortuta' : ''; ?>" data-kategoria="<?php echo $kategoria; ?>">
+                        <div class="plater-card <?php echo $agortuta ? 'agortuta' : ''; ?>" data-kategoria="<?php echo $kategoria; ?>" data-platera-id="<?php echo $plateraId; ?>">
                             <div class="plater-img-wrap">
                                 <img src="<?php echo htmlspecialchars($platerImgRel, ENT_QUOTES, 'UTF-8'); ?>"
                                      alt="<?php echo $izena; ?>"
@@ -118,10 +118,10 @@ foreach ($platerak as $pl) {
                             </div>
                             <div class="plater-body">
                                 <div class="plater-header">
-                                    <h3 class="plater-izena"><?php echo $izena; ?></h3>
+                                    <h3 class="plater-izena" data-orig-name="<?php echo $izena; ?>"><?php echo $izena; ?></h3>
                                     <span class="plater-prezioa"><?php echo $prezioa; ?></span>
                                 </div>
-                                <p class="plater-deskribapena"><?php echo $deskribapena; ?></p>
+                                <p class="plater-deskribapena" data-orig-desc="<?php echo $deskribapena; ?>"><?php echo $deskribapena; ?></p>
 
                                 <?php if (!empty($alergenoak)): ?>
                                     <p class="plater-alergenoak" data-alergenoak="<?php echo $alergenoak; ?>">
@@ -142,7 +142,7 @@ foreach ($platerak as $pl) {
 
                                 <div class="plater-meta">
                                     <span class="kategoria-tag" data-kat-raw="<?php echo $kategoria; ?>"><?php echo $kategoria; ?></span>
-                                    <span class="prestatze-denbora"><?php echo $denbora; ?> min</span>
+                                    <span class="prestatze-denbora" data-min="<?php echo $denbora; ?>"><?php echo $denbora; ?> min</span>
                                     <?php if ($agortuta): ?>
                                         <span class="stock-tag agortuta" data-i18n="menu.soldOut">Agortuta</span>
                                     <?php endif; ?>

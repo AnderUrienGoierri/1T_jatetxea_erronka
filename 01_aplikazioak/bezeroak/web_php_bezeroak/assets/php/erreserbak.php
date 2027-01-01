@@ -78,8 +78,9 @@ $flash_error = $flash_error ?? null;
                                     <?php else: ?>
                                         <option value="" data-i18n="res.tablePlaceholder">-- Hautatu mahaia --</option>
                                         <?php foreach ($mahaiak as $m): ?>
-                                            <option value="<?php echo (int)$m['id']; ?>">
-                                                M<?php echo (int)$m['zenbakia']; ?> (<?php echo (int)$m['edukiera']; ?> p. · <?php echo htmlspecialchars($m['kokapena'] ?? 'Jantokia', ENT_QUOTES, 'UTF-8'); ?>)
+                                            <?php $kok = htmlspecialchars($m['kokapena'] ?? 'Jantokia', ENT_QUOTES, 'UTF-8'); ?>
+                                            <option value="<?php echo (int)$m['id']; ?>" data-zenb="<?php echo (int)$m['zenbakia']; ?>" data-edukiera="<?php echo (int)$m['edukiera']; ?>" data-kokapena="<?php echo $kok; ?>">
+                                                M<?php echo (int)$m['zenbakia']; ?> (<?php echo (int)$m['edukiera']; ?> p. · <?php echo $kok; ?>)
                                             </option>
                                         <?php endforeach; ?>
                                     <?php endif; ?>
