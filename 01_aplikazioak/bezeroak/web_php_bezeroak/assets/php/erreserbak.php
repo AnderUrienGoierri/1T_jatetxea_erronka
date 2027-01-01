@@ -15,14 +15,14 @@ $flash_error = $flash_error ?? null;
         <!-- 2. MAHAI ERRESERBA ATALA -->
         <section id="erreserba">
             <div class="section-header">
-                <h2>Mahai Erreserba</h2>
-                <p>Aukeratu zure data, txanda eta mahaia unean bertako baieztapenarekin</p>
+                <h2 data-i18n="res.title">Mahai Erreserba</h2>
+                <p data-i18n="res.subtitle">Aukeratu zure data, txanda eta mahaia unean bertako baieztapenarekin</p>
             </div>
 
             <div class="erreserba-wrapper">
                 <!-- Erreserba inprimakia -->
                 <div class="erreserba-form-area">
-                    <h3>Erreserbaren Datuak</h3>
+                    <h3 data-i18n="res.formTitle">Erreserbaren Datuak</h3>
                     
                     <!-- PHP bidezko Alertak -->
                     <?php if (!empty($flash_success)): ?>
@@ -51,35 +51,35 @@ $flash_error = $flash_error ?? null;
 
                         <div class="form-row">
                             <div class="form-group">
-                                <label for="erreserba-data">Data (*):</label>
+                                <label for="erreserba-data" data-i18n="res.date">Data (*):</label>
                                 <input type="date" name="data" id="erreserba-data" class="form-control" value="<?php echo date('Y-m-d'); ?>" required>
                             </div>
                             <div class="form-group">
-                                <label for="erreserba-txanda">Txanda (*):</label>
+                                <label for="erreserba-txanda" data-i18n="res.shift">Txanda (*):</label>
                                 <select name="txanda" id="erreserba-txanda" class="form-control" required>
-                                    <option value="Bazkaria_1">Bazkaria 1 (13:00 - 14:30)</option>
-                                    <option value="Bazkaria_2">Bazkaria 2 (14:45 - 16:30)</option>
-                                    <option value="Afaria_1">Afaria 1 (20:30 - 22:00)</option>
-                                    <option value="Afaria_2">Afaria 2 (22:15 - 00:00)</option>
+                                    <option value="Bazkaria_1" data-i18n="res.shift.b1">Bazkaria 1 (13:00 - 14:30)</option>
+                                    <option value="Bazkaria_2" data-i18n="res.shift.b2">Bazkaria 2 (14:45 - 16:30)</option>
+                                    <option value="Afaria_1" data-i18n="res.shift.a1">Afaria 1 (20:30 - 22:00)</option>
+                                    <option value="Afaria_2" data-i18n="res.shift.a2">Afaria 2 (22:15 - 00:00)</option>
                                 </select>
                             </div>
                         </div>
 
                         <div class="form-row">
                             <div class="form-group">
-                                <label for="erreserba-pertsonak">Mahaikide Kopurua (*):</label>
+                                <label for="erreserba-pertsonak" data-i18n="res.guests">Mahaikide Kopurua (*):</label>
                                 <input type="number" name="pertsona_kopurua" id="erreserba-pertsonak" class="form-control" min="1" max="20" value="2" required>
                             </div>
                             <div class="form-group">
-                                <label for="erreserba-mahaia">Mahaia (*):</label>
+                                <label for="erreserba-mahaia" data-i18n="res.table">Mahaia (*):</label>
                                 <select name="mahaia_id" id="erreserba-mahaia" class="form-control" required>
                                     <?php if (empty($mahaiak)): ?>
-                                        <option value="">Mahaiak kargatzen edo zerbitzaria itzalita...</option>
+                                        <option value="" data-i18n="res.tablePlaceholder">-- Hautatu mahaia --</option>
                                     <?php else: ?>
-                                        <option value="">-- Hautatu mahaia --</option>
+                                        <option value="" data-i18n="res.tablePlaceholder">-- Hautatu mahaia --</option>
                                         <?php foreach ($mahaiak as $m): ?>
                                             <option value="<?php echo (int)$m['id']; ?>">
-                                                Mahaia #<?php echo (int)$m['zenbakia']; ?> (<?php echo (int)$m['edukiera']; ?> pertsona - <?php echo htmlspecialchars($m['kokapena'] ?? 'Jantokia', ENT_QUOTES, 'UTF-8'); ?>)
+                                                M<?php echo (int)$m['zenbakia']; ?> (<?php echo (int)$m['edukiera']; ?> p. · <?php echo htmlspecialchars($m['kokapena'] ?? 'Jantokia', ENT_QUOTES, 'UTF-8'); ?>)
                                             </option>
                                         <?php endforeach; ?>
                                     <?php endif; ?>
@@ -89,52 +89,52 @@ $flash_error = $flash_error ?? null;
 
                         <div class="form-row">
                             <div class="form-group">
-                                <label for="bezero-izena">Izena (*):</label>
-                                <input type="text" name="bezero_izena" id="bezero-izena" class="form-control" placeholder="Adib. Ane" required>
+                                <label for="bezero-izena" data-i18n="res.firstName">Izena (*):</label>
+                                <input type="text" name="bezero_izena" id="bezero-izena" class="form-control" data-i18n-placeholder="res.firstNamePh" placeholder="Adib. Ane" required>
                             </div>
                             <div class="form-group">
-                                <label for="bezero-abizena">Abizena:</label>
-                                <input type="text" name="bezero_abizena" id="bezero-abizena" class="form-control" placeholder="Adib. Iparragirre">
+                                <label for="bezero-abizena" data-i18n="res.lastName">Abizena:</label>
+                                <input type="text" name="bezero_abizena" id="bezero-abizena" class="form-control" data-i18n-placeholder="res.lastNamePh" placeholder="Adib. Iparragirre">
                             </div>
                         </div>
 
                         <div class="form-row">
                             <div class="form-group">
-                                <label for="bezero-emaila">E-posta helbidea (*):</label>
-                                <input type="email" name="bezero_emaila" id="bezero-emaila" class="form-control" placeholder="ane@adibidea.eus" required>
+                                <label for="bezero-emaila" data-i18n="res.email">E-posta helbidea (*):</label>
+                                <input type="email" name="bezero_emaila" id="bezero-emaila" class="form-control" data-i18n-placeholder="res.emailPh" placeholder="ane@adibidea.eus" required>
                             </div>
                             <div class="form-group">
-                                <label for="bezero-telefonoa">Telefonoa:</label>
+                                <label for="bezero-telefonoa" data-i18n="res.phone">Telefonoa:</label>
                                 <input type="tel" name="bezero_telefonoa" id="bezero-telefonoa" class="form-control" placeholder="600112233">
                             </div>
                         </div>
 
                         <div class="form-group">
-                            <label for="erreserba-oharrak">Oharrak edo Alergiak:</label>
-                            <textarea name="erreserba_oharrak" id="erreserba-oharrak" class="form-control" rows="2" placeholder="Aulki gehigarria, ospakizuna, gluten intolerantea..."></textarea>
+                            <label for="erreserba-oharrak" data-i18n="res.notes">Oharrak edo Alergiak:</label>
+                            <textarea name="erreserba_oharrak" id="erreserba-oharrak" class="form-control" rows="2" data-i18n-placeholder="res.notesPh" placeholder="Aulki gehigarria, ospakizuna, gluten intolerantea..."></textarea>
                         </div>
 
-                        <button type="submit" id="btn-erreserbatu" class="btn btn-primary btn-block">Erreserba Baieztatu (PHP bidez)</button>
+                        <button type="submit" id="btn-erreserbatu" class="btn btn-primary btn-block" data-i18n="res.submit">Erreserba Baieztatu</button>
                     </form>
                 </div>
 
                 <!-- Informazio osagarria eta arauak -->
                 <div class="erreserba-info-area">
                     <div>
-                        <h3>Jantokiko Arauak eta Ordutegiak</h3>
-                        <p class="arauak-azpititulua">
+                        <h3 data-i18n="res.rulesTitle">Jantokiko Arauak eta Ordutegiak</h3>
+                        <p class="arauak-azpititulua" data-i18n="res.rulesIntro">
                             Gure zerbitzua ahalik eta ondoen antolatzeko eta elikagaien alferrik galtzea saihesteko, mahai bakoitza txandaka kudeatzen da:
                         </p>
                         <ul class="txanden-ordutegiak">
-                            <li><span>Bazkaria 1:</span> <strong>13:00 - 14:30</strong></li>
-                            <li><span>Bazkaria 2:</span> <strong>14:45 - 16:30</strong></li>
-                            <li><span>Afaria 1:</span> <strong>20:30 - 22:00</strong></li>
-                            <li><span>Afaria 2:</span> <strong>22:15 - 00:00</strong></li>
+                            <li><span data-i18n="res.shiftLabel.b1">Bazkaria 1:</span> <strong>13:00 - 14:30</strong></li>
+                            <li><span data-i18n="res.shiftLabel.b2">Bazkaria 2:</span> <strong>14:45 - 16:30</strong></li>
+                            <li><span data-i18n="res.shiftLabel.a1">Afaria 1:</span> <strong>20:30 - 22:00</strong></li>
+                            <li><span data-i18n="res.shiftLabel.a2">Afaria 2:</span> <strong>22:15 - 00:00</strong></li>
                         </ul>
                     </div>
 
                     <div class="oharra-kaxa">
-                        <strong>Garrantzitsua:</strong> Mahai bererako eta txanda bererako eskaera bat baino gehiago jasotzen bada aldi berean, C# APIak lehentasuna lehenengoari emango dio (409 Conflict errorearen kudeaketa transakzionala). Gatazka gertatuz gero, sistemak abisu garbia erakutsiko du.
+                        <strong data-i18n="res.importantPrefix">Garrantzitsua:</strong> <span data-i18n="res.importantBody">Mahai bererako eta txanda bererako eskaera bat baino gehiago jasotzen bada aldi berean, sistemak lehentasuna lehenengoari emango dio (409 Conflict kudeaketa transakzionala).</span>
                     </div>
                 </div>
             </div>

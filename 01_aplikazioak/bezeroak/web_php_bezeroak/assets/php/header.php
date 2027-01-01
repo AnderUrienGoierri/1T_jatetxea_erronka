@@ -46,7 +46,7 @@ if (!empty($client_api_env)) {
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>T1 Jatetxea · Osteria &amp; Parrilla | Italiar-Euskaldun Gastronomia</title>
+    <title>T1 Jatetxea · Osteria eta Parrilla | Italiar-Euskaldun Gastronomia</title>
     <link rel="icon" type="image/svg+xml" href="assets/img/t1_isotipoa.svg">
     
     <!-- Google Fonts: Cinzel, Plus Jakarta Sans eta JetBrains Mono (T1 v2.0) -->
@@ -69,12 +69,18 @@ if (!empty($client_api_env)) {
             document.documentElement.setAttribute('data-theme', next);
             localStorage.setItem('t1_web_theme', next);
             var btn = document.getElementById('webThemeBtn');
-            if (btn) btn.textContent = next === 'dark' ? 'Modu Argia' : 'Modu Iluna';
+            if (btn) {
+                if (window.T1_I18N) {
+                    btn.textContent = next === 'dark' ? window.T1_I18N.t('theme.light') : window.T1_I18N.t('theme.dark');
+                } else {
+                    btn.textContent = next === 'dark' ? 'Modu Argia' : 'Modu Iluna';
+                }
+            }
         }
         document.addEventListener('DOMContentLoaded', function() {
             var cur = document.documentElement.getAttribute('data-theme') || 'light';
             var btn = document.getElementById('webThemeBtn');
-            if (btn) btn.textContent = cur === 'dark' ? 'Modu Argia' : 'Modu Iluna';
+            if (btn && !window.T1_I18N) btn.textContent = cur === 'dark' ? 'Modu Argia' : 'Modu Iluna';
         });
     </script>
 </head>
@@ -89,7 +95,7 @@ if (!empty($client_api_env)) {
                     <img src="assets/img/t1_logo_dark.svg" alt="T1 Logo B" class="header-logo-icon">
                     <div class="brand-text-block">
                         <h1>T1 JATETXEA</h1>
-                        <span class="brand-subtitle">OSTERIA &amp; PARRILLA · ITALO-EUSKALDUNA</span>
+                        <span class="brand-subtitle" data-i18n="brand.subtitle">OSTERIA ETA PARRILLA · ITALO-EUSKALDUNA</span>
                     </div>
                 </a>
             </div>
@@ -97,17 +103,53 @@ if (!empty($client_api_env)) {
             <!-- Erdian: Nabigazio-menua -->
             <nav>
                 <ul>
-                    <li><a href="#karta">Karta</a></li>
-                    <li><a href="#erreserba">Erreserba</a></li>
-                    <li><a href="#iritziak">Iritziak</a></li>
-                    <li><a href="#kontaktua">Kontaktua</a></li>
+                    <li><a href="#karta" data-i18n="nav.menu">Karta</a></li>
+                    <li><a href="#erreserba" data-i18n="nav.reserve">Erreserba</a></li>
+                    <li><a href="#iritziak" data-i18n="nav.reviews">Iritziak</a></li>
+                    <li><a href="#kontaktua" data-i18n="nav.contact">Kontaktua</a></li>
                 </ul>
             </nav>
 
-            <!-- Eskuinaldean: Gaia + API egoera -->
+            <!-- Eskuinaldean: Hizkuntza + Gaia/Ezarpenak + API egoera -->
             <div class="header-right">
+                <details class="lang-menu">
+                    <summary class="lang-toggle" data-i18n-aria="lang.aria" aria-label="Hizkuntza aukeratu" title="Hizkuntza aukeratu">
+                        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <circle cx="12" cy="12" r="9.5"></circle>
+                            <path d="M2.5 12h19"></path>
+                            <path d="M12 2.5a14.5 14.5 0 0 1 0 19"></path>
+                            <path d="M12 2.5a14.5 14.5 0 0 0 0 19"></path>
+                        </svg>
+                        <span id="currentLangCode" class="lang-code">EU</span>
+                        <svg class="lang-chevron" viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M6 8l4 4 4-4"></path>
+                        </svg>
+                    </summary>
+                    <div class="lang-panel" role="menu" aria-label="Hizkuntzak">
+                        <button type="button" class="lang-option active" role="menuitemradio" aria-checked="true" data-lang="eu" onclick="setWebLanguage('eu')">
+                            <span class="lang-opt-code">EU</span>
+                            <span class="lang-opt-name">Euskara</span>
+                        </button>
+                        <button type="button" class="lang-option" role="menuitemradio" aria-checked="false" data-lang="es" onclick="setWebLanguage('es')">
+                            <span class="lang-opt-code">ES</span>
+                            <span class="lang-opt-name">Español</span>
+                        </button>
+                        <button type="button" class="lang-option" role="menuitemradio" aria-checked="false" data-lang="en" onclick="setWebLanguage('en')">
+                            <span class="lang-opt-code">EN</span>
+                            <span class="lang-opt-name">English</span>
+                        </button>
+                        <button type="button" class="lang-option" role="menuitemradio" aria-checked="false" data-lang="it" onclick="setWebLanguage('it')">
+                            <span class="lang-opt-code">IT</span>
+                            <span class="lang-opt-name">Italiano</span>
+                        </button>
+                        <button type="button" class="lang-option" role="menuitemradio" aria-checked="false" data-lang="zh" onclick="setWebLanguage('zh')">
+                            <span class="lang-opt-code">中文</span>
+                            <span class="lang-opt-name">中文 (简体)</span>
+                        </button>
+                    </div>
+                </details>
                 <details class="settings-menu">
-                    <summary class="settings-toggle" aria-label="Ezarpenak" title="Ezarpenak">
+                    <summary class="settings-toggle" data-i18n-aria="settings.aria" aria-label="Ezarpenak" title="Ezarpenak">
                         <svg viewBox="0 1 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                             <path d="M10 2.5h4l.5 2.2c.6.2 1.2.4 1.8.8l1.9-1.2L21 7l-1.2 2c.3.5.6 1.1.7 1.7l2.2.5v3.6l-2.2.5c-.1.6-.4 1.2-.7 1.7l1.2 2-2.8 2.7-1.9-1.2c-.6.4-1.2.6-1.8.8l-.5 2.2h-4l-.5-2.2c-.6-.2-1.2-.4-1.8-.8l-1.9 1.2L3 19l1.2-2c-.3-.5-.6-1.1-.7-1.7l-2.2-.5v-3.6l2.2-.5c.1-.6.4-1.2.7-1.7L3 7l2.8-2.7 1.9 1.2c.6-.4 1.2-.6 1.8-.8Z"></path>
                             <circle cx="12" cy="13" r="3.1"></circle>

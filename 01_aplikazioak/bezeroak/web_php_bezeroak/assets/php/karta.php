@@ -44,26 +44,26 @@ foreach ($platerak as $pl) {
         <!-- 1. KARTA ATALA (PHP ZERBITZARI-MAILAKO ERRENDERIZAZIOA) -->
         <section id="karta">
             <div class="section-header">
-                <h2>Gure Karta</h2>
-                <p>Bi munduetako lehengai gorenekin prestatua: euskal parrillako haragi eta arrainak, italiar pasta freskoak eta ardo hautatuak (Guztira: <?php echo count($platerak); ?> aukera)</p>
+                <h2 data-i18n="menu.title">Gure Karta</h2>
+                <p><span data-i18n="menu.subtitle">Bi munduetako lehengai gorenekin prestatua: euskal parrillako haragi eta arrainak, italiar pasta freskoak eta ardo hautatuak</span> (<?php echo count($platerak); ?> <span data-i18n="menu.totalSuffix">aukera</span>)</p>
             </div>
 
             <!-- Kategoria-iragazkiak -->
             <div class="kategoria-filters">
-                <button type="button" class="filter-btn active" data-kategoria="Guztiak">Guztiak</button>
-                <button type="button" class="filter-btn" data-kategoria="Sarrerakoa">Sarrerakoak</button>
-                <button type="button" class="filter-btn" data-kategoria="Lehena">Lehen Platerak</button>
-                <button type="button" class="filter-btn" data-kategoria="Bigarrena">Bigarren Platerak</button>
-                <button type="button" class="filter-btn" data-kategoria="Postrea">Postreak</button>
-                <button type="button" class="filter-btn" data-kategoria="Edaria">Edariak</button>
+                <button type="button" class="filter-btn active" data-kategoria="Guztiak" data-i18n="cat.Guztiak">Guztiak</button>
+                <button type="button" class="filter-btn" data-kategoria="Sarrerakoa" data-i18n="cat.Sarrerakoa">Sarrerakoak</button>
+                <button type="button" class="filter-btn" data-kategoria="Lehena" data-i18n="cat.Lehena">Lehen Platerak</button>
+                <button type="button" class="filter-btn" data-kategoria="Bigarrena" data-i18n="cat.Bigarrena">Bigarren Platerak</button>
+                <button type="button" class="filter-btn" data-kategoria="Postrea" data-i18n="cat.Postrea">Postreak</button>
+                <button type="button" class="filter-btn" data-kategoria="Edaria" data-i18n="cat.Edaria">Edariak</button>
             </div>
 
             <!-- Edarien Azpikategoria-iragazkiak (Edariak hautatzean ikusgai) -->
             <div id="edari-azpikategoriak" class="kategoria-subfilters" style="display: none;">
-                <button type="button" class="subfilter-btn active" data-edari-kat="Guztiak">Edari Guztiak</button>
+                <button type="button" class="subfilter-btn active" data-edari-kat="Guztiak" data-i18n="cat.EdariGuztiak">Edari Guztiak</button>
                 <?php foreach ($edariKategoriak as $ek): ?>
                     <?php if (empty($daudenEdariKat) || isset($daudenEdariKat[$ek])): ?>
-                        <button type="button" class="subfilter-btn" data-edari-kat="<?php echo htmlspecialchars($ek, ENT_QUOTES, 'UTF-8'); ?>"><?php echo htmlspecialchars($ek, ENT_QUOTES, 'UTF-8'); ?></button>
+                        <button type="button" class="subfilter-btn" data-edari-kat="<?php echo htmlspecialchars($ek, ENT_QUOTES, 'UTF-8'); ?>" data-i18n="cat.<?php echo htmlspecialchars($ek, ENT_QUOTES, 'UTF-8'); ?>"><?php echo htmlspecialchars($ek, ENT_QUOTES, 'UTF-8'); ?></button>
                     <?php endif; ?>
                 <?php endforeach; ?>
             </div>
@@ -71,7 +71,7 @@ foreach ($platerak as $pl) {
             <!-- Plateren Grid-a (PHP bidez zerbitzarian sortua) -->
             <div id="platerak-zerrenda" class="platerak-grid">
                 <?php if (empty($platerak)): ?>
-                    <p class="oharra-testua">Ez dago platerik erabilgarri edo REST APIa ez dago martxan.</p>
+                    <p class="oharra-testua" data-i18n="menu.empty">Ez dago platerik erabilgarri edo REST APIa ez dago martxan.</p>
                 <?php else: ?>
                     <?php foreach ($platerak as $p): ?>
                         <?php
@@ -88,19 +88,20 @@ foreach ($platerak as $pl) {
                             $stockAhalmena = isset($ahalmenaMap[$plateraId]) ? $ahalmenaMap[$plateraId] : null;
                             $agortuta = ($stockAhalmena !== null && $stockAhalmena === 0);
 
+                            $localImgAbs = __DIR__ . "/../img/platerak/platera_{$plateraId}.jpg";
+                            $imgVer = file_exists($localImgAbs) ? (string)filemtime($localImgAbs) : '20270101';
+                            $localFallbackRel = file_exists($localImgAbs)
+                                ? "assets/img/platerak/platera_{$plateraId}.jpg?v={$imgVer}"
+                                : "assets/img/kategoriak/" . ($katFallbackMap[$kategoriaRaw] ?? 'bigarrena.jpg');
+
                             $imageKey = $p['irudiErreferentzia'] ?? null;
                             if (is_string($imageKey) && preg_match('~\Aplaterak/[a-zA-Z0-9_-]+\.(?:jpg|jpeg|png|webp)\z~', $imageKey)) {
-                                $platerImgRel = 'assets/php/irudia.php?key=' . rawurlencode($imageKey);
+                                $platerImgRel = 'assets/php/irudia.php?key=' . rawurlencode($imageKey) . '&v=' . $imgVer;
                             } elseif (!empty($imageKey)) {
                                 error_log("Plateraren irudi-erreferentzia baliogabea: {$plateraId}");
                                 $platerImgRel = 'assets/img/t1_isotipoa.svg';
                             } else {
-                                $platerImgRel = "assets/img/platerak/platera_{$plateraId}.jpg";
-                                $platerImgAbs = __DIR__ . "/../img/platerak/platera_{$plateraId}.jpg";
-                                if (!file_exists($platerImgAbs)) {
-                                    $katFile = $katFallbackMap[$kategoriaRaw] ?? 'bigarrena.jpg';
-                                    $platerImgRel = "assets/img/kategoriak/{$katFile}";
-                                }
+                                $platerImgRel = $localFallbackRel;
                             }
                         ?>
                         <div class="plater-card <?php echo $agortuta ? 'agortuta' : ''; ?>" data-kategoria="<?php echo $kategoria; ?>">
@@ -109,9 +110,10 @@ foreach ($platerak as $pl) {
                                      alt="<?php echo $izena; ?>"
                                      class="plater-img"
                                      loading="lazy"
-                                     decoding="async">
+                                     decoding="async"
+                                     onerror="this.onerror=null;this.src='<?php echo htmlspecialchars($localFallbackRel, ENT_QUOTES, 'UTF-8'); ?>';">
                                 <?php if ($agortuta): ?>
-                                    <span class="plater-agortuta-overlay">Agortuta</span>
+                                    <span class="plater-agortuta-overlay" data-i18n="menu.soldOut">Agortuta</span>
                                 <?php endif; ?>
                             </div>
                             <div class="plater-body">
@@ -129,7 +131,7 @@ foreach ($platerak as $pl) {
 
                                 <?php if (!empty($p['osagaiak']) && is_array($p['osagaiak'])): ?>
                                     <div class="plater-osagaiak">
-                                        <strong>Osagaiak:</strong>
+                                        <strong data-i18n="menu.ingredientsLabel">Osagaiak:</strong>
                                         <ul>
                                             <?php foreach ($p['osagaiak'] as $osagaia): ?>
                                                 <li><?php echo htmlspecialchars($osagaia['lehengaiaIzena'], ENT_QUOTES, 'UTF-8'); ?></li>
@@ -139,10 +141,10 @@ foreach ($platerak as $pl) {
                                 <?php endif; ?>
 
                                 <div class="plater-meta">
-                                    <span class="kategoria-tag"><?php echo $kategoria; ?></span>
+                                    <span class="kategoria-tag" data-kat-raw="<?php echo $kategoria; ?>"><?php echo $kategoria; ?></span>
                                     <span class="prestatze-denbora"><?php echo $denbora; ?> min</span>
                                     <?php if ($agortuta): ?>
-                                        <span class="stock-tag agortuta">Agortuta</span>
+                                        <span class="stock-tag agortuta" data-i18n="menu.soldOut">Agortuta</span>
                                     <?php endif; ?>
                                 </div>
                             </div>
