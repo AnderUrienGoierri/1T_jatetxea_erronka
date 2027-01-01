@@ -6,9 +6,9 @@
 
     <application
         android:allowBackup="false"
-        android:icon="@android:drawable/ic_dialog_dialer"
+        android:icon="@drawable/ic_launcher_t1"
         android:label="@string/app_name"
-        android:roundIcon="@android:drawable/ic_dialog_dialer"
+        android:roundIcon="@drawable/ic_launcher_t1"
         android:supportsRtl="true"
         android:hardwareAccelerated="true"
         android:usesCleartextTraffic="true"

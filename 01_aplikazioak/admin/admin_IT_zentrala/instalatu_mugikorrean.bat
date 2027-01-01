@@ -16,7 +16,8 @@ echo [1/3] Konektatutako Android gailuak bilatzen...
 "%ADB_PATH%" devices
 echo.
 
-echo [2/3] Port forwarding reverse ezartzen (localhost:5000 ^<^> Android:5000)...
+echo [2/3] Port forwarding reverse ezartzen (Rust :5001, .NET :5000, API :5050)...
+"%ADB_PATH%" reverse tcp:5001 tcp:5001
 "%ADB_PATH%" reverse tcp:5000 tcp:5000
 "%ADB_PATH%" reverse tcp:5050 tcp:5050
 echo.
