@@ -115,7 +115,7 @@ public class ErreserbakController : BaseApiKontroladorea
                     .ToListAsync();
 
                 var libreQuery = session.Query<Mahaia>()
-                    .Where(m => !m.Ezabatua && m.Edukiera >= dto.PertsonaKopurua);
+                    .Where(m => !m.Ezabatua && m.Zenbakia != 99 && m.Edukiera >= dto.PertsonaKopurua);
                 if (okupatutakoak.Count > 0)
                     libreQuery = libreQuery.Where(m => !okupatutakoak.Contains(m.Id));
 
@@ -198,6 +198,12 @@ public class ErreserbakController : BaseApiKontroladorea
             {
                 await RollbackSeguruaAsync(tx);
                 return ConflictError("Mahaia desgaituta dago. Ezin da erreserbarik egin bertan.");
+            }
+
+            if (mahaia.Zenbakia == 99)
+            {
+                await RollbackSeguruaAsync(tx);
+                return BadRequestError("Barra mostradorea ezin da erreserbatu; hautatu jantokiko, terrazako edo barrako mahai bat.");
             }
 
             if (dto.PertsonaKopurua > mahaia.Edukiera)
