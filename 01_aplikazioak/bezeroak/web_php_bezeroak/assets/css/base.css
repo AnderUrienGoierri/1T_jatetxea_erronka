@@ -5,6 +5,7 @@
 
 :root,
 [data-theme="light"] {
+    color-scheme: light;
     /* Marka Nagusiak (Chianti & Borgoina) */
     --kolore-brand-primary: #881337;
     --kolore-brand-hover: #9f1239;
@@ -76,6 +77,7 @@
 }
 
 [data-theme="dark"] {
+    color-scheme: dark;
     /* Evening Espresso Dark */
     --kolore-brand-primary: #be123c;
     --kolore-brand-hover: #e11d48;
@@ -160,7 +162,7 @@ section {
     font-size: 2.15rem;
     font-weight: 800;
     letter-spacing: 1px;
-    color: var(--kolore-brand-primary);
+    color: #b8842e;
     margin-bottom: 0.4rem;
 }
 

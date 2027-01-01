@@ -7,56 +7,42 @@
     display: flex;
     justify-content: center;
     flex-wrap: wrap;
-    gap: 0.65rem;
-    margin-bottom: 2.5rem;
-}
-
-.filter-btn,
-.edari-azpikategoria-btn {
-    padding: 0.6rem 1.25rem;
-    border: 1.5px solid var(--kolore-border);
-    background-color: var(--kolore-bg-card);
-    color: var(--kolore-text-muted);
-    border-radius: 999px;
-    cursor: pointer;
-    font-family: var(--font-body);
-    font-weight: 600;
-    font-size: 0.92rem;
-    transition: var(--trantsizioa);
+    gap: 0.6rem;
+    margin-bottom: 2.2rem;
+    padding: 0.55rem 0.75rem;
+    background: var(--kolore-bg-card);
+    border: 1px solid var(--kolore-border);
+    border-radius: 16px;
     box-shadow: var(--itzala-arina);
 }
 
-.filter-btn:hover,
-.edari-azpikategoria-btn:hover {
+.filter-btn {
+    padding: 0.55rem 1.18rem;
+    border: 1px solid transparent;
+    background-color: transparent;
+    color: var(--kolore-text-secondary);
+    border-radius: 10px;
+    cursor: pointer;
+    font-family: var(--font-body);
+    font-weight: 600;
+    font-size: 0.88rem;
+    letter-spacing: 0.35px;
+    transition: var(--trantsizioa);
+}
+
+.filter-btn:hover {
     color: var(--kolore-brand-text);
-    border-color: var(--kolore-brand-primary);
-    background-color: var(--kolore-brand-light);
+    border-color: rgba(212, 163, 89, 0.5);
+    background-color: rgba(212, 163, 89, 0.1);
     transform: translateY(-1px);
 }
 
-.filter-btn.active,
-.edari-azpikategoria-btn.active {
-    background-color: var(--kolore-brand-primary);
-    color: #ffffff;
-    border-color: var(--kolore-brand-primary);
+.filter-btn.active {
+    background: linear-gradient(135deg, #4c0519 0%, #881337 100%);
+    color: #faf7f2;
+    border-color: var(--kolore-gold);
     box-shadow: 0 4px 14px rgba(136, 19, 55, 0.28);
-}
-
-.edari-azpikategoriak {
-    display: flex;
-    justify-content: center;
-    flex-wrap: wrap;
-    gap: 0.5rem;
-    margin: -1.5rem 0 2.5rem;
-}
-
-.edari-azpikategoriak[hidden] {
-    display: none;
-}
-
-.edari-azpikategoria-btn {
-    padding: 0.4rem 0.9rem;
-    font-size: 0.82rem;
+    font-weight: 700;
 }
 
 /* Plateren Sareta (Grid) */
@@ -432,39 +418,65 @@
 }
 
 .kategoria-tag {
-    font-size: 0.76rem;
+    --kat-accent: var(--kolore-gold);
+    display: inline-flex;
+    align-items: center;
+    gap: 0.42rem;
+    font-family: var(--font-body);
+    font-size: 0.68rem;
     font-weight: 700;
-    background-color: var(--kolore-surface-variant);
-    color: var(--kolore-text-main);
-    padding: 0.25rem 0.6rem;
+    text-transform: uppercase;
+    letter-spacing: 1.1px;
+    background: linear-gradient(135deg, rgba(212, 163, 89, 0.12) 0%, rgba(212, 163, 89, 0.04) 100%);
+    color: var(--kolore-text-secondary);
+    padding: 0.28rem 0.72rem 0.28rem 0.58rem;
     border-radius: 999px;
-    border: 1px solid var(--kolore-border);
-    letter-spacing: 0.2px;
+    border: 1px solid rgba(212, 163, 89, 0.38);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25);
 }
 
-/* Kategoria espezifikoen koloreak */
+.kategoria-tag::before {
+    content: "";
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background-color: var(--kat-accent);
+    box-shadow: 0 0 0 2px rgba(212, 163, 89, 0.18);
+    flex-shrink: 0;
+}
+
+[data-theme="dark"] .kategoria-tag {
+    background: linear-gradient(135deg, rgba(212, 163, 89, 0.16) 0%, rgba(26, 22, 24, 0.6) 100%);
+    color: #e7dfd3;
+    border-color: rgba(212, 163, 89, 0.42);
+    box-shadow: none;
+}
+
+/* Kategoria espezifikoen azentu-puntu finak */
 .plater-card[data-kategoria="Sarrerakoa"] .kategoria-tag {
-    background-color: var(--kolore-info-bg);
-    color: var(--kolore-info);
-    border-color: var(--kolore-info-border);
+    --kat-accent: #3b82f6;
 }
 
 .plater-card[data-kategoria="Lehena"] .kategoria-tag {
-    background-color: var(--kolore-warning-bg);
-    color: var(--kolore-warning-text);
-    border-color: var(--kolore-gold);
+    --kat-accent: #d97706;
+}
+
+.plater-card[data-kategoria="Pastak"] .kategoria-tag {
+    --kat-accent: #d4a359;
+    border-color: rgba(212, 163, 89, 0.65);
+    color: #8f6218;
+}
+
+[data-theme="dark"] .plater-card[data-kategoria="Pastak"] .kategoria-tag {
+    color: var(--kolore-gold);
 }
 
 .plater-card[data-kategoria="Bigarrena"] .kategoria-tag {
-    background-color: var(--kolore-brand-light);
-    color: var(--kolore-brand-text);
-    border-color: #fecdd3;
+    --kat-accent: #be123c;
 }
 
 .plater-card[data-kategoria="Postrea"] .kategoria-tag {
-    background-color: #fdf4ff;
-    color: #86198f;
-    border-color: #f5d0fe;
+    --kat-accent: #c026d3;
 }
 
 .plater-card[data-kategoria="Edaria"] .kategoria-tag,
@@ -478,9 +490,7 @@
 .plater-card[data-kategoria="Likoreak"] .kategoria-tag,
 .plater-card[data-kategoria="Konbinatuak"] .kategoria-tag,
 .plater-card[data-kategoria="Koktailak"] .kategoria-tag {
-    background-color: var(--kolore-success-bg);
-    color: var(--kolore-success);
-    border-color: var(--kolore-success-border);
+    --kat-accent: #16a34a;
 }
 
 .stock-tag {
@@ -509,32 +519,39 @@
     display: flex;
     justify-content: center;
     flex-wrap: wrap;
-    gap: 0.5rem;
-    margin-top: -1.5rem;
-    margin-bottom: 2.25rem;
+    gap: 0.45rem;
+    margin-top: -1.35rem;
+    margin-bottom: 2.15rem;
+    padding: 0.45rem 0.7rem;
+    background: var(--kolore-surface-variant);
+    border: 1px solid var(--kolore-border);
+    border-radius: 12px;
 }
 
 .subfilter-btn {
-    padding: 0.4rem 0.95rem;
-    border: 1px solid var(--kolore-border);
-    background-color: var(--kolore-surface-variant);
+    padding: 0.36rem 0.85rem;
+    border: 1px solid transparent;
+    background-color: transparent;
     color: var(--kolore-text-secondary);
-    border-radius: 999px;
+    border-radius: 8px;
     cursor: pointer;
     font-family: var(--font-body);
     font-weight: 600;
-    font-size: 0.82rem;
+    font-size: 0.8rem;
+    letter-spacing: 0.25px;
     transition: var(--trantsizioa);
 }
 
 .subfilter-btn:hover {
-    border-color: var(--kolore-gold);
-    color: var(--kolore-brand-primary);
+    border-color: rgba(212, 163, 89, 0.55);
+    background-color: rgba(212, 163, 89, 0.12);
+    color: var(--kolore-brand-text);
 }
 
 .subfilter-btn.active {
-    background-color: var(--kolore-gold);
-    color: #1c1917;
-    border-color: var(--kolore-gold-dark);
+    background: linear-gradient(135deg, #c99642 0%, #d4a359 100%);
+    color: #140c0e;
+    border-color: #a8792d;
     font-weight: 700;
+    box-shadow: 0 3px 10px rgba(212, 163, 89, 0.28);
 }

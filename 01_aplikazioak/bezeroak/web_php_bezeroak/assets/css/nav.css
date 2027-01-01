@@ -49,10 +49,11 @@ header {
 }
 
 .header-logo-icon {
-    width: 46px;
-    height: 46px;
+    width: 62px;
+    height: 62px;
     display: block;
     object-fit: contain;
+    flex-shrink: 0;
     transition: var(--trantsizioa);
 }
 
@@ -324,25 +325,102 @@ nav a.active {
 }
 
 @media (max-width: 850px) {
+    header {
+        padding: 0.65rem 0.75rem 0.75rem;
+    }
+
     .header-container {
-        flex-direction: column;
-        text-align: center;
-        gap: 0.85rem;
+        position: relative;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        grid-template-areas:
+            "brand tools"
+            "nav nav";
+        align-items: center;
+        gap: 0.65rem 0.45rem;
+        text-align: left;
     }
 
     .logo-area {
-        justify-content: center;
+        grid-area: brand;
+        justify-content: flex-start;
+        min-width: 0;
     }
 
     .header-brand-wrap {
-        flex-direction: column;
-        text-align: center;
+        flex-direction: row;
+        text-align: left;
+        gap: 0.55rem;
+        min-width: 0;
+    }
+
+    .header-logo-icon {
+        width: 48px;
+        height: 48px;
+    }
+
+    .brand-text-block {
+        min-width: 0;
+    }
+
+    .brand-text-block h1 {
+        font-size: 0.98rem;
+        letter-spacing: 0.6px;
+        white-space: nowrap;
+    }
+
+    .brand-subtitle {
+        font-size: 0.47rem;
+        letter-spacing: 0.5px;
+        line-height: 1.25;
+        white-space: normal;
     }
 
     .header-right {
-        order: 3;
+        grid-area: tools;
+        align-self: start;
+        justify-self: end;
+        justify-content: flex-end;
+        gap: 0.25rem;
+        flex-shrink: 0;
+    }
+
+    .lang-toggle {
+        height: 28px;
+        padding: 0 0.4rem;
+        font-size: 0.66rem;
+        gap: 0.22rem;
+    }
+
+    .lang-flag-icon {
+        width: 15px;
+        height: 11px;
+    }
+
+    .settings-toggle {
+        width: 26px;
+        height: 26px;
+    }
+
+    .api-status-badge {
+        width: 10px;
+        height: 10px;
+    }
+
+    header nav {
+        grid-area: nav;
         width: 100%;
+    }
+
+    header nav ul {
         justify-content: center;
+        flex-wrap: wrap;
+        gap: 0.25rem;
+    }
+
+    header nav a {
+        font-size: 0.84rem;
+        padding: 0.38rem 0.62rem;
     }
 }
 
@@ -409,8 +487,8 @@ nav a.active {
     position: absolute;
     inset: 0;
     background:
-        radial-gradient(circle at 50% 42%, rgba(20, 12, 16, 0.46) 0%, rgba(15, 11, 13, 0.72) 68%, rgba(12, 9, 11, 0.86) 100%),
-        linear-gradient(180deg, rgba(76, 5, 25, 0.34) 0%, rgba(15, 13, 14, 0.52) 100%);
+        radial-gradient(circle at 50% 42%, rgba(20, 12, 16, 0.28) 0%, rgba(15, 11, 13, 0.50) 68%, rgba(12, 9, 11, 0.66) 100%),
+        linear-gradient(180deg, rgba(76, 5, 25, 0.20) 0%, rgba(15, 13, 14, 0.34) 100%);
 }
 
 .hero-content {
