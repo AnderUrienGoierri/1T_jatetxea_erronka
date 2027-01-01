@@ -42,6 +42,7 @@
       "menu.allergensLabel": "Alergenoak",
       "menu.ingredientsLabel": "Osagaiak:",
       "menu.allergenReg": "EB 1169/2011 Araudia",
+      "menu.minUnit": "min",
 
       "cat.Guztiak": "Guztiak",
       "cat.Sarrerakoa": "Sarrerakoak",
@@ -117,8 +118,10 @@
       "rev.submit": "Iritzia Bidali",
 
       "contact.title": "Kokapena eta Harremana",
-      "contact.subtitle": "Zure zain gaude Goierriko bihotzean · Osteria eta Parrilla esperientziaz gozatzeko",
+      "contact.subtitle": "Zure zain gaude Goierri Berrikuntza Gunean · Osteria eta Parrilla esperientziaz gozatzeko",
       "contact.addressTitle": "Helbidea",
+      "contact.addressText": "Arranomendia Kalea 5 (Goierri Berrikuntza Gunea), 20240 Ordizia, Gipuzkoa",
+      "contact.mapTitle": "T1 Jatetxea · Goierri Berrikuntza Gunea",
       "contact.phoneTitle": "Telefonoa",
       "contact.emailTitle": "E-posta",
       "contact.hoursTitle": "Ordutegia",
@@ -158,6 +161,7 @@
       "menu.allergensLabel": "Alérgenos",
       "menu.ingredientsLabel": "Ingredientes:",
       "menu.allergenReg": "Reglamento UE 1169/2011",
+      "menu.minUnit": "min",
 
       "cat.Guztiak": "Todos",
       "cat.Sarrerakoa": "Entrantes",
@@ -233,8 +237,10 @@
       "rev.submit": "Enviar Reseña",
 
       "contact.title": "Ubicación y Contacto",
-      "contact.subtitle": "Te esperamos en el corazón del Goierri · Vive la experiencia Osteria y Parrilla",
+      "contact.subtitle": "Te esperamos en el Polo de Innovación Goierri · Vive la experiencia Osteria y Parrilla",
       "contact.addressTitle": "Dirección",
+      "contact.addressText": "Arranomendia Kalea 5 (Polo de Innovación Goierri), 20240 Ordizia, Gipuzkoa",
+      "contact.mapTitle": "T1 Jatetxea · Polo de Innovación Goierri",
       "contact.phoneTitle": "Teléfono",
       "contact.emailTitle": "Correo electrónico",
       "contact.hoursTitle": "Horario",
@@ -274,6 +280,7 @@
       "menu.allergensLabel": "Allergens",
       "menu.ingredientsLabel": "Ingredients:",
       "menu.allergenReg": "EU Reg. 1169/2011",
+      "menu.minUnit": "min",
 
       "cat.Guztiak": "All",
       "cat.Sarrerakoa": "Starters",
@@ -349,8 +356,10 @@
       "rev.submit": "Submit Review",
 
       "contact.title": "Location & Contact",
-      "contact.subtitle": "We await you in the heart of Goierri · Enjoy the Osteria & Grill experience",
+      "contact.subtitle": "We await you at Goierri Innovation Hub · Enjoy the Osteria & Grill experience",
       "contact.addressTitle": "Address",
+      "contact.addressText": "Arranomendia Kalea 5 (Goierri Innovation Hub), 20240 Ordizia, Gipuzkoa",
+      "contact.mapTitle": "T1 Jatetxea · Goierri Innovation Hub",
       "contact.phoneTitle": "Phone",
       "contact.emailTitle": "Email",
       "contact.hoursTitle": "Opening Hours",
@@ -390,6 +399,7 @@
       "menu.allergensLabel": "Allergeni",
       "menu.ingredientsLabel": "Ingredienti:",
       "menu.allergenReg": "Regolamento UE 1169/2011",
+      "menu.minUnit": "min",
 
       "cat.Guztiak": "Tutti",
       "cat.Sarrerakoa": "Antipasti",
@@ -465,8 +475,10 @@
       "rev.submit": "Invia Recensione",
 
       "contact.title": "Dove Siamo e Contatti",
-      "contact.subtitle": "Ti aspettiamo nel cuore del Goierri · Vivi l'esperienza Osteria e Griglia",
+      "contact.subtitle": "Ti aspettiamo al Polo dell'Innovazione Goierri · Vivi l'esperienza Osteria e Griglia",
       "contact.addressTitle": "Indirizzo",
+      "contact.addressText": "Arranomendia Kalea 5 (Polo dell'Innovazione Goierri), 20240 Ordizia, Gipuzkoa",
+      "contact.mapTitle": "T1 Jatetxea · Polo dell'Innovazione Goierri",
       "contact.phoneTitle": "Telefono",
       "contact.emailTitle": "E-mail",
       "contact.hoursTitle": "Orari di Apertura",
@@ -506,6 +518,7 @@
       "menu.allergensLabel": "过敏原",
       "menu.ingredientsLabel": "配料：",
       "menu.allergenReg": "欧盟 1169/2011 法规",
+      "menu.minUnit": "分钟",
 
       "cat.Guztiak": "全部",
       "cat.Sarrerakoa": "前菜",
@@ -581,8 +594,10 @@
       "rev.submit": "提交评价",
 
       "contact.title": "地址与联系方式",
-      "contact.subtitle": "我们在戈耶里中心恭候您的光临 · 畅享意式酒馆与巴斯克炭烤之旅",
+      "contact.subtitle": "我们在戈耶里创新中心恭候您的光临 · 畅享意式酒馆与巴斯克炭烤之旅",
       "contact.addressTitle": "餐厅地址",
+      "contact.addressText": "Arranomendia Kalea 5 (Goierri Berrikuntza Gunea), 20240 Ordizia, Gipuzkoa",
+      "contact.mapTitle": "T1 Jatetxea · 戈耶里创新中心",
       "contact.phoneTitle": "联系电话",
       "contact.emailTitle": "电子邮箱",
       "contact.hoursTitle": "营业时间",
@@ -753,6 +768,44 @@
       const raw = el.getAttribute("data-kat-raw");
       const translated = t("cat." + raw, active);
       el.textContent = translated !== "cat." + raw ? translated : raw;
+    });
+
+    // 4b. Plater eta edarien izenak, deskribapenak eta denbora itzuli
+    const menuDict = window.T1_MENU_TRANSLATIONS || {};
+    const minUnit = t("menu.minUnit", active);
+    document.querySelectorAll(".plater-card[data-platera-id]").forEach((card) => {
+      const id = card.getAttribute("data-platera-id");
+      const entry = menuDict[id] && menuDict[id][active];
+      const nameEl = card.querySelector(".plater-izena");
+      const descEl = card.querySelector(".plater-deskribapena");
+      if (nameEl) {
+        if (!nameEl.dataset.origName) nameEl.dataset.origName = nameEl.textContent;
+        nameEl.textContent = active === "eu" ? nameEl.dataset.origName : ((entry && entry.name) || nameEl.dataset.origName);
+      }
+      if (descEl) {
+        if (!descEl.dataset.origDesc) descEl.dataset.origDesc = descEl.textContent;
+        descEl.textContent = active === "eu" ? descEl.dataset.origDesc : ((entry && entry.desc) || descEl.dataset.origDesc);
+      }
+      const timeEl = card.querySelector(".prestatze-denbora[data-min]");
+      if (timeEl) {
+        timeEl.textContent = `${timeEl.getAttribute("data-min")} ${minUnit}`;
+      }
+    });
+
+    // 4c. Erreserba mahai-zerrendako kokapena eta mahaikide etiketa itzuli
+    const locMap = {
+      Jantokia: { eu: "Jantokia", es: "Comedor", en: "Dining Room", it: "Sala", zh: "主餐厅" },
+      Terraza: { eu: "Terraza", es: "Terraza", en: "Terrace", it: "Terrazza", zh: "露台" },
+      Barra: { eu: "Barra", es: "Barra", en: "Bar", it: "Bancone", zh: "吧台" },
+      Pribatua: { eu: "Pribatua", es: "Privado", en: "Private Room", it: "Sala Privata", zh: "包间" },
+    };
+    const guestUnit = { eu: "p.", es: "pers.", en: "guests", it: "osp.", zh: "人" }[active] || "p.";
+    document.querySelectorAll("#erreserba-mahaia option[data-zenb]").forEach((opt) => {
+      const z = opt.getAttribute("data-zenb");
+      const cap = opt.getAttribute("data-edukiera");
+      const rawLoc = opt.getAttribute("data-kokapena") || "Jantokia";
+      const locTr = (locMap[rawLoc] && locMap[rawLoc][active]) || rawLoc;
+      opt.textContent = `M${z} (${cap} ${guestUnit} · ${locTr})`;
     });
 
     // 5. Gaia botoiaren testua eguneratu

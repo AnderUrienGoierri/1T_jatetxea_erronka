@@ -323,7 +323,7 @@ async function egiaztatuEdoKargatuKarta() {
           : "bigarrena.jpg";
         const fb = esc(`assets/img/kategoriak/${fbFile}`);
         return `
-        <div class="plater-card" data-kategoria="${kategoriaSafe}">
+        <div class="plater-card" data-kategoria="${kategoriaSafe}" data-platera-id="${idSafe}">
           <div class="plater-img-wrap">
             <img src="assets/img/platerak/platera_${idSafe}.jpg"
                  alt="${izenaSafe}"
@@ -334,20 +334,23 @@ async function egiaztatuEdoKargatuKarta() {
           </div>
           <div class="plater-body">
             <div class="plater-header">
-              <h3 class="plater-izena">${izenaSafe}</h3>
+              <h3 class="plater-izena" data-orig-name="${izenaSafe}">${izenaSafe}</h3>
               <span class="plater-prezioa">${prezio} &euro;</span>
             </div>
-            <p class="plater-deskribapena">${deskribapenaSafe}</p>
+            <p class="plater-deskribapena" data-orig-desc="${deskribapenaSafe}">${deskribapenaSafe}</p>
             ${p.alergenoak ? `<p class="plater-alergenoak" data-alergenoak="${alergenoakSafe}"><strong>Alergenoak:</strong> ${alergenoakSafe}</p>` : ''}
             <div class="plater-meta">
               <span class="kategoria-tag" data-kat-raw="${kategoriaSafe}">${kategoriaSafe}</span>
-              <span class="prestatze-denbora">${denboraSafe} min</span>
+              <span class="prestatze-denbora" data-min="${denboraSafe}">${denboraSafe} min</span>
             </div>
           </div>
         </div>
       `;
       }).join("");
       erakutsiAlergenoIkurrak(edukiontzia);
+      if (window.T1_I18N) {
+        window.T1_I18N.applyTranslations(window.T1_I18N.getSavedLang());
+      }
       iragaziPlaterak();
     }
   } catch (e) {
