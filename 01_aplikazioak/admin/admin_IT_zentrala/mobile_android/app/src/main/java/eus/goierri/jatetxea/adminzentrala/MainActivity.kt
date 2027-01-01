@@ -3,6 +3,7 @@ package eus.goierri.jatetxea.adminzentrala
 import android.annotation.SuppressLint
 import android.content.Context
 import android.content.SharedPreferences
+import android.content.pm.ActivityInfo
 import android.graphics.Bitmap
 import android.os.Bundle
 import android.view.View
@@ -41,7 +42,8 @@ class MainActivity : AppCompatActivity() {
         private const val KEY_AUTO_MODE = "auto_mode"
 
         private const val DEFAULT_USB_URL = "http://127.0.0.1:5001"
-        private const val DEFAULT_TAILSCALE_URL = "http://100.75.27.73:5001"
+        private const val DEFAULT_TAILSCALE_URL = "https://ander-sgb5pro.taila8fb4c.ts.net/it"
+        private const val DEFAULT_TAILSCALE_DIRECT_URL = "http://100.75.27.73:5001"
         private const val DEFAULT_WIFI_URL = "http://192.168.1.128:5001"
         private const val FALLBACK_DOTNET_URL = "http://127.0.0.1:5000"
     }
@@ -106,6 +108,18 @@ class MainActivity : AppCompatActivity() {
         s.cacheMode = WebSettings.LOAD_NO_CACHE
 
         webView.setBackgroundColor(getColor(R.color.bg_dark))
+        webView.addJavascriptInterface(object {
+            @JavascriptInterface
+            fun setLandscape(landscape: Boolean) {
+                runOnUiThread {
+                    requestedOrientation = if (landscape) {
+                        ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+                    } else {
+                        ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+                    }
+                }
+            }
+        }, "AndroidBridge")
 
         webView.webViewClient = object : WebViewClient() {
             override fun onPageStarted(view: WebView?, url: String?, favicon: Bitmap?) {
@@ -124,6 +138,7 @@ class MainActivity : AppCompatActivity() {
                     webView.visibility = View.VISIBLE
                     val label = when {
                         currentUrl.contains("127.0.0.1") || currentUrl.contains("localhost") -> "USB · LINEAN"
+                        currentUrl.contains("ts.net") -> "TAILSCALE HTTPS"
                         currentUrl.contains("100.") -> "TAILSCALE"
                         else -> "WIFI · LINEAN"
                     }
@@ -254,9 +269,11 @@ class MainActivity : AppCompatActivity() {
         val candidates = linkedSetOf<String>()
         // 1. USB ADB reverse (azkarrena konektatuta badago)
         candidates.add(DEFAULT_USB_URL)
-        // 2. Tailscale VPN (edonondik 4G/5G/Wi-Fi bidez)
+        // 2. Tailscale HTTPS Serve (edonondik 4G/5G/Wi-Fi bidez, firewall arazorik gabe)
         candidates.add(DEFAULT_TAILSCALE_URL)
-        // 3. Tokiko Wi-Fi sarea
+        // 3. Tailscale zuzena
+        candidates.add(DEFAULT_TAILSCALE_DIRECT_URL)
+        // 4. Tokiko Wi-Fi sarea
         candidates.add(DEFAULT_WIFI_URL)
         // 4. Aurretik gordetako IP pertsonalizatua
         if (!savedCustom.isNullOrBlank()) candidates.add(savedCustom)
@@ -310,9 +327,9 @@ class MainActivity : AppCompatActivity() {
     private fun showServerDialog() {
         if (isFinishing || isDestroyed) return
         val options = arrayOf(
-            "Auto-detektatu (USB → Tailscale → Wi-Fi)",
+            "Auto-detektatu (USB → Tailscale HTTPS → Wi-Fi)",
             "USB Kablea / ADB (127.0.0.1:5001)",
-            "Tailscale VPN (100.75.27.73:5001)",
+            "Tailscale HTTPS (ander-sgb5pro.ts.net/it)",
             "Wi-Fi Sarea (192.168.1.128:5001)",
             "Beste IP edo ataka pertsonalizatua..."
         )

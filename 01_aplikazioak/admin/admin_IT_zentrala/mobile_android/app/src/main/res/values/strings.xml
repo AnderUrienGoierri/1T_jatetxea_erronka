@@ -3,7 +3,7 @@
     <string name="server_url">http://127.0.0.1:5001</string>
     <string name="title_activity_main">1T Jatetxea - IT Kontrol Zentrala (Rust)</string>
     <string name="connection_usb">USB Kablea / ADB (127.0.0.1:5001)</string>
-    <string name="connection_tailscale">Tailscale VPN (100.75.27.73:5001)</string>
+    <string name="connection_tailscale">Tailscale HTTPS (edonondik)</string>
     <string name="connection_wifi">Wi-Fi Sarea (192.168.1.128:5001)</string>
     <string name="connection_custom">IP Pertsonalizatua...</string>
     <string name="connected">LINEAN</string>
