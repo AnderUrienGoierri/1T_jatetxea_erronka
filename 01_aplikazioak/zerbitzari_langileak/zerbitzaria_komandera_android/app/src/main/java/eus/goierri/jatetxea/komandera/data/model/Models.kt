@@ -180,6 +180,7 @@ object KategoriaLaguntzailea {
     val SUKALDEKO_KATEGORIAK = listOf(
         "Sarrerakoa",
         "Lehena",
+        "Pastak",
         "Bigarrena",
         "Postrea"
     )
