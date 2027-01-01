@@ -26,11 +26,11 @@ cd "01_aplikazioak\admin\admin_desktop_java\admin_desktop_java"
 APIa abiarazi beste terminal batean; honek MySQL zerbitzua ere martxan behar du:
 
 ```powershell
-cd "01_aplikazioak\admin\backend_rest_api_csharp"
+cd "01_aplikazioak\api\backend_rest_api_csharp"
 .\hasi_api_kontsola.bat
 ```
 
-**Portuen arau finkoa:** Admin IT Zentrala `http://localhost:5000/` helbidean dago; REST APIa, berriz, `http://localhost:5050/` helbidean. Ez erabili 5000 APIrako. Docker barruan bakarrik entzuten du APIak 5000 portuan; ostalaritik `5050:5000` mapaketa erabiltzen da. JavaFX aplikazioak APIra 5050 bidez konektatu behar du.
+**Portuen arau finkoa:** Admin IT Zentrala `http://localhost:5001/` (Rust) edo `:5000` (.NET) helbideetan dago; REST APIa, berriz, `http://localhost:5050/` (edo `:5051` VirtualBox NAT bidez) helbidean. Ez erabili 5000 APIrako. Docker barruan bakarrik entzuten du APIak 5000 portuan; ostalaritik `5050:5000` mapaketa erabiltzen da. JavaFX aplikazioak APIra `5050` (`X-App-Id: admin_java`) bidez konektatu behar du.
 
 Lehenetsitako REST API helbidea `http://localhost:5050/api/v1` da. Saio-hasierako goiburuko adierazleak APIa eta datu-basea bereizita erakusten ditu, eta 10 segundoz behin eguneratzen da. Beste helbide bat emateko:
 
@@ -61,6 +61,6 @@ REST bezeroa `admin_desktop_java\src\main\java\eus\goierri\jatetxea\admin\api\Ap
 
 `GET /api/v1/system/service-status` endpointak mahai okupatuak eta eskaera irekiak aztertzen ditu. Menuaren eta mahaien konfigurazio orokorra blokeatzen dira zerbitzua aktibo dagoenean. Mahai baten xehetasunak bakarrik editatu daitezke mahaia libre dagoenean eta eskaera edo gaurko/etorkizuneko erreserba aktiborik ez duenean; beste mahai bateko zerbitzuak ez du aldaketa hori blokeatzen. Backend-ak baldintza hauek transakzio eta lerro-blokeo bidez egiaztatzen ditu. Osagai baten unitatea ezin da aldatu stock-historia edo errezeta bati lotuta badago. Egoera ezin bada egiaztatu, UIak idazketa desgaitzen du.
 
-Loginak `AdminIT`, `Admin`, `Kudeatzailea` edo `Jabea` rola egiaztatzen du; langile berri bat sortzeko izena, abizena, erabiltzaile-izena, NANa, emaila, PINa eta rola behar dira. PINa APIak BCrypt bidez gordetzen du; langilea editatzean PIN eremua hutsik utz daiteke eta lehengoa bere horretan mantenduko da. Uneko REST APIak JWT tokenik itzultzen ez duenez, rolaren egiaztapena desktop bezeroaren mailan dago; APIko beste bide guztiak JWTz babestea backend-eko hurrengo segurtasun-lana da.
+Loginak `AdminIT`, `Admin`, `Kudeatzailea` edo `Jabea` rola egiaztatzen du **JWT Bearer token** bidez (`POST /api/v1/auth/login` → `Authorization: Bearer <token>`). Langile berri bat sortzeko izena, abizena, erabiltzaile-izena, NANa, emaila, PINa eta rola behar dira. PINa APIak BCrypt bidez gordetzen du; langilea editatzean PIN eremua hutsik utz daiteke eta lehengoa bere horretan mantenduko da. Menuak 15 kategoria osoak kudeatzen ditu (`Pastak` barne) eta plater/edarien argazki eguneratuak REST APIaren `/media/public/` bidez erakusten ditu.
 
 Arkitektura-iturria: `..\doc\Jatetxearen Kudeaketa Sistemaren Arkitektura eta Testuinguru Teknikoa.pdf`.

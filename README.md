@@ -15,7 +15,7 @@
   <tr>
     <td width="33%" valign="top">
       <strong>Bezeroak</strong><br><br>
-      Web atari publikoa (PHP / Apache): karta digitala, alergenoak, mahaigaineko zein mugikorreko ikuspegia, erreserbak eta iritziak.
+      Web atari publikoa (<a href="https://1taldea-dmz.taila8fb4c.ts.net/">HTTPS publikoa</a> · PHP 8.4 / Apache · 5 hizkuntza · 68 aukera · 15 kategoria <code>Pastak</code> barne) eta Flutter mugikorreko aplikazioa (karta digitala, mahai-erreserbak eta iritziak).
     </td>
     <td width="33%" valign="top">
       <strong>Jatetxeko taldea</strong><br><br>
@@ -97,7 +97,8 @@ flowchart TB
 
 | Eremua                        | Osagaia                             | Teknologia                         | Ataka / Helbidea  | Dokumentazioa                                                                                                                                                                                               |
 | :---------------------------- | :---------------------------------- | :--------------------------------- | :---------------: | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Bezeroak**                  | Web publikoa                        | PHP 8.4, Apache                    |  `:80` / `:8085`  | [Webaren gida](01_aplikazioak/bezeroak/web_php_bezeroak/README.md)                                                                                                                                          |
+| **Bezeroak**                  | Web publikoa (5 hizkuntza)          | PHP 8.4, Apache                    | `HTTPS` / `:80` / `:8085` | [Webaren gida](01_aplikazioak/bezeroak/web_php_bezeroak/README.md) · [Bezeroen atala](01_aplikazioak/bezeroak/README.md) |
+| **Bezeroak**                  | Mugikorreko aplikazioa              | Flutter 3, Dart 3                  |        API `:5050`        | [Flutter aplikazioaren gida](01_aplikazioak/bezeroak/mobile_bezeroa_flutter/README.md)                                   |
 | **Jantokia eta barra**        | TPV mahaigaina                      | C#, .NET WinForms                  |    API `:5050`    | [TPV dokumentazioa](01_aplikazioak/zerbitzari_langileak/desktop_tpv_csharp/docs/README.md)                                                                                                                  |
 | **Jantokia eta barra**        | Android komandera                   | Kotlin, Jetpack Compose            |    API `:5050`    | [Komanderaren gida](01_aplikazioak/zerbitzari_langileak/zerbitzaria_komandera_android/README.md)                                                                                                            |
 | **Sukaldea**                  | KDS telebista                       | Kotlin, Android TV                 |    API `:5050`    | [Android TV gida](01_aplikazioak/sukalde_langileak/sukaldea_kds_android_tv/README.md)                                                                                                                       |
@@ -115,6 +116,13 @@ flowchart TB
 
 Ekosistemako aplikazio nagusien eta azpiegituraren pantaila-irudi eguneratuak:
 
+### Webgune Publikoa (`web_php_bezeroak` · 5 Hizkuntza · HTTPS)
+
+| Hasiera eta Hero (Mahaigaina) | Karta Digitala (68 aukera · `Pastak` barne) | Mugikorreko Ikuspegia |
+| :---: | :---: | :---: |
+| ![Web Hero](01_aplikazioak/bezeroak/web_php_bezeroak/docs/img/01_web_hero_desktop.png) | ![Web Karta](01_aplikazioak/bezeroak/web_php_bezeroak/docs/img/02_web_karta_desktop.png) | ![Web Mugikorra](01_aplikazioak/bezeroak/web_php_bezeroak/docs/img/03_web_mobile.png) |
+| _T1 Jatetxearen Jangela/Barra Hero errealista eta 5 hizkuntza_ | _15 kategoria, EB 1169/2011 SVG alergenoak eta stock erreala_ | _Goiburu moldagarria, logo handia eta kontrolak goiko eskuinean_ |
+
 ### TPV Mahaigaina (C# WinForms)
 
 |                                            Mahai-mapa eta egoerak                                             |                                         Komanda berria eta produktuak                                          |
@@ -127,9 +135,9 @@ Ekosistemako aplikazio nagusien eta azpiegituraren pantaila-irudi eguneratuak:
 
 ### Android Komandera (Kotlin · Jetpack Compose)
 
-|             Aretoko mahaiak             |       Jantokiko eskaera        |                 Barra modua                  |
-| :-------------------------------------: | :----------------------------: | :------------------------------------------: |
-|                                         |                                |                                              |
+| Aretoko mahaiak | Jantokiko eskaera | Barra modua |
+| :---: | :---: | :---: |
+| <img src="01_aplikazioak/zerbitzari_langileak/zerbitzaria_komandera_android/img/03_mahaiak_screen.png" width="210" alt="Android Komandera Mahaiak"> | <img src="01_aplikazioak/zerbitzari_langileak/zerbitzaria_komandera_android/img/05_eskaera_maite.png" width="210" alt="Android Komandera Eskaera"> | <img src="01_aplikazioak/zerbitzari_langileak/zerbitzaria_komandera_android/img/06_barra_gorka.png" width="210" alt="Android Komandera Barra"> |
 | _Mahaien egoera eta gunekako iragazkia_ | _Karta, stocka eta alergenoak_ | _Edari, kafe eta koktailen ikuspegi azkarra_ |
 
 ### Sukaldea KDS (Android TV) eta Barne Txata (JavaFX · TCP `:5555`)
@@ -159,8 +167,8 @@ Ekosistemako aplikazio nagusien eta azpiegituraren pantaila-irudi eguneratuak:
         <sub><strong>Odoo ERP · Organigrama:</strong> zuzendaritza eta sailen hierarkia</sub>
       </td>
       <td align="center" width="50%">
-        <img src="01_aplikazioak/admin/odoo_erp/docs/img/00_admin_it_zentrala_odoo_online.png" alt="IT Kontrol Zentrala"><br>
-        <sub><strong>IT Kontrol Zentrala:</strong> zerbitzuen egoera, VLAN, ataka eta kontrol-botoiak</sub>
+        <img src="01_aplikazioak/admin/admin_IT_zentrala_rust/docs/img/01_rust_it_zentrala_dashboard.jpg" alt="IT Kontrol Zentrala (Rust)"><br>
+        <sub><strong>IT Kontrol Zentrala (Rust `:5001`):</strong> zerbitzuak, topologia fisiko/birtuala, API log-ak eta Android kontrola</sub>
       </td>
     </tr>
     <tr>
@@ -229,7 +237,7 @@ Lehen abioan irudiak eraiki eta datu-baseak hasieratu behar dira; prozesu honek 
 | **IT Kontrol Zentrala (Rust)** | [http://127.0.0.1:5001](http://127.0.0.1:5001/) |      _Ostalaria_      | `build_release.ps1` (ofiziala)              |
 | **IT Kontrol Zentrala (.NET 10)** | [http://127.0.0.1:5000](http://127.0.0.1:5000/) |   _Ostalaria_      | Web / `.NET 10` bertsioa                    |
 | **REST API nagusia**           | [http://localhost:5050](http://localhost:5050/) | `5000` (`:5051` VBox) | ASP.NET Core (.NET 10) · Swagger `/swagger` |
-| **Web publikoa**               | [http://localhost:8085](http://localhost:8085/) |  `80` (`:8088` VBox)  | PHP 8.4 / Apache                            |
+| **Web publikoa**               | [https://1taldea-dmz.taila8fb4c.ts.net/](https://1taldea-dmz.taila8fb4c.ts.net/) · `http://localhost:8085` |  `80` (`:8088` VBox)  | PHP 8.4 / Apache · Tailscale Funnel HTTPS   |
 | **Odoo 17 ERP**                | [http://localhost:8070](http://localhost:8070/) |        `8069`         | HR ERP &amp; Web ataria                     |
 | **KDS Web (TV)**               | [http://localhost:8086](http://localhost:8086/) |         `80`          | Sukaldeko pantaila                          |
 | **Barne TCP Txata**            | `localhost:5555`                                |        `5555`         | Java NDJSON (`TxatAplikazioa` kanonikoa)    |
