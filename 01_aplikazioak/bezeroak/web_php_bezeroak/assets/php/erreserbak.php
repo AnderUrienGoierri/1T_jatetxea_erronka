@@ -7,7 +7,10 @@
  * @var string|null $flash_conflict
  * @var string|null $flash_error
  */
-$mahaiak = $mahaiak ?? [];
+$mahaiak = array_values(array_filter(
+    $mahaiak ?? [],
+    static fn($m) => (int)($m['zenbakia'] ?? 0) !== 99
+));
 $flash_success = $flash_success ?? null;
 $flash_conflict = $flash_conflict ?? null;
 $flash_error = $flash_error ?? null;
