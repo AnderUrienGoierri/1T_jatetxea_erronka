@@ -107,7 +107,7 @@ public final class MenuaKontrolagailua extends BaseAdminKontrolagailua {
                     eguneratuIdazketaBotoiak();
                 });
         categoryCombo.setItems(FXCollections.observableArrayList(
-                "Sarrerakoa", "Lehena", "Bigarrena", "Postrea", "Edaria",
+                "Sarrerakoa", "Lehena", "Pastak", "Bigarrena", "Postrea", "Edaria",
                 "Urak", "Freskagarriak", "Garagardoak", "Sagardoak", "Ardoak",
                 "Kafeak", "Infusioak", "Likoreak", "Konbinatuak", "Koktailak"));
         categoryCombo.getSelectionModel().selectFirst();
