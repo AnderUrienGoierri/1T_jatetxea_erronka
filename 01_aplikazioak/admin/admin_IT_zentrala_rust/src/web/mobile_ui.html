@@ -601,6 +601,22 @@ async function setWin11Net(mode) {
   }
 }
 
+async function togglePublicWeb(enable) {
+  busyKey = 'funnel';
+  renderView();
+  showToast(enable ? 'Web publikoa pizten (Tailscale Funnel)...' : 'Web publikoa pribatuan jartzen...');
+  try {
+    const r = await apiPost(`/api/public-web/toggle/${enable ? 'on' : 'off'}`);
+    showToast(r.message || (enable ? 'Web publikoa aktibo' : 'Weba pribatuan'), !r.ok);
+    await fetchOverview();
+  } catch (e) {
+    showToast('Errorea: ' + e.message, true);
+  } finally {
+    busyKey = '';
+    renderView();
+  }
+}
+
 async function dockerAction(name, action, confirmMsg) {
   if (confirmMsg && !confirm(confirmMsg)) return;
   busyKey = `dk:${name}:${action}`;
@@ -745,8 +761,30 @@ function renderDashboard() {
 
   const vmsRunning = (DATA.vbox.vms || []).filter(v => v.running).length;
   const recentAudit = (DATA.audit || []).slice(0, 6);
+  const fn = DATA.public_funnel || { enabled: false, checked: false, busy: false, url: 'https://1taldea-dmz.taila8fb4c.ts.net/', last_message: '' };
+  const fnBusy = fn.busy || busyKey === 'funnel';
+  const fnBadge = fnBusy
+    ? `<span class="badge" style="color:var(--gold);border-color:var(--gold);">Aldatzen...</span>`
+    : (fn.enabled
+      ? `<span class="badge badge-on"><span class="dot dot-on"></span> PUBLIKOA (HTTPS)</span>`
+      : `<span class="badge" style="color:var(--amber);border-color:var(--amber);">PRIBATUA</span>`);
 
   return `
+    <div class="item-card ${fn.enabled ? 'online' : ''}" style="margin-bottom:12px;border-color:${fn.enabled ? 'rgba(74,222,128,0.45)' : 'rgba(251,146,60,0.4)'};">
+      <div class="item-top">
+        <div>
+          <div class="item-name">Web Publikoa (Tailscale Funnel)</div>
+          <div class="item-meta">${esc(fn.url)} · ${esc(fn.last_message || (fn.enabled ? 'Edonork ikusgai' : 'Barne-sarea soilik'))}</div>
+        </div>
+        ${fnBadge}
+      </div>
+      <div class="btn-row" style="margin-top:8px;">
+        <button class="btn btn-sm ${fn.enabled ? 'btn-red' : 'btn-green'}" ${fnBusy ? 'disabled' : ''} onclick="togglePublicWeb(${fn.enabled ? 'false' : 'true'})">
+          ${fnBusy ? 'Aldatzen...' : (fn.enabled ? 'Pribatuan jarri (Itzali)' : 'Publiko jarri (Piztu)')}
+        </button>
+        ${fn.enabled ? `<a class="btn btn-sm" href="${esc(fn.url)}" target="_blank" style="text-decoration:none;">Ireki Weba</a>` : ''}
+      </div>
+    </div>
     <div class="kpi-grid">
       <div class="kpi">
         <div class="kpi-lbl">Zerbitzuak Online</div>

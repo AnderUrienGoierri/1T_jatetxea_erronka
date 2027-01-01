@@ -8,6 +8,7 @@ mod web;
 use crate::services::{
     api_logs::start_api_monitor_loop,
     docker::start_docker_monitor_loop,
+    funnel::start_funnel_monitor_loop,
     health::start_health_monitor_loop,
     lab::start_lab_monitor_loop,
     setup::start_initial_setup_scan,
@@ -38,6 +39,7 @@ fn main() -> eframe::Result<()> {
         start_vbox_monitor_loop(shared_state.clone());
         start_lab_monitor_loop(shared_state.clone());
         start_api_monitor_loop(shared_state.clone());
+        start_funnel_monitor_loop(shared_state.clone());
         start_initial_setup_scan(shared_state.clone());
     }
 

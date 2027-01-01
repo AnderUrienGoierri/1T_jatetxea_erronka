@@ -2,6 +2,7 @@ use crate::services::api_logs::refresh_api_monitor;
 use crate::services::docker::{
     docker_compose_all, docker_container_action, fetch_docker_logs, refresh_docker_status,
 };
+use crate::services::funnel::{refresh_public_funnel_status, set_public_funnel};
 use crate::services::health::refresh_all_ports;
 use crate::services::lab::{
     launch_rdp_for_node, launch_ssh_for_node, refresh_lab_topology, run_ping_tool,
@@ -154,6 +155,7 @@ async fn overview_handler(State(state): State<SharedState>) -> Json<Value> {
                 "online_count": g.online_count(),
                 "total_ports": g.ports.len(),
                 "avg_latency_ms": g.avg_latency_ms(),
+                "public_funnel": g.public_funnel,
                 "ports": g.ports,
                 "vbox": {
                     "available": g.vbox_available,
@@ -451,6 +453,34 @@ async fn setup_scan_handler(State(state): State<SharedState>) -> (StatusCode, Js
     (StatusCode::OK, Json(json!({ "ok": true })))
 }
 
+async fn public_web_status_handler(State(state): State<SharedState>) -> Json<Value> {
+    refresh_public_funnel_status(state.clone()).await;
+    let info = state
+        .read()
+        .map(|g| g.public_funnel.clone())
+        .unwrap_or_default();
+    Json(json!({ "ok": true, "funnel": info }))
+}
+
+async fn public_web_toggle_handler(
+    State(state): State<SharedState>,
+    Path(mode): Path<String>,
+) -> Json<Value> {
+    let enable = match mode.to_lowercase().as_str() {
+        "on" | "public" | "publikoa" | "start" => true,
+        "off" | "private" | "pribatua" | "stop" => false,
+        _ => {
+            return Json(json!({ "ok": false, "message": "Modu baliogabea (erabili 'on' edo 'off')" }));
+        }
+    };
+    let (ok, msg) = set_public_funnel(state.clone(), enable).await;
+    let info = state
+        .read()
+        .map(|g| g.public_funnel.clone())
+        .unwrap_or_default();
+    Json(json!({ "ok": ok, "message": msg, "funnel": info }))
+}
+
 pub fn start_web_server(state: SharedState, port: u16) {
     tokio::spawn(async move {
         if let Ok(mut guard) = state.write() {
@@ -482,7 +512,9 @@ pub fn start_web_server(state: SharedState, port: u16) {
             .route("/api/api-logs/target", post(api_logs_target_handler))
             .route("/api/api-logs/pause", post(api_logs_pause_handler))
             .route("/api/api-logs/clear", post(api_logs_clear_handler))
-            .route("/api/setup/scan", post(setup_scan_handler));
+            .route("/api/setup/scan", post(setup_scan_handler))
+            .route("/api/public-web/status", get(public_web_status_handler))
+            .route("/api/public-web/toggle/:mode", post(public_web_toggle_handler));
 
         // Lehenetsita 0.0.0.0 (LAN pribatua, USB ADB reverse eta Tailscale VPN soilik onartuta middleware bidez)
         let requested_host = std::env::var("ADMIN_IT_BIND_HOST")

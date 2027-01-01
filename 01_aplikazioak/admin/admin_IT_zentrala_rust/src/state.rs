@@ -46,6 +46,15 @@ pub struct PortStatus {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
+pub struct PublicFunnelState {
+    pub enabled: bool,
+    pub checked: bool,
+    pub busy: bool,
+    pub url: String,
+    pub last_message: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
 pub struct HostWifiInfo {
     pub ssid: String,
     pub adapter: String,
@@ -254,6 +263,7 @@ pub struct AppState {
     pub via_tailscale: bool,
     pub api_monitor: ApiMonitorState,
     pub setup: SetupState,
+    pub public_funnel: PublicFunnelState,
 }
 
 impl AppState {
@@ -324,6 +334,13 @@ impl AppState {
             setup: SetupState {
                 last_scan: "--:--:--".into(),
                 ..Default::default()
+            },
+            public_funnel: PublicFunnelState {
+                enabled: false,
+                checked: false,
+                busy: false,
+                url: crate::services::funnel::PUBLIC_WEB_URL.into(),
+                last_message: "Egiaztatzen...".into(),
             },
         };
 

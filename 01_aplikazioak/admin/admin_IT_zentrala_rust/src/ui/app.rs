@@ -384,7 +384,62 @@ impl AdminZentralaApp {
                             self.trigger_manual_refresh();
                         }
 
-                        ui.add_space(8.0);
+                        ui.add_space(6.0);
+
+                        // Web Publikoa (Tailscale Funnel) Publiko / Pribatu botoia
+                        let (funnel_on, funnel_checked, funnel_busy, funnel_url, funnel_msg) = self
+                            .state
+                            .read()
+                            .map(|g| {
+                                (
+                                    g.public_funnel.enabled,
+                                    g.public_funnel.checked,
+                                    g.public_funnel.busy,
+                                    g.public_funnel.url.clone(),
+                                    g.public_funnel.last_message.clone(),
+                                )
+                            })
+                            .unwrap_or_default();
+
+                        let (fn_label, fn_color) = if funnel_busy {
+                            ("● Web: Aldatzen...".to_string(), GOLD)
+                        } else if !funnel_checked {
+                            ("● Web: Egiaztatzen...".to_string(), p.text_muted)
+                        } else if funnel_on {
+                            ("● Web: PUBLIKOA (Itzali)".to_string(), EMERALD)
+                        } else {
+                            ("● Web: PRIBATUA (Piztu)".to_string(), AMBER)
+                        };
+
+                        let fn_tip = if funnel_on {
+                            format!(
+                                "Webgunea publikoan dago: {funnel_url}\nSakatu PRIBATUAN jartzeko (Tailscale Funnel OFF)\nEgoera: {funnel_msg}"
+                            )
+                        } else {
+                            format!(
+                                "Webgunea pribatuan dago (barne-sarea / Tailscale soilik).\nSakatu PUBLIKOAN jartzeko: {funnel_url}\nEgoera: {funnel_msg}"
+                            )
+                        };
+
+                        if ui
+                            .add_enabled(
+                                !funnel_busy,
+                                egui::Button::new(RichText::new(fn_label).color(fn_color).size(11.5).strong())
+                                    .fill(p.pill_bg)
+                                    .stroke(Stroke::new(1.1_f32, fn_color))
+                                    .rounding(Rounding::same(16.0)),
+                            )
+                            .on_hover_text(fn_tip)
+                            .clicked()
+                        {
+                            let st = self.state.clone();
+                            let target_enable = !funnel_on;
+                            self.rt.spawn(async move {
+                                crate::services::funnel::set_public_funnel(st, target_enable).await;
+                            });
+                        }
+
+                        ui.add_space(6.0);
 
                         let (pill_text, pill_color) = match web_state {
                             WebServerState::Running(port) => {
