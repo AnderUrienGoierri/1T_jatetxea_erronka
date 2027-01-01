@@ -87,6 +87,7 @@ class ApiService {
   static const Map<String, String> _categoryFallbackMap = {
     'Sarrerakoa': 'sarrerakoa.jpg',
     'Lehena': 'lehena.jpg',
+    'Pastak': 'lehena.jpg',
     'Bigarrena': 'bigarrena.jpg',
     'Postrea': 'postrea.jpg',
     'Edaria': 'ardoak.jpg',

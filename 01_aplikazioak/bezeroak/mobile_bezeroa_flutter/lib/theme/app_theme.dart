@@ -61,6 +61,8 @@ class AppTheme {
       case 'lehena':
       case 'lehen platerak':
         return warningBg;
+      case 'pastak':
+        return const Color(0xFFFEF3C7);
       case 'bigarrena':
       case 'haragiak':
       case 'arrainak':
@@ -96,6 +98,8 @@ class AppTheme {
       case 'lehena':
       case 'lehen platerak':
         return warningText;
+      case 'pastak':
+        return const Color(0xFF92400E);
       case 'bigarrena':
       case 'haragiak':
       case 'arrainak':

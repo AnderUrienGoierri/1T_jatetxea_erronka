@@ -104,7 +104,7 @@ class _ErreserbakScreenState extends State<ErreserbakScreen> {
     );
     if (!mounted) return;
     setState(() {
-      _mahaiak = mahaiak;
+      _mahaiak = mahaiak.where((m) => (m['zenbakia'] as num?)?.toInt() != 99).toList();
       _mahaiakErrorea = ok ? null : err;
       _kargatzenMahaiak = false;
       if (_hautatutakoMahaiaId != null &&
