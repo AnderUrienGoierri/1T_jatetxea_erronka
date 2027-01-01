@@ -11,6 +11,7 @@ public class LangileaDTO
     public string NanDni { get; set; } = string.Empty;
     public string Emaila { get; set; } = string.Empty;
     public string Rola { get; set; } = string.Empty;
+    public string? IrudiErreferentzia { get; set; }
     public bool Aktibo { get; set; }
     public bool TxataAktibo { get; set; } = true;
     public bool Ezabatua { get; set; }
@@ -45,6 +46,9 @@ public class LangileaSortuDto
     [Required]
     public string Rola { get; set; } = "Zerbitzaria"; // Zerbitzaria, Sukaldaria, Kudeatzailea, Admin
 
+    [StringLength(255)]
+    public string? IrudiErreferentzia { get; set; }
+
     public bool TxataAktibo { get; set; } = true;
 }
 
@@ -76,6 +80,9 @@ public class LangileaEguneratuDto
 
     [StringLength(255, MinimumLength = 4)]
     public string? Pasahitza { get; set; }
+
+    [StringLength(255)]
+    public string? IrudiErreferentzia { get; set; }
 
     public bool? TxataAktibo { get; set; }
     public bool? Aktibo { get; set; }

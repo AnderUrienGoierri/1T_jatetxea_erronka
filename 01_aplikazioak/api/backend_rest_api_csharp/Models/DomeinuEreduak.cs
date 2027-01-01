@@ -127,6 +127,7 @@ public class Langilea
     public virtual string Rola { get; set; } = "Zerbitzaria";
     public virtual string Saila { get; set; } = "Jantokia";
     public virtual string Kargua { get; set; } = "Langilea";
+    public virtual string? IrudiErreferentzia { get; set; }
     public virtual int? OdooEmployeeId { get; set; }
     public virtual bool Aktibo { get; set; } = true;
     public virtual bool TxataAktibo { get; set; } = true;

@@ -21,6 +21,7 @@ public class LangileaMap : ClassMap<Langilea>
         Map(x => x.Rola).Column("rola").Length(40).Not.Nullable();
         Map(x => x.Saila).Column("saila").Length(40).Not.Nullable();
         Map(x => x.Kargua).Column("kargua").Length(100).Not.Nullable();
+        Map(x => x.IrudiErreferentzia).Column("irudi_erreferentzia").Length(255).Nullable();
         Map(x => x.OdooEmployeeId).Column("odoo_employee_id").Nullable();
         Map(x => x.Aktibo).Column("aktibo").Not.Nullable();
         Map(x => x.TxataAktibo).Column("txata_aktibo").Not.Nullable();
