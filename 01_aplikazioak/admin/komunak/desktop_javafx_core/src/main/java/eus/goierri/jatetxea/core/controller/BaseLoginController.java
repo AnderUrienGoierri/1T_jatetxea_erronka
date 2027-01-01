@@ -14,11 +14,13 @@ import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
+import javafx.scene.image.Image;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
+import javafx.scene.paint.ImagePattern;
 import javafx.scene.shape.Circle;
 
 import java.io.IOException;
@@ -143,11 +145,33 @@ public abstract class BaseLoginController {
 
             StackPane avatarCircle = new StackPane();
             Circle circleBg = new Circle(24);
-            circleBg.setStyle("-fx-fill: #f1f5f9; -fx-stroke: #cbd5e1; -fx-stroke-width: 1.5;");
-
+            String avatarPath = "/eus/goierri/jatetxea/core/avatars/" + l.getErabiltzailea().trim().toLowerCase() + ".png";
+            var avatarStream = getClass().getResourceAsStream(avatarPath);
             Label lblInitials = new Label(l.getInitialak());
             lblInitials.setStyle("-fx-font-size: 13px; -fx-font-weight: bold; -fx-text-fill: #475569;");
-            avatarCircle.getChildren().addAll(circleBg, lblInitials);
+            if (avatarStream != null) {
+                circleBg.setFill(new ImagePattern(new Image(avatarStream)));
+                circleBg.setStyle("-fx-stroke: #d4a359; -fx-stroke-width: 2;");
+                avatarCircle.getChildren().add(circleBg);
+            } else {
+                circleBg.setStyle("-fx-fill: #f1f5f9; -fx-stroke: #cbd5e1; -fx-stroke-width: 1.5;");
+                avatarCircle.getChildren().addAll(circleBg, lblInitials);
+            }
+
+            // APIko irudi eguneratua (media/public/langile_irudiak/...) badauka, kargatu atzeko planoan
+            String ref = l.getIrudiErreferentzia();
+            if (ref != null && !ref.isBlank()) {
+                String apiRoot = ApiZerbitzua.getBaseUrl().replaceAll("/api/v1/?$", "");
+                String cleanRef = ref.trim().replaceFirst("^/+", "");
+                Image remoteImg = new Image(apiRoot + "/media/public/" + cleanRef, 96, 96, false, true, true);
+                remoteImg.progressProperty().addListener((obs, oldP, newP) -> {
+                    if (newP.doubleValue() >= 1.0 && !remoteImg.isError()) {
+                        circleBg.setFill(new ImagePattern(remoteImg));
+                        circleBg.setStyle("-fx-stroke: #d4a359; -fx-stroke-width: 2;");
+                        avatarCircle.getChildren().remove(lblInitials);
+                    }
+                });
+            }
 
             String shortName = l.getIzena();
             if (l.getErabiltzailea().equalsIgnoreCase("anderu")) shortName = "Ander U.";

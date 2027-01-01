@@ -10,6 +10,7 @@ public class Langilea {
     private String erabiltzailea;
     private String rola;
     private String irudia;
+    private String irudiErreferentzia;
     private boolean aktibo;
 
     public Langilea() {}
@@ -45,6 +46,9 @@ public class Langilea {
 
     public String getIrudia() { return irudia; }
     public void setIrudia(String irudia) { this.irudia = irudia; }
+
+    public String getIrudiErreferentzia() { return irudiErreferentzia; }
+    public void setIrudiErreferentzia(String irudiErreferentzia) { this.irudiErreferentzia = irudiErreferentzia; }
 
     public boolean isAktibo() { return aktibo; }
     public void setAktibo(boolean aktibo) { this.aktibo = aktibo; }
