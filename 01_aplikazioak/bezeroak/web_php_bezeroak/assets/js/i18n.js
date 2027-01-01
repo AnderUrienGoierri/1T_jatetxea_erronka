@@ -32,7 +32,7 @@
       "hero.titleSub": "Osteria eta Parrilla",
       "hero.desc": "Euskal parrillako txingarren indarra eta Italiako egur-labe toskanarra uztartuz.",
       "hero.btnReserve": "Mahaia Erreserbatu",
-      "hero.btnMenu": "Gure Karta Ikusi",
+      "hero.btnMenu": "Karta Ikusi",
 
       "menu.title": "Gure Karta",
       "menu.subtitle": "Bi munduetako lehengai gorenekin prestatua: euskal parrillako haragi eta arrainak, italiar pasta freskoak eta ardo hautatuak",
@@ -152,7 +152,7 @@
       "hero.titleSub": "Osteria y Parrilla",
       "hero.desc": "Fusionando la fuerza de las brasas de la parrilla vasca con el horno de leña toscano.",
       "hero.btnReserve": "Reservar Mesa",
-      "hero.btnMenu": "Ver Nuestra Carta",
+      "hero.btnMenu": "Ver Carta",
 
       "menu.title": "Nuestra Carta",
       "menu.subtitle": "Elaborada con ingredientes selectos de ambos mundos: carnes y pescados a la brasa vasca, pastas frescas italianas y vinos seleccionados",
@@ -272,7 +272,7 @@
       "hero.titleSub": "Osteria & Grill",
       "hero.desc": "Blending the power of Basque charcoal embers with the warmth of a Tuscan wood-fired oven.",
       "hero.btnReserve": "Book a Table",
-      "hero.btnMenu": "Explore Our Menu",
+      "hero.btnMenu": "View Menu",
 
       "menu.title": "Our Menu",
       "menu.subtitle": "Crafted with prime ingredients from both worlds: Basque grilled meats and fresh fish, artisan Italian pasta and curated wines",
@@ -392,7 +392,7 @@
       "hero.titleSub": "Osteria e Griglia",
       "hero.desc": "Unendo la forza delle braci della griglia basca al forno a legna toscano.",
       "hero.btnReserve": "Prenota un Tavolo",
-      "hero.btnMenu": "Scopri il Menù",
+      "hero.btnMenu": "Vedi Menù",
 
       "menu.title": "Il Nostro Menù",
       "menu.subtitle": "Preparato con materie prime d'eccellenza di entrambi i mondi: carni e pesci alla griglia basca, pasta fresca artigianale e vini selezionati",
@@ -512,7 +512,7 @@
       "hero.titleSub": "意式酒馆与炭烤",
       "hero.desc": "融合巴斯克炭火炙烤的醇厚风味与托斯卡纳柴火烤炉的经典技艺。",
       "hero.btnReserve": "预订餐桌",
-      "hero.btnMenu": "浏览菜单",
+      "hero.btnMenu": "查看菜单",
 
       "menu.title": "精选菜单",
       "menu.subtitle": "严选两地优质食材匠心烹制：巴斯克炭烤肉类与海鲜、意式手工鲜面及精选佳酿",
