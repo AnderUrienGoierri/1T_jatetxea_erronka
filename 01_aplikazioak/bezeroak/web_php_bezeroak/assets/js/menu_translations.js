@@ -389,4 +389,28 @@ window.T1_MENU_TRANSLATIONS = {
     it: { name: "Espresso Martini", desc: "Vodka, caffè espresso italiano e liquore al caffè" },
     zh: { name: "浓缩咖啡马提尼", desc: "伏特加、现萃意式浓缩咖啡与咖啡利口酒" },
   },
+  65: {
+    es: { name: "Tagliatelle frescos con boletus y trufa", desc: "Tagliatelle frescos artesanales con boletus de temporada salteados, crema de Parmigiano Reggiano 24 meses y aceite de trufa negra" },
+    en: { name: "Fresh Tagliatelle with Porcini & Truffle", desc: "Homemade fresh egg tagliatelle with sautéed seasonal porcini mushrooms, 24-month Parmigiano Reggiano cream and black truffle oil" },
+    it: { name: "Tagliatelle fresche ai porcini e tartufo", desc: "Tagliatelle fresche fatte in casa con funghi porcini saltati, crema di Parmigiano Reggiano 24 mesi e olio al tartufo nero" },
+    zh: { name: "牛肝菌黑松露手工宽面", desc: "自制新鲜鸡蛋宽面，配时令香炒牛肝菌、24个月帕尔马干酪奶油与黑松露油" },
+  },
+  66: {
+    es: { name: "Spaghetti alla Carbonara tradicional", desc: "Spaghetti de molde de bronce con guanciale crujiente, yema de huevo de caserío, Pecorino Romano y pimienta negra recién molida" },
+    en: { name: "Traditional Spaghetti alla Carbonara", desc: "Bronze-die spaghetti with crispy guanciale, farm egg yolk, Pecorino Romano and freshly cracked black pepper" },
+    it: { name: "Spaghetti alla Carbonara tradizionale", desc: "Spaghetti trafilati al bronzo con guanciale croccante, tuorlo d'uovo, Pecorino Romano DOP e pepe nero macinato fresco" },
+    zh: { name: "传统罗马培根蛋酱意面", desc: "青铜模具意面，配酥脆意式猪颊肉、农家蛋黄、罗马佩科里诺奶酪与现磨黑胡椒" },
+  },
+  67: {
+    es: { name: "Pappardelle con ragú de carrillera de ternera", desc: "Pappardelle anchos con ragú de carrillera de ternera vasca guisada a fuego lento al vino tinto y lascas de Parmigiano" },
+    en: { name: "Pappardelle with Braised Beef Cheek Ragù", desc: "Wide artisan pappardelle ribbons with slow-braised Basque red-wine beef cheek ragù and aged Parmigiano shavings" },
+    it: { name: "Pappardelle al ragù di guancia di manzo", desc: "Pappardelle fresche con ragù di guancia di manzo brasata lentamente al vino rosso e scaglie di Parmigiano" },
+    zh: { name: "红酒慢炖牛颊肉宽带意面", desc: "手工宽带意面，配红酒慢炖巴斯克牛颊肉酱与陈年帕尔马干酪薄片" },
+  },
+  68: {
+    es: { name: "Ravioli de ricotta y espinacas con mantequilla y salvia", desc: "Ravioli artesanales rellenos de ricotta cremosa y espinacas frescas, mantequilla avellanada, salvia crujiente y nueces picadas" },
+    en: { name: "Ricotta & Spinach Ravioli with Brown Butter & Sage", desc: "Handmade ravioli filled with creamy ricotta and fresh spinach, glazed in browned butter with crispy sage leaves and crushed walnuts" },
+    it: { name: "Ravioli ricotta e spinaci con burro e salvia", desc: "Ravioli artigianali ripieni di ricotta cremosa e spinaci freschi, burro nocciola, salvia croccante e noci tritate" },
+    zh: { name: "里科塔菠菜手工意式饺配鼠尾草黄油", desc: "手工意式饺酿入绵密里科塔奶酪与鲜菠菜，淋焦香黄油、酥脆鼠尾草叶与核桃碎" },
+  },
 };

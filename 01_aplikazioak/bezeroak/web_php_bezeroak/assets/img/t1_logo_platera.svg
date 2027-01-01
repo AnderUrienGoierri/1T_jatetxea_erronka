@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="T1 Jatetxea">
+  <!-- Fondo zirkular iluna (modu argi eta ilunean berdina) -->
+  <circle cx="256" cy="256" r="250" fill="#181516"/>
+  <!-- Kanpoko urre-eraztuna -->
+  <circle cx="256" cy="256" r="241" fill="none" stroke="#d4a359" stroke-width="10"/>
+  <!-- Goiko Chianti puntua -->
+  <circle cx="256" cy="59" r="10.5" fill="#be123c"/>
+  <!-- Barruko plateraren urre eta borgoina eraztunak -->
+  <circle cx="256" cy="256" r="147" fill="#1c1719" stroke="#d4a359" stroke-width="5.5"/>
+  <circle cx="256" cy="256" r="133" fill="none" stroke="#881337" stroke-width="3"/>
+
+  <!-- Ezkerreko sardexka (zuria) -->
+  <g fill="#faf7f2">
+    <rect x="57" y="144" width="6.5" height="46" rx="3.2"/>
+    <rect x="69" y="144" width="6.5" height="46" rx="3.2"/>
+    <rect x="81" y="144" width="6.5" height="46" rx="3.2"/>
+    <path d="M57 186 C57 205, 66 213, 68 225 L68 355 C68 363, 77 363, 77 355 L77 225 C79 213, 87.5 205, 87.5 186 Z"/>
+  </g>
+
+  <!-- Eskuineko labana (urrea) -->
+  <path fill="#d4a359" d="M446 144 C434 144, 424 166, 424 198 L424 242 C424 252, 430 257, 436 258 L436 355 C436 363, 446 363, 446 355 Z"/>
+
+  <!-- T (zuria, serif dotorea) -->
+  <text x="150" y="325" fill="#faf7f2" font-family="Georgia, 'Cinzel', 'Times New Roman', serif" font-size="212" font-weight="700" letter-spacing="-4">T</text>
+  <!-- 1 (urrea, serif dotorea) -->
+  <text x="275" y="325" fill="#d4a359" font-family="Georgia, 'Cinzel', 'Times New Roman', serif" font-size="212" font-weight="700">1</text>
+
+  <!-- Beheko JATETXEA testua -->
+  <text x="256" y="454" text-anchor="middle" fill="#d4a359" font-family="Georgia, 'Cinzel', 'Times New Roman', serif" font-size="29" font-weight="700" letter-spacing="11">JATETXEA</text>
+</svg>

@@ -14,6 +14,7 @@ $ahalmenaMap = $ahalmenaMap ?? [];
 $katFallbackMap = [
     'Sarrerakoa'    => 'sarrerakoa.jpg',
     'Lehena'        => 'lehena.jpg',
+    'Pastak'        => 'lehena.jpg',
     'Bigarrena'     => 'bigarrena.jpg',
     'Postrea'       => 'postrea.jpg',
     'Edaria'        => 'ardoak.jpg',
@@ -53,6 +54,7 @@ foreach ($platerak as $pl) {
                 <button type="button" class="filter-btn active" data-kategoria="Guztiak" data-i18n="cat.Guztiak">Guztiak</button>
                 <button type="button" class="filter-btn" data-kategoria="Sarrerakoa" data-i18n="cat.Sarrerakoa">Sarrerakoak</button>
                 <button type="button" class="filter-btn" data-kategoria="Lehena" data-i18n="cat.Lehena">Lehen Platerak</button>
+                <button type="button" class="filter-btn" data-kategoria="Pastak" data-i18n="cat.Pastak">Pastak</button>
                 <button type="button" class="filter-btn" data-kategoria="Bigarrena" data-i18n="cat.Bigarrena">Bigarren Platerak</button>
                 <button type="button" class="filter-btn" data-kategoria="Postrea" data-i18n="cat.Postrea">Postreak</button>
                 <button type="button" class="filter-btn" data-kategoria="Edaria" data-i18n="cat.Edaria">Edariak</button>
@@ -142,7 +144,6 @@ foreach ($platerak as $pl) {
 
                                 <div class="plater-meta">
                                     <span class="kategoria-tag" data-kat-raw="<?php echo $kategoria; ?>"><?php echo $kategoria; ?></span>
-                                    <span class="prestatze-denbora" data-min="<?php echo $denbora; ?>"><?php echo $denbora; ?> min</span>
                                     <?php if ($agortuta): ?>
                                         <span class="stock-tag agortuta" data-i18n="menu.soldOut">Agortuta</span>
                                     <?php endif; ?>

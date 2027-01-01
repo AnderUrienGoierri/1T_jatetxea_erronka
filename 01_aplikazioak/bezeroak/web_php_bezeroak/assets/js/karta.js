@@ -282,6 +282,7 @@ async function egiaztatuEdoKargatuKarta() {
       const katFallback = {
         Sarrerakoa: "sarrerakoa.jpg",
         Lehena: "lehena.jpg",
+        Pastak: "lehena.jpg",
         Bigarrena: "bigarrena.jpg",
         Postrea: "postrea.jpg",
         Edaria: "ardoak.jpg",
@@ -341,7 +342,6 @@ async function egiaztatuEdoKargatuKarta() {
             ${p.alergenoak ? `<p class="plater-alergenoak" data-alergenoak="${alergenoakSafe}"><strong>Alergenoak:</strong> ${alergenoakSafe}</p>` : ''}
             <div class="plater-meta">
               <span class="kategoria-tag" data-kat-raw="${kategoriaSafe}">${kategoriaSafe}</span>
-              <span class="prestatze-denbora" data-min="${denboraSafe}">${denboraSafe} min</span>
             </div>
           </div>
         </div>

@@ -46,8 +46,10 @@ if (!empty($client_api_env)) {
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="color-scheme" content="dark light">
+    <meta name="supported-color-schemes" content="dark light">
     <title>T1 Jatetxea · Osteria eta Parrilla | Italiar-Euskaldun Gastronomia</title>
-    <link rel="icon" type="image/svg+xml" href="assets/img/t1_isotipoa.svg">
+    <link rel="icon" type="image/svg+xml" href="assets/img/t1_logo_platera.svg?v=2">
     
     <!-- Google Fonts: Cinzel, Plus Jakarta Sans eta JetBrains Mono (T1 v2.0) -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -60,7 +62,8 @@ if (!empty($client_api_env)) {
         // Bezeroaren JavaScript logikari API helbidea pasa (nabigatzailetik erabilgarria)
         window.API_BASE_URL = <?php echo json_encode($client_api_url, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_SLASHES); ?>;
         (function() {
-            var savedTheme = localStorage.getItem('t1_web_theme') || 'light';
+            var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+            var savedTheme = localStorage.getItem('t1_web_theme') || (prefersDark ? 'dark' : 'light');
             document.documentElement.setAttribute('data-theme', savedTheme);
         })();
         function toggleWebTheme() {
@@ -92,7 +95,7 @@ if (!empty($client_api_env)) {
             <!-- Ezkerrean: Jatetxearen Izena eta Nortasuna -->
             <div class="logo-area">
                 <a href="index.php" class="header-brand-wrap" title="T1 Jatetxea - Hasierara Itzuli">
-                    <img src="assets/img/t1_logo_dark.svg" alt="T1 Logo B" class="header-logo-icon">
+                    <img src="assets/img/t1_logo_platera.png?v=2" alt="T1 Jatetxea" class="header-logo-icon" width="62" height="62">
                     <div class="brand-text-block">
                         <h1>T1 JATETXEA</h1>
                         <span class="brand-subtitle" data-i18n="brand.subtitle">OSTERIA ETA PARRILLA · ITALO-EUSKALDUNA</span>
