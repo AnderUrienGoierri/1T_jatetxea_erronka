@@ -1,0 +1,1142 @@
+<!doctype html>
+<html lang="eu" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+  <title>1T Jatetxea · IT Kontrol Zentrala (Rust)</title>
+  <style>
+    :root, [data-theme="dark"] {
+      --bg: #110d0f;
+      --bg-card: #1a1417;
+      --bg-elev: #231b1f;
+      --bg-input: #141012;
+      --border: #33272d;
+      --border-soft: rgba(212, 163, 89, 0.28);
+      --brand: #9f1239;
+      --brand-strong: #be123c;
+      --brand-soft: rgba(190, 18, 60, 0.18);
+      --gold: #d4a359;
+      --gold-soft: rgba(212, 163, 89, 0.14);
+      --text: #faf7f2;
+      --text-sec: #c9bfb8;
+      --text-muted: #938782;
+      --green: #34d399;
+      --green-bg: rgba(16, 185, 129, 0.14);
+      --red: #f87171;
+      --red-bg: rgba(239, 68, 68, 0.14);
+      --amber: #fbbf24;
+      --amber-bg: rgba(245, 158, 11, 0.14);
+      --blue: #38bdf8;
+      --blue-bg: rgba(56, 189, 248, 0.14);
+      --shadow: 0 8px 24px rgba(0,0,0,0.4);
+    }
+    [data-theme="light"] {
+      --bg: #f8f5f0;
+      --bg-card: #ffffff;
+      --bg-elev: #f1ece4;
+      --bg-input: #ffffff;
+      --border: #e2d9ce;
+      --border-soft: rgba(136, 19, 55, 0.24);
+      --brand: #881337;
+      --brand-strong: #9f1239;
+      --brand-soft: rgba(136, 19, 55, 0.10);
+      --gold: #b45309;
+      --gold-soft: rgba(180, 83, 9, 0.12);
+      --text: #1c1917;
+      --text-sec: #44403c;
+      --text-muted: #78716c;
+      --green: #15803d;
+      --green-bg: rgba(21, 128, 61, 0.12);
+      --red: #b91c1c;
+      --red-bg: rgba(185, 28, 28, 0.12);
+      --amber: #b45309;
+      --amber-bg: rgba(180, 83, 9, 0.12);
+      --blue: #0369a1;
+      --blue-bg: rgba(3, 105, 161, 0.12);
+      --shadow: 0 4px 16px rgba(28, 25, 23, 0.08);
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body { margin: 0; padding: 0; background: var(--bg); color: var(--text); font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; font-size: 14px; line-height: 1.45; }
+    body { min-height: 100vh; display: flex; flex-direction: column; }
+
+    /* Desktop + Mobile Shell */
+    .shell { display: flex; min-height: 100vh; }
+    .sidebar {
+      width: 248px; flex-shrink: 0; background: var(--bg-card); border-right: 1px solid var(--border);
+      display: flex; flex-direction: column; position: sticky; top: 0; height: 100vh; z-index: 40;
+    }
+    .brand {
+      display: flex; align-items: center; gap: 10px; padding: 14px 14px 12px;
+      border-bottom: 1px solid var(--border);
+    }
+    .brand-badge {
+      width: 38px; height: 38px; border-radius: 10px; border: 1.5px solid var(--gold);
+      background: linear-gradient(135deg, #2b0a14, #140f11); color: var(--gold);
+      display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 15px; letter-spacing: 0.6px; flex-shrink: 0;
+    }
+    .brand-title { font-weight: 800; font-size: 13px; letter-spacing: 0.7px; }
+    .brand-sub { font-size: 11px; color: var(--gold); }
+
+    .nav-list { flex: 1; overflow-y: auto; padding: 10px 8px; display: flex; flex-direction: column; gap: 4px; }
+    .nav-btn {
+      width: 100%; border: 1px solid transparent; background: transparent; color: var(--text-sec);
+      padding: 10px 12px; border-radius: 10px; font-size: 13px; font-weight: 600;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px; cursor: pointer; text-align: left;
+      transition: background 0.15s, color 0.15s, border-color 0.15s;
+    }
+    .nav-btn:hover { background: var(--bg-elev); color: var(--text); }
+    .nav-btn.active { background: var(--brand); color: #fff; border-color: rgba(212, 163, 89, 0.45); }
+    .nav-pill {
+      font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 999px;
+      background: rgba(255,255,255,0.12); color: inherit;
+    }
+
+    .sidebar-foot {
+      padding: 10px 12px; border-top: 1px solid var(--border); display: flex; flex-direction: column; gap: 8px;
+    }
+    .admin-select {
+      width: 100%; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border);
+      background: var(--bg-input); color: var(--text); font-size: 12.5px; font-weight: 600;
+    }
+
+    /* Main Content */
+    .main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+    .topbar {
+      position: sticky; top: 0; z-index: 30; background: var(--bg-card); border-bottom: 1px solid var(--border);
+      padding: 10px 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    }
+    .topbar-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .menu-btn {
+      display: none; width: 36px; height: 36px; border-radius: 9px; border: 1px solid var(--border);
+      background: var(--bg-elev); color: var(--text); font-size: 18px; cursor: pointer; align-items: center; justify-content: center; flex-shrink: 0;
+    }
+    .page-title { font-size: 16px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .page-sub { font-size: 11px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .topbar-right { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+
+    /* Mobile Quick Tabs */
+    .mobile-tabs {
+      display: none; overflow-x: auto; gap: 6px; padding: 8px 12px; background: var(--bg);
+      border-bottom: 1px solid var(--border); scrollbar-width: none; -webkit-overflow-scrolling: touch;
+    }
+    .mobile-tabs::-webkit-scrollbar { display: none; }
+    .m-tab {
+      flex-shrink: 0; border: 1px solid var(--border); background: var(--bg-card); color: var(--text-sec);
+      padding: 7px 12px; border-radius: 999px; font-size: 12px; font-weight: 700; cursor: pointer; white-space: nowrap;
+    }
+    .m-tab.active { background: var(--brand); color: #fff; border-color: var(--gold); }
+
+    .content { padding: 14px; max-width: 1240px; width: 100%; margin: 0 auto; padding-bottom: 40px; }
+
+    /* Buttons & Badges */
+    .btn {
+      border: 1px solid var(--border); background: var(--bg-elev); color: var(--text);
+      padding: 7px 12px; border-radius: 9px; font-size: 12px; font-weight: 700; cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center; gap: 5px; transition: 0.14s;
+      white-space: nowrap;
+    }
+    .btn:active { transform: scale(0.97); }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-primary { background: var(--brand); border-color: var(--brand-strong); color: #fff; }
+    .btn-green { background: var(--green-bg); border-color: var(--green); color: var(--green); }
+    .btn-red { background: var(--red-bg); border-color: var(--red); color: var(--red); }
+    .btn-gold { background: var(--gold-soft); border-color: var(--gold); color: var(--gold); }
+    .btn-blue { background: var(--blue-bg); border-color: var(--blue); color: var(--blue); }
+    .btn-sm { padding: 5px 9px; font-size: 11.5px; border-radius: 7px; }
+
+    .badge {
+      display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 999px;
+      font-size: 10.5px; font-weight: 700; letter-spacing: 0.2px; white-space: nowrap;
+    }
+    .badge-on { background: var(--green-bg); color: var(--green); border: 1px solid rgba(52,211,153,0.35); }
+    .badge-off { background: var(--red-bg); color: var(--red); border: 1px solid rgba(248,113,113,0.35); }
+    .badge-warn { background: var(--amber-bg); color: var(--amber); border: 1px solid rgba(251,191,36,0.35); }
+    .badge-gold { background: var(--gold-soft); color: var(--gold); border: 1px solid rgba(212,163,89,0.35); }
+    .badge-blue { background: var(--blue-bg); color: var(--blue); border: 1px solid rgba(56,189,248,0.35); }
+    .badge-muted { background: var(--bg-elev); color: var(--text-muted); border: 1px solid var(--border); }
+
+    /* Cards & Grids */
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 14px; }
+    .kpi {
+      background: var(--bg-card); border: 1px solid var(--border); border-radius: 12px; padding: 12px;
+      display: flex; flex-direction: column; gap: 6px;
+    }
+    .kpi-lbl { font-size: 10.5px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.6px; }
+    .kpi-val { font-size: 20px; font-weight: 800; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+    .kpi-sub { font-size: 11px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .bar { height: 5px; border-radius: 99px; background: var(--bg-elev); overflow: hidden; }
+    .bar > i { display: block; height: 100%; border-radius: 99px; transition: width 0.35s ease; }
+
+    .section-card {
+      background: var(--bg-card); border: 1px solid var(--border); border-radius: 13px; padding: 13px; margin-bottom: 12px;
+    }
+    .section-head {
+      display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;
+      margin-bottom: 10px;
+    }
+    .section-title { font-size: 14px; font-weight: 800; display: flex; align-items: center; gap: 8px; }
+    .group-header {
+      width: 100%; border: 1px solid var(--border); border-radius: 11px; padding: 11px 13px;
+      display: flex; align-items: center; justify-content: space-between; cursor: pointer;
+      font-size: 13px; font-weight: 800; color: var(--text); margin-bottom: 8px; background: var(--bg-elev);
+    }
+    .group-header.phys { border-color: rgba(212,163,89,0.5); background: linear-gradient(90deg, rgba(212,163,89,0.16), var(--bg-card)); color: var(--gold); }
+    .group-header.virt { border-color: rgba(56,189,248,0.45); background: linear-gradient(90deg, rgba(56,189,248,0.14), var(--bg-card)); color: var(--blue); }
+
+    .cards-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 10px; margin-bottom: 12px; }
+    .item-card {
+      background: var(--bg-card); border: 1px solid var(--border); border-radius: 12px; padding: 12px;
+      display: flex; flex-direction: column; gap: 8px;
+    }
+    .item-card.online { border-left: 3px solid var(--green); }
+    .item-card.offline { border-left: 3px solid var(--red); }
+    .item-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+    .item-name { font-weight: 800; font-size: 13.5px; }
+    .item-meta { font-size: 11.5px; color: var(--text-muted); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; word-break: break-word; }
+    .item-desc { font-size: 12px; color: var(--text-sec); }
+    .btn-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 2px; }
+
+    /* Filters & Inputs */
+    .filter-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 10px; }
+    .input, .select {
+      padding: 7px 10px; border-radius: 8px; border: 1px solid var(--border);
+      background: var(--bg-input); color: var(--text); font-size: 12.5px; min-width: 0;
+    }
+    .input { flex: 1; min-width: 150px; }
+    .chip {
+      padding: 5px 10px; border-radius: 999px; border: 1px solid var(--border);
+      background: var(--bg-card); color: var(--text-sec); font-size: 11.5px; font-weight: 700; cursor: pointer;
+    }
+    .chip.active { background: var(--brand); color: #fff; border-color: var(--gold); }
+
+    /* Tables (API Logs & Audit) */
+    .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; border: 1px solid var(--border); border-radius: 10px; }
+    table { width: 100%; border-collapse: collapse; font-size: 11.5px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+    th, td { padding: 7px 8px; border-bottom: 1px solid var(--border); text-align: left; white-space: nowrap; }
+    th { background: var(--bg-elev); color: var(--gold); font-weight: 700; position: sticky; top: 0; }
+    tr:hover td { background: rgba(255,255,255,0.03); }
+    .c-2xx { color: var(--green); font-weight: 800; }
+    .c-3xx { color: var(--blue); font-weight: 800; }
+    .c-4xx { color: var(--amber); font-weight: 800; }
+    .c-5xx { color: var(--red); font-weight: 800; }
+    .m-get { color: var(--blue); font-weight: 700; }
+    .m-post { color: var(--green); font-weight: 700; }
+    .m-put { color: var(--amber); font-weight: 700; }
+    .m-del { color: var(--red); font-weight: 700; }
+
+    .console-box {
+      background: #0c090a; color: #e7e5e4; border: 1px solid var(--border); border-radius: 10px;
+      padding: 10px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11.5px;
+      white-space: pre-wrap; word-break: break-word; max-height: 260px; overflow-y: auto;
+    }
+
+    /* Drawer Overlay & Modal */
+    .overlay {
+      display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.62); z-index: 45;
+    }
+    .overlay.show { display: block; }
+    .modal {
+      display: none; position: fixed; inset: 0; z-index: 60; background: rgba(0,0,0,0.7);
+      align-items: center; justify-content: center; padding: 14px;
+    }
+    .modal.show { display: flex; }
+    .modal-card {
+      width: 100%; max-width: 720px; max-height: 85vh; background: var(--bg-card); border: 1px solid var(--gold);
+      border-radius: 14px; display: flex; flex-direction: column; overflow: hidden; box-shadow: var(--shadow);
+    }
+    .modal-head {
+      padding: 12px 14px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between;
+    }
+    .modal-body { padding: 12px 14px; overflow-y: auto; flex: 1; }
+
+    /* Toast */
+    .toast {
+      position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%) translateY(20px);
+      background: #1f171b; color: #faf7f2; border: 1px solid var(--gold); border-radius: 10px;
+      padding: 10px 14px; font-size: 12.5px; font-weight: 700; box-shadow: var(--shadow);
+      z-index: 80; opacity: 0; pointer-events: none; transition: 0.22s ease; max-width: 92vw; text-align: center;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+    .toast.err { border-color: var(--red); color: #fecaca; }
+
+    .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; flex-shrink: 0; }
+    .dot-on { background: var(--green); box-shadow: 0 0 8px var(--green); }
+    .dot-off { background: var(--red); }
+
+    @media (max-width: 860px) {
+      .sidebar {
+        position: fixed; left: -270px; top: 0; bottom: 0; width: 260px; transition: left 0.22s ease; z-index: 50;
+      }
+      .sidebar.open { left: 0; }
+      .menu-btn { display: inline-flex; }
+      .mobile-tabs { display: flex; }
+      .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+      .cards-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+<div class="overlay" id="overlay" onclick="closeDrawer()"></div>
+
+<div class="shell">
+  <!-- SIDEBAR / DRAWER -->
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <div class="brand-badge">T1</div>
+      <div>
+        <div class="brand-title">1T JATETXEA</div>
+        <div class="brand-sub">IT Kontrol Zentrala · Rust</div>
+      </div>
+    </div>
+
+    <nav class="nav-list" id="sidebarNav"></nav>
+
+    <div class="sidebar-foot">
+      <label style="font-size:10.5px;color:var(--text-muted);font-weight:700;letter-spacing:.5px;">IT ADMINISTRATZAILEA</label>
+      <select class="admin-select" id="adminSelect" onchange="selectAdmin(this.value)"></select>
+      <button class="btn" id="themeBtn" onclick="toggleTheme()">Gai argira aldatu</button>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <div class="main">
+    <header class="topbar">
+      <div class="topbar-left">
+        <button class="menu-btn" onclick="toggleDrawer()" aria-label="Menua">&#9776;</button>
+        <div style="min-width:0;">
+          <div class="page-title" id="pageTitle">Aginte-panela</div>
+          <div class="page-sub" id="pageSub">Kargatzen...</div>
+        </div>
+      </div>
+      <div class="topbar-right">
+        <span class="badge badge-on" id="liveBadge"><span class="dot dot-on"></span> RUST</span>
+        <button class="btn btn-primary btn-sm" id="btnRefreshAll" onclick="triggerRefresh()">Freskatu</button>
+      </div>
+    </header>
+
+    <div class="mobile-tabs" id="mobileTabs"></div>
+
+    <main class="content" id="viewRoot">
+      <div class="section-card" style="text-align:center;padding:30px;color:var(--text-muted);">
+        Rust IT Kontrol Zentralarekin konektatzen...
+      </div>
+    </main>
+  </div>
+</div>
+
+<!-- LOGS MODAL -->
+<div class="modal" id="logsModal" onclick="if(event.target===this)closeModal()">
+  <div class="modal-card">
+    <div class="modal-head">
+      <strong id="modalTitle">Edukiontziaren Log-ak</strong>
+      <button class="btn btn-sm" onclick="closeModal()">Itxi</button>
+    </div>
+    <div class="modal-body">
+      <pre class="console-box" id="modalBody" style="max-height:65vh;margin:0;"></pre>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const TABS = [
+  { id: 'dashboard', label: 'Aginte-panela', short: 'Panela' },
+  { id: 'vbox', label: 'VirtualBox Makinak', short: 'VM-ak' },
+  { id: 'phys_lab', label: 'Laborategi Fisikoa & Cisco', short: 'Sare Fisikoa' },
+  { id: 'virt_lab', label: 'Laborategi Birtuala (VM)', short: 'Sare Birtuala' },
+  { id: 'docker', label: 'Docker Edukiontziak', short: 'Docker' },
+  { id: 'ports', label: 'Atakak eta Osasuna', short: 'Atakak' },
+  { id: 'api_logs', label: 'API Log-ak', short: 'API Log-ak' },
+  { id: 'setup', label: 'Instalazioa & Azterketa', short: 'Azterketa' },
+  { id: 'audit', label: 'Auditoretza Log-a', short: 'Auditoretza' }
+];
+
+let DATA = null;
+let currentTab = localStorage.getItem('t1_it_tab') || 'dashboard';
+let expandPhys = false;
+let expandVirt = false;
+let portFilter = 'all';
+let apiStatusFilter = 'all';
+let apiHideHealth = true;
+let apiSearch = '';
+let pingInput = '192.168.20.5';
+let pingOutput = '';
+let busyKey = '';
+
+function esc(s) {
+  return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function showToast(msg, isErr) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast show' + (isErr ? ' err' : '');
+  clearTimeout(window._toastTimer);
+  window._toastTimer = setTimeout(() => t.className = 'toast', 3200);
+}
+
+function applyTheme(theme) {
+  document.documentElement.setAttribute('data-theme', theme);
+  localStorage.setItem('t1_it_theme', theme);
+  const b = document.getElementById('themeBtn');
+  if (b) b.textContent = theme === 'dark' ? 'Gai argira aldatu' : 'Gai ilunera aldatu';
+}
+function toggleTheme() {
+  const cur = document.documentElement.getAttribute('data-theme') || 'dark';
+  applyTheme(cur === 'dark' ? 'light' : 'dark');
+}
+applyTheme(localStorage.getItem('t1_it_theme') || 'dark');
+
+function toggleDrawer() {
+  document.getElementById('sidebar').classList.toggle('open');
+  document.getElementById('overlay').classList.toggle('show');
+}
+function closeDrawer() {
+  document.getElementById('sidebar').classList.remove('open');
+  document.getElementById('overlay').classList.remove('show');
+}
+
+function setTab(id) {
+  currentTab = id;
+  localStorage.setItem('t1_it_tab', id);
+  closeDrawer();
+  renderNav();
+  renderView();
+  window.scrollTo({ top: 0, behavior: 'instant' });
+}
+
+function renderNav() {
+  const vmsRunning = DATA ? (DATA.vbox.vms || []).filter(v => v.running).length : 0;
+  const vmsTotal = DATA ? (DATA.vbox.vms || []).length : 4;
+  const dockRun = DATA ? (DATA.docker.containers || []).filter(c => c.state === 'running').length : 0;
+
+  document.getElementById('sidebarNav').innerHTML = TABS.map(t => {
+    let pill = '';
+    if (t.id === 'vbox') pill = `<span class="nav-pill">${vmsRunning}/${vmsTotal}</span>`;
+    if (t.id === 'docker' && DATA) pill = `<span class="nav-pill">${dockRun}</span>`;
+    return `<button class="nav-btn ${currentTab===t.id?'active':''}" onclick="setTab('${t.id}')"><span>${t.label}</span>${pill}</button>`;
+  }).join('');
+
+  document.getElementById('mobileTabs').innerHTML = TABS.map(t =>
+    `<button class="m-tab ${currentTab===t.id?'active':''}" onclick="setTab('${t.id}')">${t.short}</button>`
+  ).join('');
+
+  const cur = TABS.find(t => t.id === currentTab);
+  document.getElementById('pageTitle').textContent = cur ? cur.label : 'Aginte-panela';
+}
+
+async function apiPost(path, body) {
+  const opts = { method: 'POST', headers: { 'Content-Type': 'application/json' } };
+  if (body !== undefined) opts.body = JSON.stringify(body);
+  const res = await fetch(path, opts);
+  const json = await res.json().catch(() => ({}));
+  if (!res.ok || json.ok === false) {
+    throw new Error(json.error || `HTTP ${res.status}`);
+  }
+  return json;
+}
+
+async function fetchOverview() {
+  try {
+    const res = await fetch('/api/overview', { cache: 'no-store' });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    DATA = await res.json();
+    const badge = document.getElementById('liveBadge');
+    badge.className = 'badge badge-on';
+    badge.innerHTML = `<span class="dot dot-on"></span> RUST :5001`;
+    const s = DATA.system || {};
+    document.getElementById('pageSub').textContent =
+      `${s.host_name || 'Ostalaria'} · ${s.os_name || ''} · Eguneratua: ${DATA.last_refresh || '--:--:--'}`;
+
+    const sel = document.getElementById('adminSelect');
+    if (sel && DATA.admins && sel.options.length !== DATA.admins.length) {
+      sel.innerHTML = DATA.admins.map(a =>
+        `<option value="${esc(a.id)}">${esc(a.id)} — ${esc(a.full_name)}</option>`
+      ).join('');
+    }
+    if (sel && DATA.active_admin) sel.value = DATA.active_admin;
+
+    renderNav();
+    renderView();
+  } catch (err) {
+    const badge = document.getElementById('liveBadge');
+    badge.className = 'badge badge-off';
+    badge.innerHTML = `<span class="dot dot-off"></span> OFFLINE`;
+  }
+}
+
+async function triggerRefresh() {
+  const btn = document.getElementById('btnRefreshAll');
+  btn.disabled = true;
+  btn.textContent = '...';
+  try {
+    await apiPost('/api/refresh');
+    await fetchOverview();
+    showToast('Datu guztiak freskatuta');
+  } catch (e) {
+    showToast('Errorea freskatzean: ' + e.message, true);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Freskatu';
+  }
+}
+
+async function selectAdmin(id) {
+  try {
+    await apiPost('/api/admin/select', { admin: id });
+    showToast('Administratzailea: ' + id);
+    fetchOverview();
+  } catch (e) {
+    showToast(e.message, true);
+  }
+}
+
+async function vmAction(vm, action, confirmMsg) {
+  if (confirmMsg && !confirm(confirmMsg)) return;
+  busyKey = `vm:${vm}:${action}`;
+  renderView();
+  showToast(`${vm}: ${action} exekutatzen...`);
+  try {
+    const r = await apiPost(`/api/vbox/action/${encodeURIComponent(vm)}/${encodeURIComponent(action)}`);
+    showToast(r.message || `${vm} (${action}) burutu da`);
+    await fetchOverview();
+  } catch (e) {
+    showToast('VM errorea: ' + e.message, true);
+  } finally {
+    busyKey = '';
+    renderView();
+  }
+}
+
+async function vmGroupAction(action, confirmMsg) {
+  if (confirmMsg && !confirm(confirmMsg)) return;
+  busyKey = `vmg:${action}`;
+  renderView();
+  showToast(`Oinarrizko 3 VM-ak (${action}) exekutatzen...`);
+  try {
+    const r = await apiPost(`/api/vbox/group/${encodeURIComponent(action)}`);
+    showToast(r.message || 'Burutu da');
+    await fetchOverview();
+  } catch (e) {
+    showToast('Errorea: ' + e.message, true);
+  } finally {
+    busyKey = '';
+    renderView();
+  }
+}
+
+async function setWin11Net(mode) {
+  busyKey = `win11net:${mode}`;
+  renderView();
+  try {
+    const r = await apiPost(`/api/vbox/win11-network/${encodeURIComponent(mode)}`);
+    showToast(r.message || 'Sare modua aldatuta');
+    await fetchOverview();
+  } catch (e) {
+    showToast('Sare errorea: ' + e.message, true);
+  } finally {
+    busyKey = '';
+    renderView();
+  }
+}
+
+async function dockerAction(name, action, confirmMsg) {
+  if (confirmMsg && !confirm(confirmMsg)) return;
+  busyKey = `dk:${name}:${action}`;
+  renderView();
+  showToast(`${name}: ${action}...`);
+  try {
+    const r = await apiPost(`/api/docker/action/${encodeURIComponent(name)}/${encodeURIComponent(action)}`);
+    showToast(r.message || `${name} (${action}) burutu da`);
+    await fetchOverview();
+  } catch (e) {
+    showToast('Docker errorea: ' + e.message, true);
+  } finally {
+    busyKey = '';
+    renderView();
+  }
+}
+
+async function dockerAllAction(action, confirmMsg) {
+  if (confirmMsg && !confirm(confirmMsg)) return;
+  busyKey = `dkall:${action}`;
+  renderView();
+  showToast(`Docker Compose ${action}...`);
+  try {
+    const r = await apiPost(`/api/docker/all/${encodeURIComponent(action)}`);
+    showToast(r.message || 'Docker Compose burutu da');
+    await fetchOverview();
+  } catch (e) {
+    showToast('Compose errorea: ' + e.message, true);
+  } finally {
+    busyKey = '';
+    renderView();
+  }
+}
+
+async function openDockerLogs(name) {
+  document.getElementById('modalTitle').textContent = `Log-ak: ${name}`;
+  document.getElementById('modalBody').textContent = 'Log-ak eskuratzen...';
+  document.getElementById('logsModal').classList.add('show');
+  try {
+    const res = await fetch(`/api/docker/logs/${encodeURIComponent(name)}`);
+    const json = await res.json();
+    document.getElementById('modalBody').textContent = json.ok ? json.logs : ('Errorea: ' + (json.error || 'Ezin da irakurri'));
+  } catch (e) {
+    document.getElementById('modalBody').textContent = 'Errorea: ' + e.message;
+  }
+}
+function closeModal() {
+  document.getElementById('logsModal').classList.remove('show');
+}
+
+async function runPing(host) {
+  const target = (host || pingInput || '').trim();
+  if (!target) return;
+  pingInput = target;
+  pingOutput = `Ping exekutatzen: ${target}...`;
+  renderView();
+  try {
+    const r = await apiPost('/api/lab/ping', { host: target });
+    pingOutput = r.output || 'Erantzunik ez';
+  } catch (e) {
+    pingOutput = 'Errorea: ' + e.message;
+  }
+  renderView();
+}
+
+async function setApiTarget(val) {
+  try {
+    await apiPost('/api/api-logs/target', { target: val });
+    showToast('API helburua: ' + val);
+    fetchOverview();
+  } catch (e) { showToast(e.message, true); }
+}
+async function toggleApiPause() {
+  const next = !(DATA && DATA.api_monitor && DATA.api_monitor.paused);
+  try {
+    await apiPost('/api/api-logs/pause', { paused: next });
+    fetchOverview();
+  } catch (e) { showToast(e.message, true); }
+}
+async function clearApiLogs() {
+  try {
+    await apiPost('/api/api-logs/clear');
+    showToast('API log-en pantaila garbituta');
+    fetchOverview();
+  } catch (e) { showToast(e.message, true); }
+}
+async function triggerSetupScan() {
+  showToast('Sistemaren azterketa abiarazten...');
+  try {
+    await apiPost('/api/setup/scan');
+    await fetchOverview();
+    showToast('Azterketa amaituta');
+  } catch (e) { showToast(e.message, true); }
+}
+
+function renderPortCard(p) {
+  const isWin11 = p.id === 'win11_vm_rdp';
+  const win11Vm = (DATA.vbox.vms || []).find(v => v.name === 'Erronka-Windows11-Pro');
+  let actions = '';
+  if (isWin11 && win11Vm) {
+    if (win11Vm.running) {
+      actions = `<button class="btn btn-sm btn-red" onclick="vmAction('Erronka-Windows11-Pro','stop')">Itzali</button>`;
+    } else {
+      actions = `
+        <button class="btn btn-sm" onclick="vmAction('Erronka-Windows11-Pro','start-headless')">Headless</button>
+        <button class="btn btn-sm btn-green" onclick="vmAction('Erronka-Windows11-Pro','start-gui')">Hasi (GUI)</button>`;
+    }
+  } else if (p.web_url && !p.web_url.includes('127.0.0.1') && !p.web_url.includes('localhost')) {
+    actions = `<a class="btn btn-sm" href="${esc(p.web_url)}" target="_blank" style="text-decoration:none;">Ireki</a>`;
+  }
+  return `
+    <div class="item-card ${p.online?'online':'offline'}">
+      <div class="item-top">
+        <div>
+          <div class="item-name">${esc(p.name)}</div>
+          <div class="item-meta">${esc(p.host)}:${p.port} · ${esc(p.vlan)} · ${esc(p.layer)}</div>
+        </div>
+        <span class="badge ${p.online?'badge-on':'badge-off'}">${p.online ? `ONLINE (${p.latency_ms ?? 0}ms)` : 'OFFLINE'}</span>
+      </div>
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+        <span style="font-size:11px;color:var(--text-muted);">${esc(p.location)}</span>
+        <div class="btn-row">${actions}</div>
+      </div>
+    </div>`;
+}
+
+function renderDashboard() {
+  const s = DATA.system || {};
+  const ports = DATA.ports || [];
+  const online = DATA.online_count || 0;
+  const total = ports.length;
+  const pctOn = total ? Math.round((online / total) * 100) : 0;
+  const cpu = Number(s.cpu_percent || 0);
+  const ramPct = Number(s.ram_percent || 0);
+  const lat = DATA.avg_latency_ms;
+
+  const shared = ports.filter(p => p.group === 'Shared');
+  const phys = ports.filter(p => p.group === 'Physical');
+  const virt = ports.filter(p => p.group === 'Virtual');
+  const physOn = phys.filter(p => p.online).length;
+  const virtOn = virt.filter(p => p.online).length;
+
+  const vmsRunning = (DATA.vbox.vms || []).filter(v => v.running).length;
+  const recentAudit = (DATA.audit || []).slice(0, 6);
+
+  return `
+    <div class="kpi-grid">
+      <div class="kpi">
+        <div class="kpi-lbl">Zerbitzuak Online</div>
+        <div class="kpi-val" style="color:var(--green);">${online} / ${total}</div>
+        <div class="bar"><i style="width:${pctOn}%;background:var(--green);"></i></div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-lbl">CPU Erabilera</div>
+        <div class="kpi-val" style="color:${cpu>80?'var(--red)':'var(--gold)'};">${cpu.toFixed(1)}%</div>
+        <div class="bar"><i style="width:${Math.min(100,cpu)}%;background:${cpu>80?'var(--red)':'var(--gold)'};"></i></div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-lbl">RAM Memoria</div>
+        <div class="kpi-val" style="color:var(--green);">${Number(s.ram_used_gb||0).toFixed(1)} / ${Number(s.ram_total_gb||0).toFixed(1)} GB</div>
+        <div class="bar"><i style="width:${Math.min(100,ramPct)}%;background:var(--green);"></i></div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-lbl">Latentzia / VM-ak</div>
+        <div class="kpi-val" style="color:var(--gold);">${lat != null ? lat + ' ms' : '--'}</div>
+        <div class="kpi-sub">VirtualBox piztuta: ${vmsRunning} / ${(DATA.vbox.vms||[]).length}</div>
+      </div>
+    </div>
+
+    <div class="section-card">
+      <div class="section-head">
+        <div class="section-title">Ekintza Azkarrak</div>
+        <span class="badge ${DATA.physical_lab.via_tailscale ? 'badge-blue' : 'badge-gold'}">
+          ${DATA.physical_lab.via_tailscale ? 'Tailscale VPN: ' + esc(DATA.physical_lab.tailscale_ip) : (DATA.physical_lab.host_wifi.ip ? 'LAN/Wi-Fi: ' + esc(DATA.physical_lab.host_wifi.ip) : 'Lokala')}
+        </span>
+      </div>
+      <div class="btn-row">
+        <button class="btn btn-green btn-sm" onclick="vmGroupAction('start-headless')" ${busyKey?'disabled':''}>Piztu Oinarrizko 3 VM</button>
+        <button class="btn btn-red btn-sm" onclick="vmGroupAction('stop','Oinarrizko 3 VM-ak (OPNsense, WinServer, Ubuntu) itzali nahi dituzu?')" ${busyKey?'disabled':''}>Itzali Oinarrizko 3 VM</button>
+        <button class="btn btn-gold btn-sm" onclick="setTab('vbox')">VM Kontrola</button>
+        <button class="btn btn-blue btn-sm" onclick="setTab('api_logs')">API Log-ak</button>
+      </div>
+    </div>
+
+    <div style="font-size:12px;font-weight:700;color:var(--gold);margin:10px 0 8px;">Partekatuak (Sistema Fisikoa + Birtuala)</div>
+    <div class="cards-grid">${shared.map(renderPortCard).join('')}</div>
+
+    <button class="group-header phys" onclick="expandPhys=!expandPhys;renderView();">
+      <span>${expandPhys ? '&#9660;' : '&#9654;'} Sistema Fisikoa — Goierri Eskola (${physOn} / ${phys.length} online)</span>
+      <span style="font-size:11px;opacity:.85;">${expandPhys ? 'Itxi' : 'Ireki'}</span>
+    </button>
+    ${expandPhys ? `<div class="cards-grid">${phys.map(renderPortCard).join('')}</div>` : ''}
+
+    <button class="group-header virt" onclick="expandVirt=!expandVirt;renderView();">
+      <span>${expandVirt ? '&#9660;' : '&#9654;'} Sistema Birtuala — VirtualBox / Lokala (${virtOn} / ${virt.length} online)</span>
+      <span style="font-size:11px;opacity:.85;">${expandVirt ? 'Itxi' : 'Ireki'}</span>
+    </button>
+    ${expandVirt ? `<div class="cards-grid">${virt.map(renderPortCard).join('')}</div>` : ''}
+
+    <div class="section-card" style="margin-top:12px;">
+      <div class="section-head">
+        <div class="section-title">Azken Auditoretza Ekintzak</div>
+        <button class="btn btn-sm" onclick="setTab('audit')">Guztiak</button>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:6px;font-family:ui-monospace,monospace;font-size:11.5px;">
+        ${recentAudit.map(a => `
+          <div>
+            <span style="color:var(--text-muted);">${esc(a.timestamp)}</span>
+            <span style="color:var(--gold);">[${esc(a.admin)}]</span>
+            <span style="color:var(--brand-strong);font-weight:700;">${esc(a.category)}:</span>
+            <span>${esc(a.message)}</span>
+          </div>`).join('') || '<span style="color:var(--text-muted);">Ekintzarik ez oraindik.</span>'}
+      </div>
+    </div>`;
+}
+
+function renderVbox() {
+  const vms = DATA.vbox.vms || [];
+  const running = vms.filter(v => v.running).length;
+  return `
+    <div class="section-card">
+      <div class="section-head">
+        <div class="section-title">VirtualBox Makina Birtualak (${running}/${vms.length} piztuta)</div>
+        <span class="badge ${DATA.vbox.available ? 'badge-on' : 'badge-off'}">${DATA.vbox.available ? 'VBoxManage Prest' : 'VirtualBox Ez Aurkitua'}</span>
+      </div>
+      <div class="btn-row">
+        <button class="btn btn-green" onclick="vmGroupAction('start-headless')" ${busyKey?'disabled':''}>Oinarrizko 3ak Piztu (Headless)</button>
+        <button class="btn btn-gold" onclick="vmGroupAction('start-gui')" ${busyKey?'disabled':''}>Oinarrizko 3ak Piztu (GUI)</button>
+        <button class="btn btn-red" onclick="vmGroupAction('stop','OPNsense, WinServer2025 eta Ubuntu ACPI bidez itzali nahi dituzu?')" ${busyKey?'disabled':''}>Oinarrizko 3ak Itzali (ACPI)</button>
+      </div>
+    </div>
+
+    <div class="cards-grid">
+      ${vms.map(vm => {
+        const isWin11 = vm.name === 'Erronka-Windows11-Pro';
+        const stateCls = vm.running ? 'badge-on' : (vm.installed ? 'badge-off' : 'badge-warn');
+        const stateTxt = vm.running ? 'MARTXAN' : (vm.installed ? vm.vm_state.toUpperCase() : 'FALTA DA');
+        return `
+          <div class="item-card ${vm.running ? 'online' : 'offline'}">
+            <div class="item-top">
+              <div>
+                <div class="item-name">${esc(vm.name)}</div>
+                <div class="item-meta">${esc(vm.os)}</div>
+              </div>
+              <span class="badge ${stateCls}">${esc(stateTxt)}</span>
+            </div>
+            <div class="item-desc">${esc(vm.role)}</div>
+            <div class="btn-row">
+              <span class="badge ${vm.nic1_connected?'badge-on':'badge-muted'}">NIC1: ${vm.nic1_connected?'ON':'OFF'}</span>
+              <span class="badge ${vm.nic2_connected?'badge-blue':'badge-muted'}">NIC2: ${vm.nic2_connected?'ON':'OFF'}</span>
+            </div>
+            <div class="btn-row">
+              ${!vm.running ? `
+                <button class="btn btn-green btn-sm" onclick="vmAction('${esc(vm.name)}','start-headless')" ${!vm.installed||busyKey?'disabled':''}>Headless</button>
+                <button class="btn btn-primary btn-sm" onclick="vmAction('${esc(vm.name)}','start-gui')" ${!vm.installed||busyKey?'disabled':''}>Hasi (GUI)</button>
+              ` : `
+                <button class="btn btn-gold btn-sm" onclick="vmAction('${esc(vm.name)}','stop')" ${busyKey?'disabled':''}>Itzali (ACPI)</button>
+                <button class="btn btn-red btn-sm" onclick="vmAction('${esc(vm.name)}','poweroff','${esc(vm.name)} bortxaz itzali nahi duzu?')" ${busyKey?'disabled':''}>Behartu Off</button>
+              `}
+            </div>
+            ${isWin11 && vm.installed ? `
+              <div style="border-top:1px solid var(--border);padding-top:8px;margin-top:4px;">
+                <div style="font-size:11px;color:var(--text-muted);margin-bottom:5px;font-weight:700;">Win11 Sare Kable Modua:</div>
+                <div class="btn-row">
+                  <button class="btn btn-sm ${vm.nic1_connected && !vm.nic2_connected ? 'btn-gold' : ''}" onclick="setWin11Net('physical')" ${busyKey?'disabled':''}>Sare Fisikoa (NAT/Tailscale)</button>
+                  <button class="btn btn-sm ${!vm.nic1_connected && vm.nic2_connected ? 'btn-blue' : ''}" onclick="setWin11Net('virtual')" ${busyKey?'disabled':''}>Sare Birtuala (intlan)</button>
+                </div>
+              </div>` : ''}
+          </div>`;
+      }).join('')}
+    </div>`;
+}
+
+function renderLab(isVirtual) {
+  const lab = isVirtual ? DATA.virtual_lab : DATA.physical_lab;
+  const nodes = lab.nodes || [];
+  const zones = [
+    { z: 0, title: isVirtual ? '0. Kanpo Sarea (Internet / Ostalariaren Wi-Fi)' : '0. Kanpo Sarea (WAN / Internet)' },
+    { z: 1, title: isVirtual ? '1. Azpiegitura Birtuala (VirtualBox Rack)' : '1. Goierri Eskola Rack Fisikoa' },
+    { z: 2, title: isVirtual ? '2. Administratzailea eta Bezero VM' : '2. Mahaiko Sarea (Cisco Switch / WiFi / Bezeroak)' }
+  ];
+
+  const netBanner = isVirtual
+    ? `<span class="badge badge-blue">Wi-Fi: ${esc(lab.host_wifi?.ssid || '-')} (${esc(lab.host_wifi?.ip || '-')})</span>`
+    : `<span class="badge ${lab.via_tailscale?'badge-blue':'badge-gold'}">${lab.via_tailscale ? 'Tailscale VPN: ' + esc(lab.tailscale_ip) : (lab.local_lab_ips?.length ? 'Kablez: ' + esc(lab.local_lab_ips.join(', ')) : 'Eskolako saretik kanpo')}</span>`;
+
+  return `
+    <div class="section-card">
+      <div class="section-head">
+        <div class="section-title">${isVirtual ? 'Sare Birtualaren Topologia' : 'Goierri Eskola Sare Fisikoa'}</div>
+        ${netBanner}
+      </div>
+      <div class="filter-row" style="margin-bottom:0;">
+        <input class="input" id="pingInputEl" value="${esc(pingInput)}" placeholder="IP helbidea (adib. 192.168.20.5)" oninput="pingInput=this.value">
+        <button class="btn btn-primary btn-sm" onclick="runPing(document.getElementById('pingInputEl').value)">Ping Proba</button>
+      </div>
+      ${pingOutput ? `<pre class="console-box" style="margin-top:10px;">${esc(pingOutput)}</pre>` : ''}
+    </div>
+
+    ${zones.map(z => {
+      const zNodes = nodes.filter(n => n.zone === z.z);
+      if (!zNodes.length) return '';
+      return `
+        <div style="font-size:12px;font-weight:800;color:var(--gold);margin:12px 0 8px;">${z.title}</div>
+        <div class="cards-grid">
+          ${zNodes.map(n => `
+            <div class="item-card ${n.online?'online':'offline'}">
+              <div class="item-top">
+                <div>
+                  <div class="item-name">${esc(n.name)}</div>
+                  <div class="item-meta">${esc(n.ip)}</div>
+                </div>
+                <span class="badge ${n.online?'badge-on':'badge-off'}">${n.online ? `ONLINE ${n.latency_ms!=null?'('+n.latency_ms+'ms)':''}` : 'OFFLINE'}</span>
+              </div>
+              <div class="item-desc">${esc(n.subtitle)}</div>
+              <div class="btn-row">
+                ${(n.vlan_tags||[]).map(v => `<span class="badge badge-muted">${esc(v)}</span>`).join('')}
+              </div>
+              <div class="btn-row">
+                ${n.ip && /^\d+\.\d+\.\d+\.\d+$/.test(n.ip) ? `<button class="btn btn-sm" onclick="runPing('${esc(n.ip)}')">Ping</button>` : ''}
+                ${n.web_url && !n.web_url.includes('127.0.0.1') && !n.web_url.includes('localhost') ? `<a class="btn btn-sm btn-gold" href="${esc(n.web_url)}" target="_blank" style="text-decoration:none;">WebGUI</a>` : ''}
+              </div>
+            </div>`).join('')}
+        </div>`;
+    }).join('')}`;
+}
+
+function renderDocker() {
+  const list = DATA.docker.containers || [];
+  const groups = {};
+  list.forEach(c => {
+    const k = c.host_label || 'Docker';
+    if (!groups[k]) groups[k] = [];
+    groups[k].push(c);
+  });
+
+  return `
+    <div class="section-card">
+      <div class="section-head">
+        <div class="section-title">Docker Edukiontziak (${list.filter(c=>c.state==='running').length}/${list.length} martxan)</div>
+        <span class="badge ${DATA.docker.available?'badge-on':'badge-off'}">${DATA.docker.available ? 'Konektatuta' : 'Ez dago aktibo'}</span>
+      </div>
+      <div class="btn-row">
+        <button class="btn btn-green btn-sm" onclick="dockerAllAction('up')" ${busyKey?'disabled':''}>Compose Up (Lokala)</button>
+        <button class="btn btn-gold btn-sm" onclick="dockerAllAction('restart')" ${busyKey?'disabled':''}>Compose Restart</button>
+        <button class="btn btn-red btn-sm" onclick="dockerAllAction('down','Docker Compose lokala gelditu nahi duzu?')" ${busyKey?'disabled':''}>Compose Down</button>
+      </div>
+    </div>
+
+    ${Object.keys(groups).length === 0 ? `<div class="section-card" style="color:var(--text-muted);text-align:center;">Ez da Docker edukiontzirik aurkitu (ez lokalean ezta DMZ/VM-an).</div>` : ''}
+
+    ${Object.entries(groups).map(([host, items]) => `
+      <div style="font-size:12.5px;font-weight:800;color:var(--gold);margin:12px 0 8px;">${esc(host)} (${items.length})</div>
+      <div class="cards-grid">
+        ${items.map(c => {
+          const isRun = c.state === 'running';
+          return `
+            <div class="item-card ${isRun?'online':'offline'}">
+              <div class="item-top">
+                <div style="min-width:0;">
+                  <div class="item-name">${esc(c.name)}</div>
+                  <div class="item-meta">${esc(c.image)}</div>
+                </div>
+                <span class="badge ${isRun?'badge-on':'badge-off'}">${esc(c.state.toUpperCase())}</span>
+              </div>
+              <div class="item-desc">${esc(c.status)}</div>
+              ${c.ports ? `<div class="item-meta" style="font-size:10.5px;">${esc(c.ports)}</div>` : ''}
+              <div class="btn-row">
+                ${!isRun ? `<button class="btn btn-green btn-sm" onclick="dockerAction('${esc(c.name)}','start')" ${busyKey?'disabled':''}>Hasi</button>` : ''}
+                ${isRun ? `<button class="btn btn-red btn-sm" onclick="dockerAction('${esc(c.name)}','stop')" ${busyKey?'disabled':''}>Gelditu</button>` : ''}
+                <button class="btn btn-gold btn-sm" onclick="dockerAction('${esc(c.name)}','restart')" ${busyKey?'disabled':''}>Berrabiarazi</button>
+                <button class="btn btn-blue btn-sm" onclick="openDockerLogs('${esc(c.name)}')">Log-ak</button>
+              </div>
+            </div>`;
+        }).join('')}
+      </div>`).join('')}`;
+}
+
+function renderPorts() {
+  let ports = DATA.ports || [];
+  if (portFilter === 'online') ports = ports.filter(p => p.online);
+  if (portFilter === 'offline') ports = ports.filter(p => !p.online);
+  if (portFilter === 'Shared') ports = ports.filter(p => p.group === 'Shared');
+  if (portFilter === 'Physical') ports = ports.filter(p => p.group === 'Physical');
+  if (portFilter === 'Virtual') ports = ports.filter(p => p.group === 'Virtual');
+
+  const chips = [
+    ['all','Guztiak'], ['online','Online'], ['offline','Offline'],
+    ['Shared','Partekatuak'], ['Physical','Fisikoa'], ['Virtual','Birtuala']
+  ];
+  return `
+    <div class="filter-row">
+      ${chips.map(([k,l]) => `<button class="chip ${portFilter===k?'active':''}" onclick="portFilter='${k}';renderView();">${l}</button>`).join('')}
+    </div>
+    <div class="cards-grid">${ports.map(renderPortCard).join('')}</div>`;
+}
+
+function renderApiLogs() {
+  const m = DATA.api_monitor || {};
+  const h = m.health || {};
+  const apps = m.apps || [];
+  const activeApps = apps.filter(a => a.status === 'ONLINE' || a.status === 'LINEAN').length;
+
+  let logs = (m.logs || []).slice();
+  if (apiHideHealth) logs = logs.filter(l => l.path !== '/health');
+  if (apiStatusFilter === '2xx') logs = logs.filter(l => l.status_code >= 200 && l.status_code < 300);
+  if (apiStatusFilter === 'err') logs = logs.filter(l => l.status_code >= 400);
+  if (apiStatusFilter === 'write') logs = logs.filter(l => ['POST','PUT','PATCH','DELETE'].includes(l.method));
+  if (apiSearch.trim()) {
+    const q = apiSearch.trim().toLowerCase();
+    logs = logs.filter(l =>
+      (l.path||'').toLowerCase().includes(q) ||
+      (l.app_name||'').toLowerCase().includes(q) ||
+      (l.user||'').toLowerCase().includes(q) ||
+      (l.machine||'').toLowerCase().includes(q) ||
+      (l.ip||'').toLowerCase().includes(q)
+    );
+  }
+
+  return `
+    <div class="kpi-grid">
+      <div class="kpi">
+        <div class="kpi-lbl">REST API Egoera</div>
+        <div class="kpi-val" style="color:${h.reachable?'var(--green)':'var(--red)'};">${esc(h.api_status || 'Offline')}</div>
+        <div class="kpi-sub">${esc(h.location || '')} · ${h.latency_ms!=null ? h.latency_ms+'ms' : '-'}</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-lbl">MySQL Datu-basea</div>
+        <div class="kpi-val" style="color:${h.database==='Connected'?'var(--green)':'var(--amber)'};">${esc(h.database || '-')}</div>
+        <div class="kpi-sub">${esc(h.engine || '')} · ${esc(h.server || '')}</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-lbl">Aplikazio Aktiboak</div>
+        <div class="kpi-val" style="color:var(--blue);">${activeApps} / ${apps.length}</div>
+        <div class="kpi-sub">${esc(m.source_mode || '')}</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-lbl">API Deiak</div>
+        <div class="kpi-val" style="color:var(--gold);">${m.total_requests || 0}</div>
+        <div class="kpi-sub" style="color:${(m.error_requests||0)>0?'var(--red)':'var(--text-muted)'};">${m.error_requests || 0} errore</div>
+      </div>
+    </div>
+
+    <div class="section-card">
+      <div class="filter-row">
+        <select class="select" onchange="setApiTarget(this.value)">
+          ${['Auto','192.168.20.5:5050','127.0.0.1:5050','127.0.0.1:5051'].map(t =>
+            `<option value="${t}" ${m.selected_target===t?'selected':''}>Helburua: ${t}</option>`
+          ).join('')}
+        </select>
+        <input class="input" value="${esc(apiSearch)}" placeholder="Bilatu bidea, app, erabiltzailea, makina..." oninput="apiSearch=this.value;renderView();">
+        <button class="btn btn-sm ${m.paused?'btn-gold':''}" onclick="toggleApiPause()">${m.paused ? 'Jarraitu' : 'Pausatu'}</button>
+        <button class="btn btn-sm btn-red" onclick="clearApiLogs()">Garbitu</button>
+      </div>
+      <div class="filter-row" style="margin-bottom:0;">
+        ${[['all','Guztiak'],['2xx','2xx OK'],['err','4xx/5xx'],['write','POST/PUT/DEL']].map(([k,l]) =>
+          `<button class="chip ${apiStatusFilter===k?'active':''}" onclick="apiStatusFilter='${k}';renderView();">${l}</button>`
+        ).join('')}
+        <button class="chip ${apiHideHealth?'active':''}" onclick="apiHideHealth=!apiHideHealth;renderView();">/health ezkutatu</button>
+      </div>
+    </div>
+
+    <div class="section-card">
+      <div class="section-head">
+        <div class="section-title">API Deien Log-a (${logs.length})</div>
+        <span style="font-size:11px;color:var(--text-muted);">${esc(h.endpoint_url || '')}</span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Ordua</th><th>Kodea</th><th>Aplikazioa</th><th>Erabiltzailea</th><th>Rola</th>
+              <th>Makina</th><th>WIN/AD</th><th>Met</th><th>ms</th><th>IP</th><th>Bidea</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${logs.slice(0, 80).map(l => {
+              const sc = l.status_code >= 500 ? 'c-5xx' : (l.status_code >= 400 ? 'c-4xx' : (l.status_code >= 300 ? 'c-3xx' : 'c-2xx'));
+              const mc = l.method === 'POST' ? 'm-post' : (l.method === 'DELETE' ? 'm-del' : (l.method === 'PUT' || l.method === 'PATCH' ? 'm-put' : 'm-get'));
+              return `<tr>
+                <td>${esc(l.time)}</td>
+                <td class="${sc}">${l.status_code}</td>
+                <td>${esc(l.app_name)}</td>
+                <td>${esc(l.user)}</td>
+                <td>${esc(l.role)}</td>
+                <td>${esc(l.machine)}</td>
+                <td>${esc(l.win_user)}</td>
+                <td class="${mc}">${esc(l.method)}</td>
+                <td>${l.duration_ms}ms</td>
+                <td>${esc(l.ip)}</td>
+                <td>${esc(l.path)}</td>
+              </tr>`;
+            }).join('') || '<tr><td colspan="11" style="text-align:center;color:var(--text-muted);padding:18px;">Ez dago log erregistrorik.</td></tr>'}
+          </tbody>
+        </table>
+      </div>
+    </div>`;
+}
+
+function renderSetup() {
+  const st = DATA.setup || {};
+  const tools = st.tools || [];
+  const vms = st.vms || [];
+  return `
+    <div class="section-card">
+      <div class="section-head">
+        <div class="section-title">Sistemaren Tresnak eta Azterketa</div>
+        <button class="btn btn-primary btn-sm" onclick="triggerSetupScan()" ${st.scanning?'disabled':''}>${st.scanning ? 'Aztertzen...' : 'Berriz aztertu'}</button>
+      </div>
+      <div class="btn-row">
+        <span class="badge ${st.docker_daemon_running?'badge-on':'badge-warn'}">Docker Daemon: ${st.docker_daemon_running?'ON':'OFF'}</span>
+        <span class="badge ${st.winget_available?'badge-on':'badge-muted'}">Winget: ${st.winget_available?'Prest':'Ez'}</span>
+        <span class="badge badge-muted">Azken azterketa: ${esc(st.last_scan || '-')}</span>
+      </div>
+    </div>
+
+    <div class="cards-grid">
+      ${tools.map(t => `
+        <div class="item-card ${t.installed?'online':'offline'}">
+          <div class="item-top">
+            <div class="item-name">${esc(t.name)}</div>
+            <span class="badge ${t.installed?'badge-on':(t.required?'badge-off':'badge-warn')}">${t.installed ? 'INSTALATUTA' : (t.required ? 'BEHARREZKOA' : 'AUKERAKOA')}</span>
+          </div>
+          <div class="item-meta">${esc(t.version)}</div>
+          <div class="item-desc">${esc(t.description)}</div>
+        </div>`).join('')}
+    </div>
+
+    <div style="font-size:12.5px;font-weight:800;color:var(--gold);margin:12px 0 8px;">Makina Birtualen Egoera</div>
+    <div class="cards-grid">
+      ${vms.map(v => `
+        <div class="item-card ${v.installed?'online':'offline'}">
+          <div class="item-top">
+            <div class="item-name">${esc(v.name)}</div>
+            <span class="badge ${v.installed?'badge-on':'badge-off'}">${v.installed ? 'INPORTATUTA' : 'FALTA DA'}</span>
+          </div>
+          <div class="item-meta">${esc(v.os)}</div>
+          <div class="item-desc">${esc(v.role)}</div>
+        </div>`).join('')}
+    </div>`;
+}
+
+function renderAudit() {
+  const list = DATA.audit || [];
+  return `
+    <div class="section-card">
+      <div class="section-head">
+        <div class="section-title">Auditoretza Log-a (${list.length})</div>
+        <span class="badge badge-gold">Admin: ${esc(DATA.active_admin)}</span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Ordua</th><th>Admin</th><th>Kategoria</th><th>Ekintza</th></tr></thead>
+          <tbody>
+            ${list.map(a => `<tr>
+              <td>${esc(a.timestamp)}</td>
+              <td style="color:var(--gold);font-weight:700;">${esc(a.admin)}</td>
+              <td style="color:var(--blue);font-weight:700;">${esc(a.category)}</td>
+              <td style="white-space:normal;">${esc(a.message)}</td>
+            </tr>`).join('')}
+          </tbody>
+        </table>
+      </div>
+    </div>`;
+}
+
+function renderView() {
+  if (!DATA) return;
+  const root = document.getElementById('viewRoot');
+  // Avoid clobbering focused search/ping input while polling
+  const activeId = document.activeElement ? document.activeElement.id : '';
+  if (activeId === 'pingInputEl') return;
+
+  let html = '';
+  switch (currentTab) {
+    case 'vbox': html = renderVbox(); break;
+    case 'phys_lab': html = renderLab(false); break;
+    case 'virt_lab': html = renderLab(true); break;
+    case 'docker': html = renderDocker(); break;
+    case 'ports': html = renderPorts(); break;
+    case 'api_logs': html = renderApiLogs(); break;
+    case 'setup': html = renderSetup(); break;
+    case 'audit': html = renderAudit(); break;
+    default: html = renderDashboard(); break;
+  }
+  root.innerHTML = html;
+}
+
+renderNav();
+fetchOverview();
+setInterval(() => {
+  if (!document.hidden && !document.getElementById('logsModal').classList.contains('show')) {
+    fetchOverview();
+  }
+}, 3000);
+</script>
+</body>
+</html>

@@ -1,12 +1,21 @@
-use crate::services::docker::{docker_compose_all, docker_container_action, fetch_docker_logs};
-use crate::services::lab::{launch_rdp_for_node, launch_ssh_for_node, run_ping_tool};
-use crate::services::vbox::{vbox_infra_group_action, vbox_vm_action};
+use crate::services::api_logs::refresh_api_monitor;
+use crate::services::docker::{
+    docker_compose_all, docker_container_action, fetch_docker_logs, refresh_docker_status,
+};
+use crate::services::health::refresh_all_ports;
+use crate::services::lab::{
+    launch_rdp_for_node, launch_ssh_for_node, refresh_lab_topology, run_ping_tool,
+};
+use crate::services::setup::run_setup_scan;
+use crate::services::vbox::{
+    refresh_vbox_status, vbox_infra_group_action, vbox_set_win11_network_mode, vbox_vm_action,
+};
 use crate::state::{SharedState, WebServerState};
 use axum::{
-    extract::{Extension, Path, Request, State},
+    extract::{ConnectInfo, Path, Request, State},
     http::{
         header::{self, HeaderName},
-        HeaderValue, Method, StatusCode,
+        Method, StatusCode,
     },
     middleware::{self, Next},
     response::{Html, IntoResponse, Response},
@@ -16,10 +25,11 @@ use axum::{
 use serde::Deserialize;
 use serde_json::{json, Value};
 use std::net::{IpAddr, Ipv4Addr, SocketAddr};
-use std::path::PathBuf;
-use tower_http::cors::{AllowOrigin, CorsLayer};
+use tower_http::cors::{Any, CorsLayer};
 
 pub const DEFAULT_PORT: u16 = 5001;
+
+const MOBILE_UI_HTML: &str = include_str!("mobile_ui.html");
 
 fn constant_time_eq(a: &[u8], b: &[u8]) -> bool {
     if a.len() != b.len() {
@@ -32,11 +42,43 @@ fn constant_time_eq(a: &[u8], b: &[u8]) -> bool {
     diff == 0
 }
 
-async fn require_bearer_for_post(
+/// Baimendu bakarrik loopback, LAN pribatua (RFC1918) eta Tailscale VPN (100.64.0.0/10) bezeroak.
+fn is_trusted_private_ip(ip: IpAddr) -> bool {
+    match ip {
+        IpAddr::V4(v4) => {
+            let o = v4.octets();
+            v4.is_loopback()
+                || o[0] == 10
+                || (o[0] == 172 && (16..=31).contains(&o[1]))
+                || (o[0] == 192 && o[1] == 168)
+                || (o[0] == 100 && (64..=127).contains(&o[1]))
+        }
+        IpAddr::V6(v6) => {
+            if let Some(v4) = v6.to_ipv4_mapped() {
+                return is_trusted_private_ip(IpAddr::V4(v4));
+            }
+            v6.is_loopback() || (v6.segments()[0] & 0xfe00) == 0xfc00
+        }
+    }
+}
+
+async fn security_guard(
     State(expected_token): State<Option<String>>,
+    ConnectInfo(peer): ConnectInfo<SocketAddr>,
     req: Request,
     next: Next,
 ) -> Response {
+    if !is_trusted_private_ip(peer.ip()) {
+        return (
+            StatusCode::FORBIDDEN,
+            Json(json!({
+                "ok": false,
+                "error": "Sare pribatutik, USBtik edo Tailscale VPNtik soilik sar daiteke."
+            })),
+        )
+            .into_response();
+    }
+
     if req.method() == Method::POST {
         if let Some(ref token) = expected_token {
             let provided = req
@@ -60,76 +102,170 @@ async fn require_bearer_for_post(
     next.run(req).await
 }
 
-fn locate_wwwroot() -> Option<PathBuf> {
-    let candidates = [
-        PathBuf::from("../admin_IT_zentrala/server/Jatetxea.AdminZentrala/wwwroot"),
-        PathBuf::from("01_aplikazioak/admin/admin_IT_zentrala/server/Jatetxea.AdminZentrala/wwwroot"),
-        PathBuf::from("wwwroot"),
-    ];
-
-    for path in candidates {
-        if path.join("index.html").exists() {
-            return Some(path);
-        }
-    }
-
-    if let Ok(exe) = std::env::current_exe() {
-        let mut dir = exe.parent().map(PathBuf::from);
-        for _ in 0..6 {
-            if let Some(ref current) = dir {
-                let candidate = current.join("01_aplikazioak/admin/admin_IT_zentrala/server/Jatetxea.AdminZentrala/wwwroot");
-                if candidate.join("index.html").exists() {
-                    return Some(candidate);
-                }
-                let sibling = current.join("admin_IT_zentrala/server/Jatetxea.AdminZentrala/wwwroot");
-                if sibling.join("index.html").exists() {
-                    return Some(sibling);
-                }
-                dir = current.parent().map(PathBuf::from);
-            }
-        }
-    }
-
-    None
+async fn index_handler() -> Html<&'static str> {
+    Html(MOBILE_UI_HTML)
 }
 
-async fn health_handler() -> Json<Value> {
+async fn health_handler(State(state): State<SharedState>) -> Json<Value> {
+    let (host, ts_ip, wifi_ip, online, total) = state
+        .read()
+        .map(|g| {
+            (
+                g.system.host_name.clone(),
+                g.tailscale_ip.clone(),
+                g.host_wifi.ip.clone(),
+                g.online_count(),
+                g.ports.len(),
+            )
+        })
+        .unwrap_or_default();
+
     Json(json!({
         "status": "ok",
         "engine": "rust-axum",
-        "service": "1T Jatetxea IT Kontrol Zentrala"
+        "service": "1T Jatetxea IT Kontrol Zentrala",
+        "port": DEFAULT_PORT,
+        "host_name": host,
+        "tailscale_ip": ts_ip,
+        "wifi_ip": wifi_ip,
+        "online_services": online,
+        "total_services": total
     }))
 }
 
-async fn admins_handler(State(state): State<SharedState>) -> Json<Value> {
-    let admins = state
+async fn overview_handler(State(state): State<SharedState>) -> Json<Value> {
+    let snapshot = state
         .read()
-        .map(|g| g.admins.clone())
-        .unwrap_or_default();
+        .map(|g| {
+            let filtered_logs: Vec<_> = g
+                .api_monitor
+                .logs
+                .iter()
+                .filter(|l| l.id > g.api_monitor.cleared_before_id)
+                .take(150)
+                .cloned()
+                .collect();
+
+            json!({
+                "system": g.system,
+                "last_refresh": g.last_refresh,
+                "active_admin": g.active_admin,
+                "admins": g.admins,
+                "online_count": g.online_count(),
+                "total_ports": g.ports.len(),
+                "avg_latency_ms": g.avg_latency_ms(),
+                "ports": g.ports,
+                "vbox": {
+                    "available": g.vbox_available,
+                    "busy": g.vbox_busy,
+                    "vms": g.vbox_vms
+                },
+                "docker": {
+                    "available": g.docker_available,
+                    "busy": g.docker_busy,
+                    "containers": g.docker_containers,
+                    "logs_target": g.docker_logs_target
+                },
+                "physical_lab": {
+                    "last_scan": g.lab_last_scan,
+                    "tailscale_ip": g.tailscale_ip,
+                    "local_lab_ips": g.local_lab_ips,
+                    "via_tailscale": g.via_tailscale,
+                    "host_wifi": g.host_wifi,
+                    "nodes": g.lab_nodes
+                },
+                "virtual_lab": {
+                    "last_scan": g.lab_last_scan,
+                    "host_wifi": g.host_wifi,
+                    "nodes": g.virtual_lab_nodes
+                },
+                "api_monitor": {
+                    "health": g.api_monitor.health,
+                    "apps": g.api_monitor.apps,
+                    "logs": filtered_logs,
+                    "total_requests": g.api_monitor.total_requests,
+                    "error_requests": g.api_monitor.error_requests,
+                    "selected_target": g.api_monitor.selected_target,
+                    "source_mode": g.api_monitor.source_mode,
+                    "last_updated": g.api_monitor.last_updated,
+                    "paused": g.api_monitor.paused
+                },
+                "setup": {
+                    "scanned": g.setup.scanned,
+                    "scanning": g.setup.scanning,
+                    "busy": g.setup.busy,
+                    "winget_available": g.setup.winget_available,
+                    "docker_daemon_running": g.setup.docker_daemon_running,
+                    "project_root": g.setup.project_root,
+                    "ova_folder": g.setup.ova_folder,
+                    "shortcut_exists": g.setup.shortcut_exists,
+                    "machine_configured": g.setup.machine_configured,
+                    "needs_attention": g.setup.needs_attention,
+                    "last_scan": g.setup.last_scan,
+                    "tools": g.setup.tools,
+                    "vms": g.setup.vms
+                },
+                "audit": g.audit.iter().take(80).cloned().collect::<Vec<_>>()
+            })
+        })
+        .unwrap_or_else(|_| json!({ "error": "state_lock" }));
+
+    Json(snapshot)
+}
+
+async fn refresh_all_handler(State(state): State<SharedState>) -> (StatusCode, Json<Value>) {
+    tokio::join!(
+        refresh_all_ports(state.clone()),
+        refresh_vbox_status(state.clone()),
+        refresh_docker_status(state.clone()),
+        refresh_lab_topology(state.clone()),
+        refresh_api_monitor(state.clone()),
+    );
+    (StatusCode::OK, Json(json!({ "ok": true })))
+}
+
+#[derive(Deserialize)]
+struct AdminSelectPayload {
+    admin: String,
+}
+
+async fn admin_select_handler(
+    State(state): State<SharedState>,
+    Json(payload): Json<AdminSelectPayload>,
+) -> (StatusCode, Json<Value>) {
+    if let Ok(mut g) = state.write() {
+        if g.admins.iter().any(|a| a.id == payload.admin) {
+            g.active_admin = payload.admin.clone();
+            g.push_audit(
+                "Sistema",
+                format!("Administratzaile aktiboa aldatu da (mugikorretik): {}", payload.admin),
+            );
+            return (StatusCode::OK, Json(json!({ "ok": true, "admin": payload.admin })));
+        }
+    }
+    (
+        StatusCode::BAD_REQUEST,
+        Json(json!({ "ok": false, "error": "Administratzaile ezezaguna" })),
+    )
+}
+
+async fn admins_handler(State(state): State<SharedState>) -> Json<Value> {
+    let admins = state.read().map(|g| g.admins.clone()).unwrap_or_default();
     Json(json!(admins))
 }
 
 async fn audit_handler(State(state): State<SharedState>) -> Json<Value> {
-    let entries = state
-        .read()
-        .map(|g| g.audit.clone())
-        .unwrap_or_default();
+    let entries = state.read().map(|g| g.audit.clone()).unwrap_or_default();
     Json(json!(entries))
 }
 
 async fn system_resources_handler(State(state): State<SharedState>) -> Json<Value> {
-    let sys = state
-        .read()
-        .map(|g| g.system.clone())
-        .unwrap_or_default();
+    let sys = state.read().map(|g| g.system.clone()).unwrap_or_default();
     Json(json!(sys))
 }
 
 async fn health_ports_handler(State(state): State<SharedState>) -> Json<Value> {
-    let ports = state
-        .read()
-        .map(|g| g.ports.clone())
-        .unwrap_or_default();
+    let ports = state.read().map(|g| g.ports.clone()).unwrap_or_default();
     Json(json!(ports))
 }
 
@@ -170,7 +306,10 @@ async fn docker_logs_handler(
     Path(service): Path<String>,
 ) -> (StatusCode, Json<Value>) {
     match fetch_docker_logs(state, &service, None).await {
-        Ok(logs) => (StatusCode::OK, Json(json!({ "ok": true, "service": service, "logs": logs }))),
+        Ok(logs) => (
+            StatusCode::OK,
+            Json(json!({ "ok": true, "service": service, "logs": logs })),
+        ),
         Err(err) => (StatusCode::BAD_REQUEST, Json(json!({ "ok": false, "error": err }))),
     }
 }
@@ -203,10 +342,28 @@ async fn vbox_group_action_handler(
     }
 }
 
+async fn vbox_win11_net_handler(
+    State(state): State<SharedState>,
+    Path(mode): Path<String>,
+) -> (StatusCode, Json<Value>) {
+    match vbox_set_win11_network_mode(state, &mode).await {
+        Ok(msg) => (StatusCode::OK, Json(json!({ "ok": true, "message": msg }))),
+        Err(err) => (StatusCode::BAD_REQUEST, Json(json!({ "ok": false, "error": err }))),
+    }
+}
+
 async fn lab_status_handler(State(state): State<SharedState>) -> Json<Value> {
     let (nodes, last_scan) = state
         .read()
         .map(|g| (g.lab_nodes.clone(), g.lab_last_scan.clone()))
+        .unwrap_or_default();
+    Json(json!({ "last_scan": last_scan, "nodes": nodes }))
+}
+
+async fn virtual_lab_status_handler(State(state): State<SharedState>) -> Json<Value> {
+    let (nodes, last_scan) = state
+        .read()
+        .map(|g| (g.virtual_lab_nodes.clone(), g.lab_last_scan.clone()))
         .unwrap_or_default();
     Json(json!({ "last_scan": last_scan, "nodes": nodes }))
 }
@@ -241,70 +398,71 @@ async fn lab_connect_handler(
     }
 }
 
-async fn fallback_index_handler(
-    State(state): State<SharedState>,
-    Extension(port): Extension<u16>,
-) -> Html<String> {
-    let (online, total, cpu, ram_used, ram_total) = state
-        .read()
-        .map(|g| {
-            (
-                g.online_count(),
-                g.ports.len(),
-                g.system.cpu_percent,
-                g.system.ram_used_gb,
-                g.system.ram_total_gb,
-            )
-        })
-        .unwrap_or((0, 0, 0.0, 0.0, 0.0));
+#[derive(Deserialize)]
+struct ApiTargetPayload {
+    target: String,
+}
 
-    Html(format!(
-        r#"<!doctype html>
-<html lang="eu">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>1T Jatetxea · IT Kontrol Zentrala (Rust)</title>
-  <style>
-    body {{ font-family: 'Segoe UI', system-ui, sans-serif; background: #161316; color: #faf7f2; margin: 0; padding: 2rem; }}
-    .card {{ max-width: 720px; margin: 0 auto; background: #211c21; border: 1px solid #881337; border-radius: 14px; padding: 1.75rem; }}
-    h1 {{ margin-top: 0; color: #faf7f2; }}
-    .badge {{ display: inline-block; background: #881337; color: #fde68a; padding: 4px 10px; border-radius: 999px; font-size: 0.85rem; }}
-    .grid {{ display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; margin: 1.5rem 0; }}
-    .kpi {{ background: #161316; border: 1px solid #3a2d35; border-radius: 10px; padding: 1rem; }}
-    .kpi span {{ display: block; color: #a8a29e; font-size: 0.85rem; }}
-    .kpi strong {{ font-size: 1.4rem; color: #d4a359; }}
-    a {{ color: #d4a359; }}
-  </style>
-</head>
-<body>
-  <div class="card">
-    <span class="badge">RUST · AXUM + EGUI</span>
-    <h1>1T Jatetxea — IT Kontrol Zentrala</h1>
-    <p>Barneko HTTP zerbitzaria martxan dago <code>http://localhost:{port}/</code> helbidean.</p>
-    <div class="grid">
-      <div class="kpi"><span>Zerbitzuak Online</span><strong>{online} / {total}</strong></div>
-      <div class="kpi"><span>CPU Erabilera</span><strong>{cpu:.1}%</strong></div>
-      <div class="kpi"><span>RAM Memoria</span><strong>{ram_used:.1} / {ram_total:.1} GB</strong></div>
-    </div>
-    <p>API endpointak: <a href="/health">/health</a> · <a href="/api/health/ports">/api/health/ports</a> · <a href="/api/system/resources">/api/system/resources</a> · <a href="/api/audit">/api/audit</a></p>
-  </div>
-</body>
-</html>"#
-    ))
+async fn api_logs_target_handler(
+    State(state): State<SharedState>,
+    Json(payload): Json<ApiTargetPayload>,
+) -> (StatusCode, Json<Value>) {
+    let allowed = ["Auto", "192.168.20.5:5050", "127.0.0.1:5050", "127.0.0.1:5051"];
+    if !allowed.contains(&payload.target.as_str()) {
+        return (
+            StatusCode::BAD_REQUEST,
+            Json(json!({ "ok": false, "error": "Helburu baliogabea" })),
+        );
+    }
+    if let Ok(mut g) = state.write() {
+        g.api_monitor.selected_target = payload.target.clone();
+    }
+    refresh_api_monitor(state).await;
+    (StatusCode::OK, Json(json!({ "ok": true })))
+}
+
+#[derive(Deserialize)]
+struct ApiPausePayload {
+    paused: bool,
+}
+
+async fn api_logs_pause_handler(
+    State(state): State<SharedState>,
+    Json(payload): Json<ApiPausePayload>,
+) -> (StatusCode, Json<Value>) {
+    if let Ok(mut g) = state.write() {
+        g.api_monitor.paused = payload.paused;
+    }
+    (StatusCode::OK, Json(json!({ "ok": true, "paused": payload.paused })))
+}
+
+async fn api_logs_clear_handler(State(state): State<SharedState>) -> (StatusCode, Json<Value>) {
+    if let Ok(mut g) = state.write() {
+        let max_id = g.api_monitor.logs.iter().map(|l| l.id).max().unwrap_or(0);
+        if max_id > g.api_monitor.cleared_before_id {
+            g.api_monitor.cleared_before_id = max_id;
+        }
+    }
+    (StatusCode::OK, Json(json!({ "ok": true })))
+}
+
+async fn setup_scan_handler(State(state): State<SharedState>) -> (StatusCode, Json<Value>) {
+    run_setup_scan(state).await;
+    (StatusCode::OK, Json(json!({ "ok": true })))
 }
 
 pub fn start_web_server(state: SharedState, port: u16) {
     tokio::spawn(async move {
-        let wwwroot = locate_wwwroot();
-        let has_wwwroot = wwwroot.is_some();
-
         if let Ok(mut guard) = state.write() {
-            guard.wwwroot_found = has_wwwroot;
+            guard.wwwroot_found = true;
         }
 
         let api_router = Router::new()
+            .route("/", get(index_handler))
             .route("/health", get(health_handler))
+            .route("/api/overview", get(overview_handler))
+            .route("/api/refresh", post(refresh_all_handler))
+            .route("/api/admin/select", post(admin_select_handler))
             .route("/api/admins", get(admins_handler))
             .route("/api/audit", get(audit_handler))
             .route("/api/system/resources", get(system_resources_handler))
@@ -316,56 +474,34 @@ pub fn start_web_server(state: SharedState, port: u16) {
             .route("/api/vbox/status", get(vbox_status_handler))
             .route("/api/vbox/action/:vm/:action", post(vbox_action_handler))
             .route("/api/vbox/group/:action", post(vbox_group_action_handler))
+            .route("/api/vbox/win11-network/:mode", post(vbox_win11_net_handler))
             .route("/api/lab/physical-status", get(lab_status_handler))
+            .route("/api/lab/virtual-status", get(virtual_lab_status_handler))
             .route("/api/lab/ping", post(lab_ping_handler))
-            .route("/api/lab/connect/:target/:protocol", post(lab_connect_handler));
+            .route("/api/lab/connect/:target/:protocol", post(lab_connect_handler))
+            .route("/api/api-logs/target", post(api_logs_target_handler))
+            .route("/api/api-logs/pause", post(api_logs_pause_handler))
+            .route("/api/api-logs/clear", post(api_logs_clear_handler))
+            .route("/api/setup/scan", post(setup_scan_handler));
 
+        // Lehenetsita 0.0.0.0 (LAN pribatua, USB ADB reverse eta Tailscale VPN soilik onartuta middleware bidez)
         let requested_host = std::env::var("ADMIN_IT_BIND_HOST")
             .ok()
             .map(|s| s.trim().to_string())
             .filter(|s| !s.is_empty())
-            .unwrap_or_else(|| "127.0.0.1".to_string());
+            .unwrap_or_else(|| "0.0.0.0".to_string());
 
         let api_token = std::env::var("ADMIN_IT_API_TOKEN")
             .ok()
             .map(|s| s.trim().to_string())
             .filter(|s| !s.is_empty());
 
-        let mut bind_ip: IpAddr = match requested_host.parse() {
-            Ok(ip) => ip,
-            Err(_) => {
-                if let Ok(mut guard) = state.write() {
-                    guard.push_audit(
-                        "Web",
-                        format!(
-                            "ADMIN_IT_BIND_HOST baliogabea ('{requested_host}'); 127.0.0.1 helbidera itzultzen da"
-                        ),
-                    );
-                }
-                IpAddr::V4(Ipv4Addr::LOCALHOST)
-            }
-        };
+        let bind_ip: IpAddr = requested_host
+            .parse()
+            .unwrap_or(IpAddr::V4(Ipv4Addr::UNSPECIFIED));
 
-        if !bind_ip.is_loopback() && api_token.is_none() {
-            if let Ok(mut guard) = state.write() {
-                guard.push_audit(
-                    "Segurtasuna",
-                    format!(
-                        "ADMIN_IT_BIND_HOST={bind_ip} ukatu da ADMIN_IT_API_TOKEN ezarri gabe dagoelako; 127.0.0.1 helbidean lotzen da"
-                    ),
-                );
-            }
-            bind_ip = IpAddr::V4(Ipv4Addr::LOCALHOST);
-        }
-
-        let allowed_origins = [
-            HeaderValue::from_static("http://localhost:5001"),
-            HeaderValue::from_static("http://127.0.0.1:5001"),
-            HeaderValue::from_static("http://localhost:5000"),
-            HeaderValue::from_static("http://127.0.0.1:5000"),
-        ];
         let cors = CorsLayer::new()
-            .allow_origin(AllowOrigin::list(allowed_origins))
+            .allow_origin(Any)
             .allow_methods([Method::GET, Method::POST, Method::OPTIONS])
             .allow_headers([
                 header::AUTHORIZATION,
@@ -374,12 +510,7 @@ pub fn start_web_server(state: SharedState, port: u16) {
             ]);
 
         let app = api_router
-            .route("/", get(fallback_index_handler))
-            .layer(Extension(port))
-            .layer(middleware::from_fn_with_state(
-                api_token,
-                require_bearer_for_post,
-            ))
+            .layer(middleware::from_fn_with_state(api_token, security_guard))
             .layer(cors)
             .with_state(state.clone());
 
@@ -391,13 +522,17 @@ pub fn start_web_server(state: SharedState, port: u16) {
                     guard.push_audit(
                         "Web",
                         format!(
-                            "Axum HTTP zerbitzaria martxan http://{bind_ip}:{port}/ (wwwroot={})",
-                            if has_wwwroot { "bai" } else { "fallback" }
+                            "Axum HTTP/Mugikor zerbitzaria martxan http://{bind_ip}:{port}/ (LAN + Tailscale + USB)"
                         ),
                     );
                 }
 
-                if let Err(err) = axum::serve(listener, app).await {
+                if let Err(err) = axum::serve(
+                    listener,
+                    app.into_make_service_with_connect_info::<SocketAddr>(),
+                )
+                .await
+                {
                     if let Ok(mut guard) = state.write() {
                         guard.web_server = WebServerState::Error(err.to_string());
                     }
@@ -410,7 +545,7 @@ pub fn start_web_server(state: SharedState, port: u16) {
                         guard.push_audit(
                             "Web",
                             format!(
-                                "{port} ataka beste prozesu batek (.NET) okupatuta dauka; mahaigaineko egui moduan jarraitzen da"
+                                "{port} ataka beste prozesu batek okupatuta dauka; mahaigaineko egui moduan jarraitzen da"
                             ),
                         );
                     } else {
