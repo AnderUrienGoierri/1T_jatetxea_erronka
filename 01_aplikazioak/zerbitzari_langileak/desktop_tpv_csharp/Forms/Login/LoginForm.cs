@@ -41,6 +41,7 @@ public partial class LoginForm : BaseTpvForm
 
     // Automatikoki konexioa egiaztatzeko tenporizadorea
     private readonly System.Windows.Forms.Timer _autoKonexioTimer;
+    private Image? _heroBgImage;
 
     public LoginForm()
     {
@@ -228,10 +229,32 @@ public partial class LoginForm : BaseTpvForm
         lblLogo.Paint += (s, e) => Theme.DrawT1Logo(e.Graphics, new Rectangle(0, 0, lblLogo.Width, lblLogo.Height));
 
         // Txartelaren kanpoko ertz biribildu urreztatua margotu (Warm Hospitality)
-        pnlCard.BackColor = Theme.WarmLinen;
+        try
+        {
+            string bgPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Assets", "Images", "hero_jangela.jpg");
+            if (File.Exists(bgPath))
+            {
+                using var tmp = Image.FromFile(bgPath);
+                _heroBgImage = new Bitmap(tmp);
+            }
+        }
+        catch { /* fallback */ }
+
+        SetStyle(ControlStyles.OptimizedDoubleBuffer | ControlStyles.AllPaintingInWmPaint | ControlStyles.ResizeRedraw, true);
+        if (_heroBgImage != null)
+        {
+            tblCenterGrid.BackColor = Color.FromArgb(20, 15, 17);
+            tblCenterGrid.Paint += (s, e) =>
+            {
+                Theme.DrawCoverBackground(e.Graphics, _heroBgImage, tblCenterGrid.ClientRectangle, overlayAlpha: 95);
+            };
+            tblCenterGrid.Resize += (s, e) => tblCenterGrid.Invalidate();
+        }
+
+        pnlCard.BackColor = Color.Transparent;
         pnlCard.Paint += (s, e) =>
         {
-            Theme.DrawRoundedCard(e.Graphics, new Rectangle(0, 0, pnlCard.Width, pnlCard.Height), 18, Theme.MarbleWhite, Theme.GoldBorder, 1.5f);
+            Theme.DrawRoundedCard(e.Graphics, new Rectangle(0, 0, pnlCard.Width, pnlCard.Height), 18, Theme.MarbleWhite, Theme.GoldBorder, 1.8f);
         };
 
         // Warm Hospitality v2.0 paleta + parpadeorik gabeko DoubleBuffering aplikatu
@@ -605,22 +628,22 @@ public partial class LoginForm : BaseTpvForm
 
                 lblCircle.Paint += (s, e) =>
                 {
-                    e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
                     bool isSelected = _aukeratutakoLangilea?.Id == l.Id;
                     Color bgCol = isSelected ? Theme.ChiantiPrimary : Theme.StoneMist;
-                    Color borderCol = isSelected ? Theme.GoldBorder : Theme.WarmTaupe;
+                    Color borderCol = isSelected ? Theme.ChiantiPrimary : Theme.WarmTaupe;
                     Color fgCol = isSelected ? Theme.MarbleWhite : Theme.EspressoInk;
-
-                    using var bgBrush = new SolidBrush(bgCol);
-                    e.Graphics.FillEllipse(bgBrush, 2, 2, lblCircle.Width - 5, lblCircle.Height - 5);
-                    using var pen = new Pen(borderCol, isSelected ? 2f : 1.2f);
-                    e.Graphics.DrawEllipse(pen, 2, 2, lblCircle.Width - 5, lblCircle.Height - 5);
-
                     using var circleFont = Theme.BodyFont(this, 12f, bold: true);
-                    TextRenderer.DrawText(e.Graphics, lblCircle.Text, circleFont,
-                        new Rectangle(0, 0, lblCircle.Width, lblCircle.Height),
+                    var rect = new RectangleF(2f, 2f, lblCircle.Width - 5f, lblCircle.Height - 5f);
+                    Theme.DrawEmployeeAvatar(
+                        e.Graphics,
+                        rect,
+                        l.Erabiltzailea,
+                        lblCircle.Text,
+                        borderCol,
+                        isSelected ? 3.2f : 1.4f,
+                        bgCol,
                         fgCol,
-                        TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
+                        circleFont);
                 };
 
                 void SelectWorker(object? s, EventArgs e)
@@ -650,6 +673,18 @@ public partial class LoginForm : BaseTpvForm
         {
             HautatuLangilea(lehenetsia);
         }
+
+        // Deskargatu APIko irudi eguneratuak (media/public/langile_irudiak/) atzeko planoan
+        _ = Theme.PreloadEmployeeAvatarsAsync(_baimendutakoLangileak, _api.BaseUrl, () =>
+        {
+            if (!IsDisposed && IsHandleCreated)
+            {
+                BeginInvoke(() =>
+                {
+                    foreach (var item in _avatarCards) item.Circle.Invalidate();
+                });
+            }
+        });
     }
 
     /// <summary>

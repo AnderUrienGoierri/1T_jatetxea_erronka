@@ -34,6 +34,9 @@ public class LangileaDto
     [JsonPropertyName("rola")]
     public string Rola { get; set; } = string.Empty;
 
+    [JsonPropertyName("irudiErreferentzia")]
+    public string? IrudiErreferentzia { get; set; }
+
     [JsonPropertyName("aktibo")]
     public bool Aktibo { get; set; }
 

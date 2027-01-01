@@ -56,12 +56,16 @@ public partial class EskaeraForm : BaseTpvForm
 
     private void KonfiguratuInterfazea()
     {
+        bool isBarraMostradorea = _mahaia.Zenbakia == 99;
+        string targetTit = isBarraMostradorea ? "Barra Mostradorea" : $"Mahaia {_mahaia.Zenbakia}";
         Text = _dagoenekoEskaeraId.HasValue
-            ? $"T1 Jatetxea - Platerak Gehitu - Mahaia {_mahaia.Zenbakia}"
-            : $"T1 Jatetxea - Komanda Berria - Mahaia {_mahaia.Zenbakia}";
-        lblMahaiaTit.Text = $"T1 JATETXEA · M{_mahaia.Zenbakia}";
-        lblZerbitzaria.Text = $"Zerbitzaria: {_langilea.Izena} ({_pertsonaKopurua} pax)";
-        lblKomandaTit.Text = $"ESKAERA · M{_mahaia.Zenbakia}";
+            ? $"T1 Jatetxea - Produktuak Gehitu - {targetTit}"
+            : $"T1 Jatetxea - Eskaera Berria - {targetTit}";
+        lblMahaiaTit.Text = isBarraMostradorea ? "T1 JATETXEA · BARRA MOSTRADOREA" : $"T1 JATETXEA · M{_mahaia.Zenbakia}";
+        lblZerbitzaria.Text = isBarraMostradorea
+            ? $"Barra: {_langilea.Izena} (Edariak eta Kafeak soilik)"
+            : $"Zerbitzaria: {_langilea.Izena} ({_pertsonaKopurua} pax)";
+        lblKomandaTit.Text = isBarraMostradorea ? "BARRA KONTUA" : $"ESKAERA · M{_mahaia.Zenbakia}";
 
         if (_dagoenekoEskaeraId.HasValue)
         {
@@ -111,8 +115,8 @@ public partial class EskaeraForm : BaseTpvForm
         pnlKategoriak.Controls.Add(_btnKatPastak);
         pnlKategoriak.Controls.SetChildIndex(_btnKatPastak, pnlKategoriak.Controls.GetChildIndex(_btnKatLehena) + 1);
 
-        // Barrako langileen rol mugaketa: soilik edariak, kafeak eta barrako produktuak
-        bool isBarrakoa = _langilea.Rola.Contains("Barra", StringComparison.OrdinalIgnoreCase);
+        // Barrako langileen edo Barra Mostradorearen mugaketa: soilik edariak, kafeak eta barrako produktuak
+        bool isBarrakoa = isBarraMostradorea || _langilea.Rola.Contains("Barra", StringComparison.OrdinalIgnoreCase);
         if (isBarrakoa)
         {
             btnKatHastekoak.Visible = false;
@@ -121,9 +125,16 @@ public partial class EskaeraForm : BaseTpvForm
             btnKatHaragiak.Visible = false;
             btnKatGuztiak.Visible = false;
             btnKatEdariak.Text = "Edariak";
-            btnKatPostreak.Text = "Postrea & Kafeak";
-            lblZerbitzaria.Text = $"Barrakoa: {_langilea.Izena} (Edariak & Kafeak soilik)";
-            lblMahaiaTit.Text = $"T1 Jatetxea (Barra TPV) - Mahaia {_mahaia.Zenbakia}";
+            if (isBarraMostradorea)
+            {
+                btnKatPostreak.Visible = false;
+            }
+            else
+            {
+                btnKatPostreak.Text = "Postrea & Kafeak";
+                lblZerbitzaria.Text = $"Barrakoa: {_langilea.Izena} (Edariak & Kafeak soilik)";
+                lblMahaiaTit.Text = $"T1 Jatetxea (Barra TPV) - Mahaia {_mahaia.Zenbakia}";
+            }
         }
 
         // Goiko barra eta diseinua modu dinamikoan egokitu (800x500 -> 4K)
